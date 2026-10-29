@@ -358,7 +358,7 @@ function bindEvents() {
       e.preventDefault();
       return openBigScreen();
     }
-    const typing = e.target.closest('input,textarea,select');
+    const typing = e.target.closest?.('input,textarea,select');
     if (e.ctrlKey && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       search.focus();

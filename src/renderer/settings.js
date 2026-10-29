@@ -191,7 +191,7 @@ function dataPanel() {
   return `<div class="op-row col"><div class="op-lbl"><b>Carpetas vigiladas</b><small>Si añades un acceso directo nuevo, el juego aparece solo.</small></div>
       <div class="op-folders">${folders.map((f) => `<div class="op-folder">📁 <span title="${esc(f)}">${esc(f)}</span><button class="op-btn sm" data-rmfolder="${esc(f)}">QUITAR</button></div>`).join('') || '<p class="op-muted">Aún no hay carpetas.</p>'}</div></div>
     <div class="op-btns">
-      <button class="op-btn" data-op="addfolder">＋ AÑADIR CARPETA</button>
+      <button class="op-btn" data-op="addfolder">＋ NUEVA CARPETA</button>
       <button class="op-btn" data-op="rescan">🔍 BUSCAR JUEGOS NUEVOS</button>
       <button class="op-btn" data-op="import">📥 IMPORTAR (PLAYNITE, STEAM…)</button>
       <button class="op-btn" data-op="meta">☁️ COMPLETAR PORTADAS</button>

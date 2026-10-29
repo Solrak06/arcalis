@@ -208,8 +208,14 @@ const arcadeMode = {
   renderWheel() {
     const wheel = $('#arcade .ac-wheel-in');
     if (!this.list.length) {
-      wheel.innerHTML = '<div class="ac-empty">NO HAY JUEGOS<br>EN ESTA CATEGORIA</div>';
+      const none = !state.games.length;
+      wheel.innerHTML = `<div class="ac-empty">${none ? 'LA SALA ESTA VACIA<br>AGREGA JUEGOS<br>EN LA BIBLIOTECA' : 'NO HAY JUEGOS<br>EN ESTA CATEGORIA'}</div>`;
       $('#arcade .ac-board').innerHTML = '';
+      // Sin juego que mostrar, la marquesina y la pantalla no se quedan en negro.
+      $('#arcade .ac-mq-bg').style.backgroundImage = 'none';
+      $('#arcade .ac-mq-in').innerHTML = `<span>${none ? 'INSERT GAME' : 'GAME OVER'}</span>`;
+      requestAnimationFrame(() => this.fitMarquee());
+      $('#arcade .ac-osd').innerHTML = `<span class="blink">${none ? 'NO CARTRIDGE' : 'CAMBIA DE CATEGORIA'}</span>`;
       return;
     }
     wheel.innerHTML = this.list

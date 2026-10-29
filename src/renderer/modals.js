@@ -424,12 +424,15 @@ function addTimeDialog(id) {
 
 async function importDialog() {
   const avail = await api.importAvailable().catch(() => ({}));
+  // Las carpetas que ya se vigilan no se vuelven a proponer.
+  const watched = new Set((state.settings.libraryFolders || []).map((f) => f.toLowerCase()));
+  const sugg = (avail.shortcutFolders || []).filter((f) => !watched.has(f.path.toLowerCase()));
   const card = (kind, title, desc, icon, ok = true) => `<button class="imp-card ${ok ? '' : 'off'}" data-kind="${kind}">
       <div class="imp-ic">${icon}</div><div><b>${title}</b><small>${desc}</small></div>${ok ? '' : '<em>No detectado</em>'}</button>`;
   const m = openModal(
     `<div class="mhead"><h3>Añadir juegos</h3><button class="icon-btn" data-close>✕</button></div>
      <div class="mbody">
-       ${avail.shortcutFolders?.length ? `<div class="imp-suggest"><b>Carpetas de accesos directos encontradas en tu escritorio</b>${avail.shortcutFolders
+       ${sugg.length ? `<div class="imp-suggest"><b>Carpetas de accesos directos encontradas en tu escritorio</b>${sugg
          .map((f) => `<button class="imp-sug" data-folder="${esc(f.path)}">${ICONS.folder}<span>${esc(f.path.split(/[\\/]/).slice(-2).join(' › '))}</span><em>${f.count} accesos</em><i>Importar</i></button>`)
          .join('')}</div>` : ''}
        <div class="imp-grid">
