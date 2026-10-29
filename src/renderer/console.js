@@ -223,7 +223,7 @@ const consoleMode = {
         html: `<small>${SVG.clock}Tu actividad</small>
           <b>${playedLabel(g)}</b>
           <span>${g.lastPlayed ? `Última vez: ${fmtRelative(g.lastPlayed).toLowerCase()}` : 'Aún no lo has jugado'}</span>
-          <em class="cx-chip" style="--c:${st?.color}">${esc(st?.label)}</em>${g.achTotal ? `<em class="cx-chip" style="--c:#ffd84d">🏆 ${gameAchLabel(g)} logros</em>` : ''}`,
+          <div class="cx-chips"><em class="cx-chip" style="--c:${st?.color}">${esc(st?.label)}</em>${g.achTotal ? `<em class="cx-chip" style="--c:#ffd84d">🏆 ${gameAchLabel(g)}</em>` : ''}</div>`,
       },
     ];
     if (g.userScore != null || g.communityScore != null) {

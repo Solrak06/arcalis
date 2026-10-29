@@ -548,7 +548,8 @@ const arcadeMode = {
   },
 
   showHallOfFame() {
-    const played = state.games.filter((g) => g.playtime > 0).sort((a, b) => b.playtime - a.playtime);
+    // Por debajo de un minuto el marcador diría «00H 00M»: no cuenta como récord.
+    const played = state.games.filter((g) => g.playtime >= 60).sort((a, b) => b.playtime - a.playtime);
     const rows = played.length
       ? played.slice(0, 10).map((g) => [g.name, arcadeTime(g.playtime)])
       : state.games

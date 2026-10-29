@@ -156,6 +156,8 @@
 .cx-card > b { font-size: 24px; font-weight: 700; line-height: 1.1; }
 .cx-card > span { font-size: 13px; color: rgba(255, 255, 255, 0.65); }
 .cx-card .stars-inline { font-size: 20px; }
+.cx-chips { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-chips .cx-chip { margin-top: 0; }
 .cx-chip { margin-top: auto; align-self: flex-start; font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .cx-review { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
 .cx-review b { font-size: 24px; color: hsl(calc(var(--s) * 1.2) 80% 65%); }
