@@ -79,3 +79,6 @@ body.console-on #ambient *, body.console-on .page * { animation-play-state: paus
 /* Portadas fuera de pantalla: sin maquetar ni pintar. El margen deja ver el
    brillo y la sombra al pasar el ratón, que salen del borde de la tarjeta. */
 .grid > .card, .carts > .cart-wrap { content-visibility: auto; contain-intrinsic-size: auto var(--card, 180px) auto calc(var(--card, 180px) * 1.5 + 34px); overflow-clip-margin: 28px; }
+
+/* Con un juego abierto, todo lo decorativo se para (ver setGaming()). */
+body.gaming *, body.gaming *::before, body.gaming *::after { animation-play-state: paused !important; }

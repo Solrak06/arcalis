@@ -175,7 +175,7 @@ const home = {
   },
 
   next(step = 1) {
-    if (state.page !== 'home' || document.hidden) return;
+    if (state.page !== 'home' || document.hidden || document.body.classList.contains('gaming')) return;
     this.showSlide(this.slide + step);
   },
 

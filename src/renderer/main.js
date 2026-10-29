@@ -77,6 +77,15 @@ function refresh() {
 
 const checkAchievementsSoon = debounce(checkAchievements, 1500);
 
+// Mientras hay un juego abierto, Arcadia se queda quieta para no restarle
+// rendimiento: sin animaciones, estrellas, tráileres ni carrusel.
+function setGaming(on) {
+  if (document.body.classList.contains('gaming') === on) return;
+  document.body.classList.toggle('gaming', on);
+  if (on) pauseBackground();
+  stars.toggle(!on && !!state.settings.stars);
+}
+
 // Un juego actualizado (p. ej. al llegar su portada) se repinta solo, sin
 // rehacer toda la vista; el orden y los contadores se ponen al día cuando
 // dejan de llegar cambios.
@@ -471,6 +480,7 @@ function bindEvents() {
   // Eventos del proceso principal
   api.on('running', (r) => {
     state.running = r;
+    setGaming(Object.keys(r).length > 0);
     refresh();
   });
   api.on('game:updated', (g) => {

@@ -77,7 +77,7 @@ function applyTheme() {
   for (const t of THEMES) b.toggle(`theme-${t.id}`, t.id === theme.id);
   b.toggle('rpg-toasts', s.toastStyle === 'rpg');
   api.setZoom?.(s.uiScale || 1);
-  stars.toggle(!!s.stars);
+  stars.toggle(!!s.stars && !document.body.classList.contains('gaming'));
   applyDeco();
   renderProfileChip?.();
 }

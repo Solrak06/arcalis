@@ -112,9 +112,11 @@ const pad = (() => {
 
 // --- Tráileres (HLS de Steam vía hls.js) ---------------------------------
 const trailer = {
-  play(video, t, { muted = true } = {}) {
+  play(video, t, { muted = true, force = false } = {}) {
     trailer.stop(video);
     if (!t) return false;
+    // Con un juego abierto, los tráileres de fondo no arrancan (la galería sí).
+    if (!force && document.body.classList.contains('gaming')) return false;
     video.muted = muted;
     if (t.mp4) video.src = t.mp4;
     else if (t.hls && window.Hls && Hls.isSupported()) {
@@ -163,7 +165,7 @@ function openGallery(g, index = 0) {
     trailer.stop(video);
     video.classList.toggle('hidden', !it.video);
     img.classList.toggle('hidden', !!it.video);
-    if (it.video) trailer.play(video, it.video, { muted: false });
+    if (it.video) trailer.play(video, it.video, { muted: false, force: true });
     else {
       img.classList.remove('loaded');
       img.src = it.full;
