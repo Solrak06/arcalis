@@ -156,12 +156,19 @@ const stars = {
     this.pts = Array.from({ length: 90 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, z: Math.random() * 0.8 + 0.2, t: Math.random() * 6 }));
     const ctx = c.getContext('2d');
     let last = 0;
+    let accent = '#fff';
+    let accentAt = -1e9;
     const draw = (now) => {
       this.raf = requestAnimationFrame(draw);
-      if (now - last < 50 || document.hidden) return;
+      // Tapado por la sala arcade o el modo consola, o con la ventana oculta: no se pinta.
+      if (now - last < 50 || document.hidden || document.body.classList.contains('console-on')) return;
       last = now;
+      // Leer estilos fuerza a recalcularlos: el acento se consulta cada 2 s, no en cada fotograma.
+      if (now - accentAt > 2000) {
+        accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#fff';
+        accentAt = now;
+      }
       ctx.clearRect(0, 0, c.width, c.height);
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#fff';
       for (const p of this.pts) {
         p.y += p.z * 0.35;
         p.t += 0.08;

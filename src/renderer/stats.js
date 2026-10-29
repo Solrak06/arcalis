@@ -111,11 +111,11 @@ function renderStats() {
     <div class="st-banner">
       <img class="st-av" src="${avatarUrl(undefined, 10)}" alt="">
       <div class="st-who"><small>ESTADISTICAS DE</small><h1>${esc(playerName())}</h1>
-        <div class="st-lv"><b>NV ${prof.level}</b><span>${esc(prof.rank)}</span><i><em style="width:${prof.pct}%"></em></i><span>${prof.xp.toLocaleString('es-ES')} XP</span></div></div>
+        <div class="st-lv"><b>NV ${prof.level}</b><span>${esc(prof.rank)}</span><i><em style="width:${prof.pct}%"></em></i><span>${prof.xp.toLocaleString('es-ES')} XP · faltan ${(prof.next - prof.xp).toLocaleString('es-ES')} para el nivel ${prof.level + 1}</span></div></div>
       <div class="st-hi"><small>HI-SCORE</small><b data-countup="${Math.floor(prof.xp * 10)}" data-unit="">${String(Math.floor(prof.xp * 10)).padStart(7, '0')}</b></div>
     </div>
     <div class="kpis">
-      ${kpi('Tiempo total', fmtHours(total), `${(total / 86400).toLocaleString('es-ES', { maximumFractionDigits: 1 })} días de juego`, total >= 3600 ? Math.round(total / 3600) : null, ' h')}
+      ${kpi('Tiempo total', fmtHours(total), total >= 86400 ? `${(total / 86400).toLocaleString('es-ES', { maximumFractionDigits: 1 })} días de juego` : `en ${sessions.length} ${sessions.length === 1 ? 'sesión' : 'sesiones'}`, total >= 3600 ? Math.round(total / 3600) : null, ' h')}
       ${kpi('Últimos 30 días', fmtHours(last30), `${sessions.filter((s) => Date.now() - new Date(s.start) < 30 * 86400000).length} sesiones`, last30 >= 3600 ? Math.round(last30 / 3600) : null, ' h')}
       ${kpi('Juegos', games.length, `${played.length} jugados · ${games.length - played.length} sin estrenar`, games.length)}
       ${kpi('Terminados', finished.length, games.length ? `${Math.round((finished.length / games.length) * 100)}% de la biblioteca` : '', finished.length)}

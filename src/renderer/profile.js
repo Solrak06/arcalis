@@ -232,10 +232,7 @@ function achievementsHtml() {
   const done = Math.round((p.unlocked / p.total) * 100);
   return `<div class="card-box full ach-box">
     <div class="ach-head">
-      <img class="ach-av" src="${avatarUrl()}" alt="">
-      <div class="ach-info"><h3>${esc(playerName())} <small>NV ${p.level} · ${esc(p.rank)} · ${p.xp.toLocaleString('es-ES')} XP</small></h3>
-        <div class="ach-bar"><i style="width:${p.pct}%"></i></div>
-        <small>${(p.next - p.xp).toLocaleString('es-ES')} XP para el nivel ${p.level + 1}</small>
+      <div class="ach-info"><h3>Logros de jugador <small>${p.unlocked} de ${p.total} desbloqueados · cada uno da experiencia</small></h3>
         <div class="ach-counts">${byTier.join('')}</div></div>
       <div class="ach-ring" style="--p:${done}"><b>${done}%</b><small>${p.unlocked}/${p.total}</small></div>
     </div>

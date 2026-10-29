@@ -162,7 +162,7 @@ const home = {
       </div>
       <div class="hm-thumbs">${this.slides
         .map((s, k) => `<button class="hm-thumb ${k === this.slide ? 'on' : ''}" data-slide="${k}" title="${esc(s.g.name)}">
-            <img src="${mediaUrl(s.g.cover || s.g.background)}" alt=""><i style="animation-duration:${this.SLIDE_MS}ms"></i></button>`)
+            <img src="${mediaUrl(s.g.cover || s.g.background, 160)}" alt=""><i style="animation-duration:${this.SLIDE_MS}ms"></i></button>`)
         .join('')}</div>
       <button class="hm-nav prev" data-slide-step="-1">‹</button><button class="hm-nav next" data-slide-step="1">›</button>`;
     tickTimers();
@@ -196,7 +196,7 @@ const home = {
 
   dayCard(g) {
     return `<div class="hm-card hm-day" style="--hc:${gameColor(g) || 'var(--accent)'}">
-      <div class="hm-day-art" style="background-image:url('${mediaUrl(g.background || g.cover)}')"></div>
+      <div class="hm-day-art" style="background-image:url('${mediaUrl(g.background || g.cover, 800)}')"></div>
       <div class="hm-day-in">
         <small>🎲 JUEGO DEL DIA</small>
         ${g.logo ? `<img src="${mediaUrl(g.logo)}" alt="${esc(g.name)}">` : `<b>${esc(g.name)}</b>`}

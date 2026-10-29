@@ -1463,6 +1463,35 @@ async function enrichGame(game, { overwrite = false } = {}) {
 // ---------------------------------------------------------------------------
 const THUMB_DIR = path.join(DATA_DIR, 'thumbs');
 const thumbJobs = new Map();
+// Miniaturas huérfanas (juego borrado o imagen cambiada): se borran al arrancar.
+async function cleanThumbs() {
+  let removed = 0;
+  let names = [];
+  try {
+    names = await fsp.readdir(THUMB_DIR);
+  } catch {
+    return 0;
+  }
+  // Cada miniatura se llama como su imagen con «/» cambiadas por «_» más «.w640.jpg».
+  const valid = new Set();
+  const walk = async (dir, rel) => {
+    for (const e of await fsp.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const r = rel ? `${rel}_${e.name}` : e.name;
+      if (e.isDirectory()) await walk(path.join(dir, e.name), r);
+      else valid.add(r);
+    }
+  };
+  await walk(MEDIA_DIR, '');
+  if (!valid.size) return 0;
+  for (const name of names) {
+    const src = name.replace(/\.w\d+\.(png|jpg)$/, '');
+    if (src === name || valid.has(src)) continue;
+    await fsp.rm(path.join(THUMB_DIR, name), { force: true }).catch(() => {});
+    removed++;
+  }
+  return removed;
+}
+
 function thumbFor(file, rel, width) {
   const w = Math.min(1600, Math.ceil(width / 80) * 80);
   const png = /\.png$/i.test(file);
@@ -2244,6 +2273,7 @@ function createWindow() {
     setTimeout(() => prefetchAchievements().catch(() => {}), 9000);
     setTimeout(() => repairSteamArt().catch(() => {}), 6000);
     setTimeout(() => repairGenericIcons().catch(() => {}), 12000);
+    setTimeout(() => cleanThumbs().catch(() => {}), 30000);
     setTimeout(() => syncEmuAchievements({ notify: false }).catch(() => {}), 3500);
     watchEmuAchievements();
     setTimeout(() => autoScanTick().catch(() => {}), 120_000);

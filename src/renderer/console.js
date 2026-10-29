@@ -34,10 +34,10 @@ const SVG = {
 // Icono cuadrado: arte del juego + su logo encima (como los de PS5/Xbox).
 function cxTileArt(g) {
   if (g.background && g.logo) {
-    return `<div class="cx-art" style="background-image:url('${mediaUrl(g.background)}')"></div><img class="cx-tlogo" src="${mediaUrl(g.logo)}" alt="" draggable="false">`;
+    return `<div class="cx-art" style="background-image:url('${mediaUrl(g.background, 640)}')"></div><img class="cx-tlogo" src="${mediaUrl(g.logo)}" alt="" draggable="false">`;
   }
   if (g.cover) return `<div class="cx-art top" style="background-image:url('${mediaUrl(g.cover, 400)}')"></div>`;
-  if (g.background) return `<div class="cx-art" style="background-image:url('${mediaUrl(g.background)}')"></div><span class="cx-tname-in">${esc(g.name)}</span>`;
+  if (g.background) return `<div class="cx-art" style="background-image:url('${mediaUrl(g.background, 640)}')"></div><span class="cx-tname-in">${esc(g.name)}</span>`;
   return `<div class="cx-art" style="background:${placeholderCover(g)}"></div>${g.icon ? `<img class="cx-ticon" src="${mediaUrl(g.icon)}" alt="">` : ''}<span class="cx-tname-in">${esc(g.name)}</span>`;
 }
 
