@@ -269,13 +269,41 @@ async function repairGenericIcons() {
 // gameId -> { start, watcher, child, seen, misses, dir }
 const running = new Map();
 
+// Cuenta los procesos cuyo ejecutable está dentro de la carpeta del juego.
+// QueryFullProcessImageName es ~5 veces más barato que Get-Process + Path y
+// también ve procesos elevados; si no se puede compilar, se usa Get-Process.
 const WATCH_SCRIPT = `
 param([string]$Dir)
 $Dir = $Dir.TrimEnd('\\') + '\\'
+$fast = $false
+try {
+  Add-Type -ErrorAction Stop -TypeDefinition @'
+using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
+public static class ArcadiaProc {
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
+  public static int Count(string dir) {
+    int c = 0; var sb = new StringBuilder(1024);
+    foreach (var p in Process.GetProcesses()) {
+      IntPtr h = OpenProcess(0x1000, false, p.Id);
+      if (h == IntPtr.Zero) continue;
+      int n = sb.Capacity; sb.Clear();
+      if (QueryFullProcessImageName(h, 0, sb, ref n) && sb.ToString().StartsWith(dir, StringComparison.OrdinalIgnoreCase)) c++;
+      CloseHandle(h);
+      p.Dispose();
+    }
+    return c;
+  }
+}
+'@
+  $fast = $true
+} catch {}
 while ($true) {
   $n = 0
   try {
-    $n = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }).Count
+    if ($fast) { $n = [ArcadiaProc]::Count($Dir) }
+    else { $n = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }).Count }
   } catch {}
   [Console]::Out.WriteLine($n)
   [Console]::Out.Flush()
