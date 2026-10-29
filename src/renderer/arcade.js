@@ -356,8 +356,8 @@ const arcadeMode = {
     const rows = [
       ['TIEMPO', arcadeTime(g.playtime)],
       ['PARTIDAS', pad2(g.playCount || 0)],
-      ['ULTIMA', g.lastPlayed ? fmtRelative(g.lastPlayed).toUpperCase() : 'NUNCA'],
-      ['ESTADO', `<span style="color:${st?.color}">${esc((st?.label || '').toUpperCase())}</span>`],
+      ['ULTIMA', g.lastPlayed ? pixelUpper(fmtRelative(g.lastPlayed)) : 'NUNCA'],
+      ['ESTADO', `<span style="color:${st?.color}">${esc(pixelUpper(st?.label))}</span>`],
       ['TU NOTA', stars],
       ...(g.achTotal ? [['LOGROS', gameAchLabel(g)]] : []),
       ...(g.communityScore != null ? [['STEAM', `${g.communityScore}%`]] : []),

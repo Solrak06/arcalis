@@ -137,7 +137,7 @@ const slotMachine = {
     this.spinning = false;
     const g = this.result;
     this.el.classList.add('won');
-    $('.sm-result', this.el).innerHTML = `<small>★ JACKPOT ★</small><b>${esc(g.name)}</b><span>${g.playtime ? `${fmtTime(g.playtime)} jugado` : 'Sin estrenar'} · ${esc(STATUS[g.status]?.label || '')}</span>`;
+    $('.sm-result', this.el).innerHTML = `<small>★ JACKPOT ★</small><b>${esc(g.name)}</b><span>${playedLabel(g, ' jugado')} · ${esc(STATUS[g.status]?.label || '')}</span>`;
     $$('[data-sm="play"], [data-sm="details"]', this.el).forEach((b) => (b.disabled = false));
     sfx.fanfare();
     const r = $('.sm-window', this.el).getBoundingClientRect();

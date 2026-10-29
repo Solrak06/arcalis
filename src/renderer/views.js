@@ -187,7 +187,7 @@ function heroHtml(g) {
     ${g.logo ? `<img class="hero-logo" src="${mediaUrl(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
     <p>${esc(desc)}${desc.length >= 320 ? '…' : ''}</p>
     <div class="hero-stats">
-      <div><b>${fmtTime(g.playtime)}</b><small>jugado</small></div>
+      <div><b>${playedLabel(g)}</b><small>jugado</small></div>
       <div><b>${fmtRelative(g.lastPlayed)}</b><small>última sesión</small></div>
       <div><b style="color:${st?.color}">${esc(st?.label)}</b><small>estado</small></div>
       ${g.userScore != null ? `<div><b>${starsInline(g.userScore)}</b><small>tu nota</small></div>` : ''}

@@ -115,8 +115,8 @@ function renderStats() {
       <div class="st-hi"><small>HI-SCORE</small><b data-countup="${Math.floor(prof.xp * 10)}" data-unit="">${String(Math.floor(prof.xp * 10)).padStart(7, '0')}</b></div>
     </div>
     <div class="kpis">
-      ${kpi('Tiempo total', fmtHours(total), `${(total / 86400).toLocaleString('es-ES', { maximumFractionDigits: 1 })} días de juego`, Math.round(total / 3600), ' h')}
-      ${kpi('Últimos 30 días', fmtHours(last30), `${sessions.filter((s) => Date.now() - new Date(s.start) < 30 * 86400000).length} sesiones`, Math.round(last30 / 3600), ' h')}
+      ${kpi('Tiempo total', fmtHours(total), `${(total / 86400).toLocaleString('es-ES', { maximumFractionDigits: 1 })} días de juego`, total >= 3600 ? Math.round(total / 3600) : null, ' h')}
+      ${kpi('Últimos 30 días', fmtHours(last30), `${sessions.filter((s) => Date.now() - new Date(s.start) < 30 * 86400000).length} sesiones`, last30 >= 3600 ? Math.round(last30 / 3600) : null, ' h')}
       ${kpi('Juegos', games.length, `${played.length} jugados · ${games.length - played.length} sin estrenar`, games.length)}
       ${kpi('Terminados', finished.length, games.length ? `${Math.round((finished.length / games.length) * 100)}% de la biblioteca` : '', finished.length)}
       ${kpi('Nota media', avgScore == null ? '—' : `${(avgScore / 20).toLocaleString('es-ES', { maximumFractionDigits: 1 })} ★`, `${scored.length} juegos puntuados`)}

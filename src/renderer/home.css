@@ -102,6 +102,15 @@ body.retro .hm-card h4 { font-family: 'VT323', monospace; font-weight: 400; font
 .hm-bar.today small { color: var(--text); font-weight: 700; }
 .hm-shelves .shelf-head { padding: 0 22px; }
 .hm-shelves .shelf-row { padding-left: 22px; padding-right: 22px; }
+/* Pantallas bajas (portátiles): el destacado se compacta para que nada se salga por arriba. */
+@media (max-height: 860px) {
+  .hm-content { bottom: 28px; }
+  .hm-tag { margin-bottom: 10px; }
+  .hm-logo { max-height: 92px; margin-bottom: 12px; }
+  .hm-content h1 { font-size: clamp(26px, 3vw, 40px); margin-bottom: 10px; }
+  .hm-meta { margin-bottom: 10px; }
+  .hm-content p { -webkit-line-clamp: 2; margin-bottom: 16px; font-size: 14px; }
+}
 @media (max-width: 1300px) { .hm-cards { grid-template-columns: 1fr 1fr; } .hm-cards > :first-child { grid-column: 1 / -1; } }
 
 /* Saludo */

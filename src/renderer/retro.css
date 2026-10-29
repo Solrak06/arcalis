@@ -21,7 +21,10 @@ body.font-terminal input, body.font-terminal select, body.font-terminal textarea
 body.font-terminal .card-title { font-size: 19px; }
 
 /* Imágenes teñidas con la paleta del tema */
-.cover img, .cart-label > img, .hm-bg, .dhero-bg, .hero-bg, .ambient-img, .wl-art img, .shot img, .gp-shot img, .wimg, .hm-day-art, .hm-thumb img, .pal-row img, .hover-vid, .dhero-video, .hm-video, .hero-video { filter: var(--img-filter, none); }
+.cover img, .cart-label > img, .hm-bg, .dhero-bg, .hero-bg, .wl-art img, .shot img, .gp-shot img, .wimg, .hm-day-art, .hm-thumb img, .pal-row img, .hover-vid, .dhero-video, .hm-video, .hero-video { filter: var(--img-filter, none); }
+
+/* El fondo ambiental suma el tinte del tema a su desenfoque (no lo sustituye). */
+.ambient-img { filter: blur(48px) saturate(1.3) brightness(0.38) var(--img-tint,); }
 
 /* Tema arcoíris (secreto): el acento recorre el círculo cromático */
 html.rainbow { animation: rainbowAccent 9s linear infinite; }

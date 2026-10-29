@@ -47,7 +47,7 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-
   radial-gradient(1200px 600px at 10% -10%, hsl(var(--accent-h, 260) 70% 25% / 0.35), transparent 60%),
   radial-gradient(900px 600px at 110% 110%, hsl(calc(var(--accent-h, 260) + 40) 70% 25% / 0.25), transparent 60%),
   var(--bg); }
-.ambient-img { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.4) brightness(0.5); opacity: 0; transform: scale(1.1); transition: opacity 0.9s ease; }
+.ambient-img { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(48px) saturate(1.3) brightness(0.38); opacity: 0; transform: scale(1.1); transition: opacity 0.9s ease; }
 .ambient-img.on { opacity: 0.55; }
 body.no-ambient .ambient-img { display: none; }
 
@@ -114,7 +114,7 @@ body.no-ambient .ambient-img { display: none; }
 .seg button svg { width: 16px; height: 16px; }
 .seg button:hover { color: var(--text); }
 .seg button.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
-.toolbar-info { color: var(--text-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.toolbar-info { color: var(--text-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #content.with-panel .seg button span { display: none; }
 #content.with-panel #card-size { width: 80px; }
 .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -160,7 +160,7 @@ select option { background: var(--surface-solid); }
 .live { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 20px; background: #3ddc97; color: #04110b; font-size: 11px; font-weight: 800; box-shadow: 0 4px 16px rgba(61, 220, 151, 0.5); }
 .live i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: 0.25; } }
-.card-title { margin-top: 9px; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); transition: color 0.15s; }
+.card-title { margin-top: 9px; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); transition: color 0.15s; }
 .card:hover .card-title, .card.selected .card-title { color: var(--text); }
 
 /* ---------- Lista ---------- */
@@ -226,9 +226,10 @@ select option { background: var(--surface-solid); }
 .dbody { padding: 6px 20px 30px; }
 .detail.full .dbody { padding: 18px 36px 40px 232px; max-width: 1200px; }
 .dstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 18px; }
-.dstats > div { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
+.dstats > div { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
 .dstats small { display: block; color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
-.dstats b { font-size: 15px; font-weight: 700; }
+.dstats small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dstats b { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.25; }
 .dsec { margin-bottom: 22px; }
 .dsec.two { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; }
 .dsec h4 { margin: 0 0 9px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); font-weight: 700; }
@@ -567,4 +568,19 @@ h4.mh:first-child { margin-top: 4px; }
   .stats-grid { grid-template-columns: 1fr; }
   .detail.full .dbody { padding-left: 36px; }
   .dcover { display: none; }
+}
+
+/* Barra de herramientas estrecha (panel abierto en portátiles): se compacta
+   según el hueco real del contenido, no según la ventana. */
+#content { container: content / inline-size; }
+@container content (max-width: 900px) {
+  .toolbar-right { min-width: 0; gap: 6px; }
+  .select-wrap { min-width: 0; }
+  .select-wrap > svg { display: none; }
+  .select-wrap select { max-width: 132px; }
+  #card-size { display: none; }
+}
+@container content (max-width: 700px) {
+  .toolbar-info { display: none; }
+  .select-wrap select { max-width: 104px; }
 }

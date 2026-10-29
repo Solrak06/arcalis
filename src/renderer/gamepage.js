@@ -77,7 +77,7 @@ function renderGamePage(el, g, info) {
           <div class="gp-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}${g.favorite ? '<span class="fav">♥ Favorito</span>' : ''}</div>
         </div>
         <div class="gp-kpis">
-          ${kpi('Tiempo jugado', g.playtime ? fmtTime(g.playtime) : 'Sin estrenar')}
+          ${kpi('Tiempo jugado', playedLabel(g))}
           ${kpi('Última vez', fmtRelative(g.lastPlayed))}
           ${kpi('Partidas', g.playCount || 0)}
           ${g.achTotal ? kpi('Logros', gameAchLabel(g), `${Math.round((Math.min(gameAchUnlocked(g), g.achTotal) / g.achTotal) * 100)}% completado`) : ''}

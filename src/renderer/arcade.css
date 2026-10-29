@@ -283,6 +283,7 @@ body.retro .detail.full .dtitle h2 { font-size: 26px; }
 body.retro .stats-head h1 { font-size: 22px; }
 body.retro .shelf-head h3, body.retro .group-head span, body.retro .card-box h3 { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0.5px; color: var(--accent-2); text-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 50%, transparent); }
 body.retro .dsec h4, body.retro .sb-head, body.retro h4.mh, body.retro .kpi small, body.retro .dstats small { font-family: 'VT323', monospace; font-weight: 400; font-size: 17px; letter-spacing: 1.5px; }
+body.retro .dstats small { font-size: 15.5px; letter-spacing: 0.8px; }
 body.retro .kpi b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 20px; }
 body.retro .btn.play, body.retro .console-btn, body.retro .seg button.active { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 10px; letter-spacing: 0.5px; }
 body.retro .btn.play { border-radius: 4px; box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 50%, #000), 0 0 24px color-mix(in srgb, var(--accent) 50%, transparent); }

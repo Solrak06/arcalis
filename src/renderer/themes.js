@@ -63,6 +63,8 @@ function applyTheme() {
   root.style.setProperty('--accent-h', Math.round(hue));
   root.style.setProperty('--card', `${s.cardSize}px`);
   root.style.setProperty('--img-filter', s.tintImages !== false && theme.img ? theme.img : 'none');
+  // Para encadenar tras otros filtros: vacío si no hay tinte («none» no se puede encadenar).
+  root.style.setProperty('--img-tint', s.tintImages !== false && theme.img ? theme.img : ' ');
   const font = s.font || (s.retroTheme === false ? 'modern' : 'pixel');
   const b = document.body.classList;
   b.toggle('no-ambient', !s.ambient);

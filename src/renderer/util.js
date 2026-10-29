@@ -13,6 +13,17 @@ function h(html) {
   return t.content.firstElementChild;
 }
 
+// Mayúsculas para la fuente pixel, que no trae vocales mayúsculas con tilde.
+function pixelUpper(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+}
+
+// Tiempo jugado de un juego: distingue «nunca abierto» de «abierto pocos segundos».
+function playedLabel(g, suffix = '') {
+  if (g.playtime) return `${fmtTime(g.playtime)}${suffix}`;
+  return g.playCount || g.lastPlayed ? 'Menos de 1 min' : 'Sin estrenar';
+}
+
 function fmtTime(seconds, { short = false } = {}) {
   seconds = Math.round(seconds || 0);
   if (seconds < 60) return seconds ? `${seconds} s` : short ? '—' : 'Sin jugar';
@@ -24,6 +35,8 @@ function fmtTime(seconds, { short = false } = {}) {
 }
 
 function fmtHours(seconds) {
+  // Por debajo de una hora, «0 h» no dice nada: mejor los minutos.
+  if (seconds > 0 && seconds < 3600) return fmtTime(seconds);
   const hrs = (seconds || 0) / 3600;
   return hrs >= 10 ? `${Math.round(hrs).toLocaleString('es-ES')} h` : `${hrs.toLocaleString('es-ES', { maximumFractionDigits: 1 })} h`;
 }

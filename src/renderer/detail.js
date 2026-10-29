@@ -108,9 +108,9 @@ function renderDetail(el, g, mode = 'panel') {
 
     <div class="dbody">
       <div class="dstats">
-        <div><small>Tiempo jugado</small><b>${fmtTime(g.playtime)}</b></div>
-        <div><small>Última sesión</small><b>${fmtRelative(g.lastPlayed)}</b></div>
-        <div><small>Veces jugado</small><b>${g.playCount || 0}</b></div>
+        <div><small>Jugado</small><b title="${esc(playedLabel(g))}">${playedLabel(g)}</b></div>
+        <div><small>Última vez</small><b title="${esc(fmtRelative(g.lastPlayed))}">${fmtRelative(g.lastPlayed)}</b></div>
+        <div><small>Partidas</small><b>${g.playCount || 0}</b></div>
       </div>
       ${g.achTotal ? `<div class="dach"><small>🏆 Logros de Steam</small><b>${gameAchLabel(g)}</b><i><em style="width:${(Math.min(gameAchUnlocked(g), g.achTotal) / g.achTotal) * 100}%"></em></i></div>` : ''}
 

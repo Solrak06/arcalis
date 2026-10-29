@@ -221,7 +221,7 @@ const consoleMode = {
         cls: 'progress',
         run: () => this.openSheet(),
         html: `<small>${SVG.clock}Tu actividad</small>
-          <b>${g.playtime ? fmtTime(g.playtime) : 'Sin estrenar'}</b>
+          <b>${playedLabel(g)}</b>
           <span>${g.lastPlayed ? `Última vez: ${fmtRelative(g.lastPlayed).toLowerCase()}` : 'Aún no lo has jugado'}</span>
           <em class="cx-chip" style="--c:${st?.color}">${esc(st?.label)}</em>${g.achTotal ? `<em class="cx-chip" style="--c:#ffd84d">🏆 ${gameAchLabel(g)} logros</em>` : ''}`,
       },

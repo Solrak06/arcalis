@@ -106,7 +106,7 @@ const home = {
       <div class="hm-cont-art" style="background-image:url('${mediaUrl(g.background || g.cover, 640)}')"></div>
       <div class="hm-cont-in">
         ${g.logo ? `<img class="hm-cont-logo" src="${mediaUrl(g.logo, 400)}" alt="${esc(g.name)}">` : `<b class="hm-cont-name">${esc(g.name)}</b>`}
-        <div class="hm-cont-meta"><span>${esc(fmtRelative(g.lastPlayed))}</span><span>${g.playtime ? `${fmtTime(g.playtime)} jugado` : 'Recién empezado'}</span></div>
+        <div class="hm-cont-meta"><span>${esc(fmtRelative(g.lastPlayed))}</span><span>${playedLabel(g, ' jugado')}</span></div>
         ${g.achTotal ? `<div class="hm-cont-ach"><i><em style="width:${(got / g.achTotal) * 100}%"></em></i><small>🏆 ${got}/${g.achTotal}</small></div>` : ''}
       </div>
       ${playButtonHtml(g, 'sm hm-cont-play')}
@@ -156,7 +156,7 @@ const home = {
       <div class="hm-content ${instant ? '' : 'in'}">
         <span class="hm-tag">${tag}</span>
         ${g.logo ? `<img class="hm-logo" src="${mediaUrl(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
-        <div class="hm-meta">${[g.releaseDate?.slice(0, 4), ...g.genres.slice(0, 2), g.playtime ? `${fmtTime(g.playtime)} jugado` : 'Sin estrenar'].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+        <div class="hm-meta">${[g.releaseDate?.slice(0, 4), ...g.genres.slice(0, 2), playedLabel(g, ' jugado')].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
         ${desc ? `<p>${esc(desc)}${desc.length >= 220 ? '…' : ''}</p>` : ''}
         <div class="hm-actions">${playButtonHtml(g)}<button class="btn glass" data-open="${g.id}">Ver ficha</button><button class="btn glass icon ${g.favorite ? 'on' : ''}" data-fav="${g.id}" title="Favorito"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg></button></div>
       </div>

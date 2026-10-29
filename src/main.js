@@ -213,6 +213,56 @@ async function extractExeIcon(gameId, exePath) {
   }
 }
 
+// Icono oficial de Steam (el de la comunidad, 32 px).
+async function steamIcon(game) {
+  if (!game.steamAppId) return null;
+  try {
+    const res = await net.fetch(`https://api.steampowered.com/ICommunityService/GetApps/v1/?appids%5B0%5D=${game.steamAppId}`);
+    const hash = (await res.json()).response?.apps?.[0]?.icon;
+    if (!hash) return null;
+    const img = await net.fetch(`https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/${game.steamAppId}/${hash}.jpg`);
+    if (!img.ok) return null;
+    const dir = path.join(MEDIA_DIR, game.id);
+    await fsp.mkdir(dir, { recursive: true });
+    const name = `icon-steam-${hash.slice(0, 8)}.jpg`;
+    await fsp.writeFile(path.join(dir, name), Buffer.from(await img.arrayBuffer()));
+    return `${game.id}/${name}`;
+  } catch {
+    return null;
+  }
+}
+
+// Los ejecutables sin icono propio dan el genérico de Windows: el mismo PNG
+// en juegos distintos. Esos se cambian por el icono de Steam.
+async function repairGenericIcons() {
+  const known = new Set(db.settings.genericIconHashes || []);
+  const groups = new Map();
+  for (const g of db.games) {
+    if (!g.icon || g.iconFromSteam) continue;
+    try {
+      const h = crypto.createHash('md5').update(await fsp.readFile(path.join(MEDIA_DIR, g.icon))).digest('hex');
+      if (!groups.has(h)) groups.set(h, []);
+      groups.get(h).push(g);
+    } catch {}
+  }
+  let fixed = 0;
+  for (const [h, list] of groups) {
+    if (list.length < 2 && !known.has(h)) continue;
+    known.add(h);
+    for (const g of list) {
+      const rel = await steamIcon(g);
+      if (!rel) continue;
+      g.icon = rel;
+      g.iconFromSteam = true;
+      fixed++;
+      broadcast('game:updated', g);
+    }
+  }
+  db.settings.genericIconHashes = [...known];
+  if (fixed) saveDb();
+  return fixed;
+}
+
 // ---------------------------------------------------------------------------
 // Lanzamiento y seguimiento del tiempo de juego
 // ---------------------------------------------------------------------------
@@ -1899,6 +1949,7 @@ async function enrichLibrary({ force = false, progress } = {}) {
     await Promise.all([worker(), worker(), worker()]);
     // Lo importante ya está; las reseñas siguen sin barra de progreso.
     broadcast('meta:progress', null);
+    if (todo.length) await repairGenericIcons().catch(() => {});
     for (const game of db.games.filter(needsReviews)) {
       if (await fetchSteamReviews(game, game.steamAppId)) broadcast('game:updated', game);
       else if (!game.reviewCount) break;
@@ -2192,6 +2243,7 @@ function createWindow() {
     if (db.settings.autoMetadata !== false) setTimeout(() => enrichLibrary().catch(() => {}), 2500);
     setTimeout(() => prefetchAchievements().catch(() => {}), 9000);
     setTimeout(() => repairSteamArt().catch(() => {}), 6000);
+    setTimeout(() => repairGenericIcons().catch(() => {}), 12000);
     setTimeout(() => syncEmuAchievements({ notify: false }).catch(() => {}), 3500);
     watchEmuAchievements();
     setTimeout(() => autoScanTick().catch(() => {}), 120_000);
