@@ -1,0 +1,70 @@
+/* =====================================================================
+   Rendimiento: menos trabajo de GPU por fotograma.
+   - Sin backdrop-filter: cada elemento con desenfoque de fondo se volvía a
+     desenfocar en cada fotograma porque detrás hay fondos animados. Se
+     sustituye por fondos algo más opacos.
+   - Las animaciones que movían background-position (repintado completo) se
+     hacen con transform, que el compositor mueve sin repintar.
+   - Lo que queda detrás de la sala arcade / consola deja de pintarse.
+   ===================================================================== */
+*, *::before, *::after { backdrop-filter: none !important; }
+
+/* Superficies que dependían del desenfoque */
+.card-box, .kpi, .hm-card, .gp-box, .gp-kpi, .dstats > div, .dach { background-color: color-mix(in srgb, var(--surface-solid, #121218) 86%, transparent); }
+.gp-bar { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+.op-bg { background: rgba(3, 3, 8, 0.9); }
+.ac-sheet { background: rgba(3, 2, 8, 0.94); }
+.ac-cats, .ac-hs, .ac-exit { background: rgba(10, 8, 18, 0.9); }
+.ac-wheel::before { background: linear-gradient(90deg, color-mix(in srgb, var(--n2) 18%, #0a0812), #0a0812 80%); }
+.hm-meta span, .gp-meta span { background: rgba(0, 0, 0, 0.45); }
+
+/* Fondo ambiental: el desenfoque se rasteriza una vez en su propia capa */
+.ambient-img { will-change: opacity; }
+
+/* Rejilla retro del fondo y del suelo de la sala: movimiento por transform */
+body.retro #ambient::after { animation: none; }
+.ac-grid { animation: none; background-image: none !important; }
+.ac-grid::before { content: ''; position: absolute; left: 0; right: 0; top: -70px; bottom: 0; will-change: transform; animation: gridSlide 2.2s linear infinite;
+  background-image: linear-gradient(color-mix(in srgb, var(--n1) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--n1) 55%, transparent) 1px, transparent 1px); background-size: 70px 70px; }
+@keyframes gridSlide { to { transform: translateY(70px); } }
+
+/* Polvo de la sala: se mueve la capa, no el fondo */
+.ac-stars { animation: acTwinkle 5s steps(2) infinite; will-change: opacity; }
+
+/* Marquesina: las capas animadas van en su propia capa de composición */
+.ac-mq-bg { animation: none; transform: scale(1.1); }
+.ac-rays, .ac-spot, .ac-sun, .ac-bulbs::before, .ac-bulbs::after, .ac-scan, .ac-sheen { will-change: transform, opacity; }
+.ac-sheen { animation: none; background: none; }
+.ac-sheen::before { content: ''; position: absolute; inset: 0 -60%; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.2) 48%, rgba(255, 255, 255, 0.05) 52%, transparent 58%); animation: acSheenT 5.5s ease-in-out infinite; will-change: transform; }
+@keyframes acSheenT { 0%, 55% { transform: translateX(45%); } 100% { transform: translateX(-45%); } }
+
+/* Con la sala arcade o la consola abiertas, lo de detrás no se pinta */
+body.console-on #ambient, body.console-on .page, body.console-on #titlebar, body.console-on #stars { visibility: hidden; }
+body.console-on #ambient *, body.console-on .page * { animation-play-state: paused !important; }
+
+/* Sala arcade: sustituciones baratas con el mismo aspecto */
+/* Foco fijo (la luz ya «respira» con las bombillas) */
+.ac-spot { animation: none; }
+/* Fundido inferior de la máquina con un degradado encima, no con máscara */
+.ac-cab { -webkit-mask-image: none; }
+.ac-cabwrap::after { content: ''; position: absolute; left: -6%; right: -6%; bottom: -1px; height: 30%; z-index: 3; pointer-events: none; background: linear-gradient(transparent, #030207 92%); }
+/* Ruleta sin máscara: los extremos ya se apagan con su opacidad */
+.ac-wheel { -webkit-mask-image: none; }
+/* Logo elegido: brillo fijo en vez de animar filter (repintaba cada fotograma) */
+.ac-item.sel img { animation: none; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px var(--n1)); }
+/* Brillos más contenidos (los de 120 px de radio eran carísimos) */
+.ac-cab { box-shadow: 0 0 0 2px #000, 0 0 0 4px color-mix(in srgb, var(--n1) 75%, #000), 0 0 30px color-mix(in srgb, var(--n1) 40%, transparent); }
+.ac-marquee { box-shadow: 0 0 0 3px #000, 0 0 0 5px color-mix(in srgb, var(--n1) 80%, #fff 10%), 0 0 36px color-mix(in srgb, var(--n1) 50%, transparent), 0 20px 34px rgba(0, 0, 0, 0.8); }
+/* Destello de la marquesina menos frecuente */
+.ac-sheen::before { animation-duration: 9s; }
+/* Rayos: giro con transform (en su capa) y algo más pequeños */
+.ac-rays { width: 160%; translate: none; transform: translate(-50%, -50%); animation: acRaysT 40s linear infinite; will-change: transform; }
+@keyframes acRaysT { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.ac-marquee.surge .ac-rays { animation: acRaysT 40s linear infinite; }
+/* Viñeta y líneas de escaneo pintadas en el propio fondo, no en una capa encima */
+#arcade::after { content: none; }
+.ac-sky { background:
+    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.85) 100%),
+    radial-gradient(42% 55% at 20% 46%, color-mix(in srgb, var(--n1) 17%, transparent), transparent 72%),
+    radial-gradient(38% 40% at 82% 38%, color-mix(in srgb, var(--n2) 10%, transparent), transparent 70%),
+    linear-gradient(#020105 0%, #06040c 55%, #0b0814 66%, #020104 100%); }

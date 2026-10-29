@@ -1,0 +1,2293 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Tray, Menu, nativeImage, Notification } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const fsp = require('fs/promises');
+const crypto = require('crypto');
+const { spawn, execFile } = require('child_process');
+const { pathToFileURL } = require('url');
+
+// ---------------------------------------------------------------------------
+// Rutas y almacenamiento
+// ---------------------------------------------------------------------------
+// Modo de prueba: ventana fuera de pantalla + carpeta de datos aparte.
+const TEST_FILE = process.env.ARCADIA_TEST;
+if (process.env.ARCADIA_USERDATA) app.setPath('userData', process.env.ARCADIA_USERDATA);
+const DATA_DIR = path.join(app.getPath('userData'), 'data');
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+const DB_FILE = path.join(DATA_DIR, 'library.json');
+const BACKUP_FILE = path.join(DATA_DIR, 'library.backup.json');
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
+
+const DEFAULT_SETTINGS = {
+  accent: '#7c5cff',
+  view: 'showcase',
+  sort: 'name',
+  sortDir: 'asc',
+  groupBy: 'none',
+  cardSize: 180,
+  showHidden: false,
+  ambient: true,
+  minimizeOnLaunch: true,
+  showTitles: true,
+  sidebarCollapsed: {},
+  libraryFolders: [],
+  startInConsole: false,
+  bigScreen: 'arcade',
+  fullscreen: true,
+  avatarMode: 'hero',
+  decoPattern: 'soft',
+  decoSet: 'all',
+  decoColor: 'accent',
+  decoSize: 'm',
+  retroTheme: true,
+  music: true,
+  bootIntro: true,
+  sessionSummary: true,
+  achNotify: true,
+  autoScan: true,
+  theme: 'neon',
+  font: 'pixel',
+  crt: 'soft',
+  pixelCursor: true,
+  stars: true,
+  uiScale: 1,
+  tintImages: true,
+  soundStyle: 'retro',
+  sfxVolume: 0.7,
+  musicVolume: 0.6,
+  uiSounds: false,
+  playerName: 'PLAYER 1',
+  avatarSeed: 'arcadia',
+  startPage: 'home',
+  toastStyle: 'rpg',
+  attractDelay: 90,
+  cabinetStyle: 'dynamic',
+  achievements: {},
+  trailers: true,
+  sounds: true,
+  autoMetadata: true,
+};
+
+// Sube este número cuando se añadan campos nuevos a los metadatos para que
+// la biblioteca se vuelva a enriquecer sola en segundo plano.
+const META_VERSION = 2;
+
+let db = { version: 1, games: [], sessions: [], settings: { ...DEFAULT_SETTINGS } };
+let saveTimer = null;
+let win = null;
+let tray = null;
+
+function uid() {
+  return crypto.randomUUID();
+}
+
+function loadDb() {
+  fs.mkdirSync(MEDIA_DIR, { recursive: true });
+  for (const file of [DB_FILE, BACKUP_FILE]) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      db = { ...db, ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) } };
+      // Títulos limpios: sin espacios dobles ni sobrantes («Kingdom Rush  - Tower Defense»).
+      for (const g of db.games) if (typeof g.name === 'string') g.name = g.name.replace(/\s+/g, ' ').trim();
+      return;
+    } catch {
+      // Prueba con la copia de seguridad si el principal no existe o está dañado.
+    }
+  }
+}
+
+function saveDbNow() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  const json = JSON.stringify(db);
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, json);
+  if (fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, BACKUP_FILE);
+  fs.renameSync(tmp, DB_FILE);
+}
+
+function saveDb() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDbNow, 400);
+}
+
+function broadcast(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function newGame(fields) {
+  return {
+    id: uid(),
+    name: 'Juego sin nombre',
+    sortName: '',
+    description: '',
+    cover: null,
+    background: null,
+    icon: null,
+    logo: null,
+    screenshots: [],
+    trailer: null,
+    reviewDesc: '',
+    installDir: '',
+    exePath: '',
+    args: '',
+    workDir: '',
+    launchUrl: '',
+    isInstalled: true,
+    favorite: false,
+    hidden: false,
+    playtime: 0,
+    playCount: 0,
+    lastPlayed: null,
+    added: new Date().toISOString(),
+    releaseDate: '',
+    userScore: null,
+    communityScore: null,
+    criticScore: null,
+    status: 'not_played',
+    genres: [],
+    developers: [],
+    publishers: [],
+    platforms: ['PC (Windows)'],
+    series: [],
+    features: [],
+    tags: [],
+    categories: [],
+    source: 'Manual',
+    links: [],
+    notes: '',
+    installSize: 0,
+    ...fields,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Imágenes
+// ---------------------------------------------------------------------------
+async function storeImageFromFile(gameId, kind, srcPath) {
+  if (!srcPath || !fs.existsSync(srcPath)) return null;
+  const ext = path.extname(srcPath).toLowerCase() || '.jpg';
+  const dir = path.join(MEDIA_DIR, gameId);
+  await fsp.mkdir(dir, { recursive: true });
+  const name = `${kind}-${Date.now().toString(36)}${ext}`;
+  await fsp.copyFile(srcPath, path.join(dir, name));
+  return `${gameId}/${name}`;
+}
+
+async function storeImageFromUrl(gameId, kind, url) {
+  const res = await net.fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const type = res.headers.get('content-type') || '';
+  if (!type.startsWith('image/')) throw new Error('La URL no es una imagen');
+  const ext = type.includes('png') ? '.png' : type.includes('webp') ? '.webp' : type.includes('icon') ? '.ico' : '.jpg';
+  const buf = Buffer.from(await res.arrayBuffer());
+  const dir = path.join(MEDIA_DIR, gameId);
+  await fsp.mkdir(dir, { recursive: true });
+  const name = `${kind}-${Date.now().toString(36)}${ext}`;
+  await fsp.writeFile(path.join(dir, name), buf);
+  return `${gameId}/${name}`;
+}
+
+async function removeImage(rel) {
+  if (!rel) return;
+  try {
+    await fsp.unlink(path.join(MEDIA_DIR, rel));
+  } catch {}
+}
+
+async function extractExeIcon(gameId, exePath) {
+  try {
+    if (!exePath || !fs.existsSync(exePath)) return null;
+    const img = await app.getFileIcon(exePath, { size: 'large' });
+    if (img.isEmpty()) return null;
+    const dir = path.join(MEDIA_DIR, gameId);
+    await fsp.mkdir(dir, { recursive: true });
+    const name = `icon-${Date.now().toString(36)}.png`;
+    await fsp.writeFile(path.join(dir, name), img.toPNG());
+    return `${gameId}/${name}`;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lanzamiento y seguimiento del tiempo de juego
+// ---------------------------------------------------------------------------
+// gameId -> { start, watcher, child, seen, misses, dir }
+const running = new Map();
+
+const WATCH_SCRIPT = `
+param([string]$Dir)
+$Dir = $Dir.TrimEnd('\\') + '\\'
+while ($true) {
+  $n = 0
+  try {
+    $n = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }).Count
+  } catch {}
+  [Console]::Out.WriteLine($n)
+  [Console]::Out.Flush()
+  Start-Sleep -Seconds 3
+}
+`;
+
+function trackingDir(game) {
+  if (game.installDir && fs.existsSync(game.installDir)) return path.resolve(game.installDir);
+  if (game.exePath) return path.dirname(path.resolve(resolveVars(game.exePath, game)));
+  return '';
+}
+
+function resolveVars(str, game) {
+  return (str || '').replace(/\{InstallDir\}/gi, game.installDir || '');
+}
+
+function runningSnapshot() {
+  const out = {};
+  for (const [id, r] of running) out[id] = { start: r.start };
+  return out;
+}
+
+function endSession(gameId) {
+  const r = running.get(gameId);
+  if (!r) return;
+  running.delete(gameId);
+  try {
+    r.watcher && r.watcher.kill();
+  } catch {}
+  const end = Date.now();
+  const seconds = Math.max(0, Math.round((end - r.start) / 1000));
+  const game = db.games.find((g) => g.id === gameId);
+  if (game && seconds >= 5) {
+    game.playtime = (game.playtime || 0) + seconds;
+    game.lastPlayed = new Date(end).toISOString();
+    db.sessions.push({ gameId, start: new Date(r.start).toISOString(), end: new Date(end).toISOString(), seconds });
+    saveDb();
+  }
+  broadcast('game:stopped', { gameId, seconds, game });
+  // Por si el vigilante se perdió algún cambio mientras jugabas.
+  setTimeout(() => {
+    watchEmuAchievements();
+    syncEmuAchievements().catch(() => {});
+  }, 1500);
+  // Hueco tras jugar: buen momento para seguir con el análisis semanal.
+  setTimeout(() => autoScanTick().catch(() => {}), 180_000);
+  broadcast('running', runningSnapshot());
+  updateTray();
+  if (win && !win.isDestroyed() && db.settings.minimizeOnLaunch && running.size === 0) {
+    if (win.isMinimized()) win.restore();
+  }
+}
+
+function startWatcher(gameId, dir) {
+  const r = running.get(gameId);
+  if (!r || !dir) return;
+  const scriptFile = path.join(DATA_DIR, 'watch.ps1');
+  fs.writeFileSync(scriptFile, WATCH_SCRIPT);
+  const ps = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptFile, '-Dir', dir], {
+    windowsHide: true,
+  });
+  r.watcher = ps;
+  let buf = '';
+  ps.stdout.on('data', (chunk) => {
+    buf += chunk.toString();
+    let idx;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      const n = parseInt(line, 10);
+      if (Number.isNaN(n)) continue;
+      const cur = running.get(gameId);
+      if (!cur) return;
+      if (n > 0) {
+        cur.seen = true;
+        cur.misses = 0;
+      } else if (cur.seen) {
+        // Dos lecturas seguidas sin proceso = el juego se ha cerrado.
+        cur.misses++;
+        if (cur.misses >= 2) endSession(gameId);
+      } else if (cur.childExitAt && Date.now() - cur.childExitAt > 15_000) {
+        // El ejecutable lanzado terminó y no queda nada abierto en la carpeta.
+        endSession(gameId);
+      } else if (cur.childExited && !cur.childExitAt && Date.now() - cur.start > 180_000) {
+        // Lanzado por URL y nunca se detectó un proceso dentro de la carpeta.
+        endSession(gameId);
+      }
+    }
+  });
+  ps.on('exit', () => {
+    const cur = running.get(gameId);
+    if (cur && cur.watcher === ps) cur.watcher = null;
+  });
+}
+
+async function launchGame(gameId) {
+  const game = db.games.find((g) => g.id === gameId);
+  if (!game) throw new Error('Juego no encontrado');
+  if (running.has(gameId)) return { already: true };
+  // El análisis semanal se aparta para no restar rendimiento al juego.
+  if (scanAuto) {
+    scanCancelled = true;
+    try {
+      scanChild?.kill();
+    } catch {}
+  }
+
+  const exe = resolveVars(game.exePath, game);
+  const url = game.launchUrl;
+  const r = { start: Date.now(), watcher: null, seen: false, misses: 0, childExited: false };
+
+  if (exe && !fs.existsSync(exe)) {
+    const moved = relocateExe(exe, relocationRoots());
+    if (!moved) throw new Error(`No se encuentra el ejecutable:\n${exe}\n\nEdita el juego (F2) para indicar dónde está ahora.`);
+    Object.assign(game, { exePath: moved, installDir: path.dirname(moved), workDir: '', isInstalled: true });
+    saveDb();
+    return launchGame(gameId);
+  }
+  if (exe) {
+    const cwd = resolveVars(game.workDir, game) || path.dirname(exe);
+    const args = (game.args || '').match(/(?:[^\s"]+|"[^"]*")+/g)?.map((a) => a.replace(/^"|"$/g, '')) || [];
+    const child = spawn(exe, args, { cwd, detached: true, stdio: 'ignore' });
+    child.on('error', (err) => {
+      broadcast('toast', { type: 'error', text: `Error al iniciar ${game.name}: ${err.message}` });
+      running.delete(gameId);
+      broadcast('running', runningSnapshot());
+    });
+    child.on('exit', () => {
+      const cur = running.get(gameId);
+      if (cur) {
+        cur.childExited = true;
+        cur.childExitAt = Date.now();
+        // Sin carpeta que vigilar: la sesión termina cuando lo hace el proceso.
+        if (!cur.watcher) endSession(gameId);
+      }
+    });
+    child.unref();
+  } else if (url) {
+    await shell.openExternal(url);
+    r.childExited = true;
+  } else {
+    throw new Error('Este juego no tiene ejecutable ni URL de lanzamiento. Edítalo para configurarlo.');
+  }
+
+  game.playCount = (game.playCount || 0) + 1;
+  game.lastPlayed = new Date().toISOString();
+  if (game.status === 'not_played' || game.status === 'plan_to_play') game.status = 'playing';
+  saveDb();
+
+  running.set(gameId, r);
+  startWatcher(gameId, trackingDir(game));
+  broadcast('running', runningSnapshot());
+  broadcast('game:updated', game);
+  updateTray();
+  // Se espera un poco para que se vea la pantalla de arranque.
+  if (db.settings.minimizeOnLaunch && win) setTimeout(() => win && !win.isDestroyed() && running.has(gameId) && win.minimize(), 2800);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Importadores
+// ---------------------------------------------------------------------------
+const STATUS_MAP = {
+  'not played': 'not_played',
+  'plan to play': 'plan_to_play',
+  playing: 'playing',
+  played: 'played',
+  beaten: 'beaten',
+  completed: 'completed',
+  'on hold': 'on_hold',
+  abandoned: 'abandoned',
+};
+
+const PLAYNITE_PLUGINS = {
+  'cb91dfc9-b977-43bf-8e70-55f46e410fab': { source: 'Steam', url: (id) => `steam://rungameid/${id}` },
+  '00000002-dbd1-46c6-b5d0-b1ba559d10e4': {
+    source: 'Epic',
+    url: (id) => `com.epicgames.launcher://apps/${id}?action=launch&silent=true`,
+  },
+  'aebe8b7c-6dc3-4a66-af31-e7375c6b5e9e': { source: 'GOG', url: (id) => `goggalaxy://openGameView/${id}` },
+  '7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287': { source: 'Xbox', url: null },
+  'c2f038e5-8b92-4877-91f1-da9094155fc5': { source: 'Ubisoft', url: (id) => `uplay://launch/${id}/0` },
+  '85dd7072-2f20-4e76-a007-41035e390724': { source: 'EA', url: null },
+  'e3c26a3d-d695-4cb7-a769-5ff7612c7edd': { source: 'Battle.net', url: null },
+  '88409022-088a-4de8-805a-fdbac291f00a': { source: 'itch.io', url: null },
+};
+
+function guid(v) {
+  return v && typeof v === 'object' ? String(v.$guid || '').toLowerCase() : String(v || '').toLowerCase();
+}
+function num(v) {
+  if (v == null) return 0;
+  if (typeof v === 'object') return Number(v.$numberLong ?? v.$numberDecimal ?? 0);
+  return Number(v);
+}
+function date(v) {
+  if (!v) return null;
+  if (typeof v === 'object' && v.$date) return new Date(v.$date).toISOString();
+  return String(v);
+}
+
+function playniteDirs() {
+  const candidates = [path.join(process.env.APPDATA || '', 'Playnite'), path.join(process.env.LOCALAPPDATA || '', 'Playnite')];
+  const install = [path.join(process.env.LOCALAPPDATA || '', 'Playnite'), 'C:\\Program Files\\Playnite', 'C:\\Program Files (x86)\\Playnite'];
+  const dataDir = candidates.find((d) => fs.existsSync(path.join(d, 'library', 'games.db')));
+  const dll = install.map((d) => path.join(d, 'LiteDB.dll')).find((f) => fs.existsSync(f));
+  return { dataDir, dll };
+}
+
+function runPowerShellFile(file, args) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file, ...args],
+      { windowsHide: true, maxBuffer: 64 * 1024 * 1024 },
+      (err, stdout, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve(stdout))
+    );
+  });
+}
+
+async function importPlaynite(progress) {
+  const { dataDir, dll } = playniteDirs();
+  if (!dataDir) throw new Error('No se ha encontrado una biblioteca de Playnite en este equipo.');
+  if (!dll) throw new Error('No se ha encontrado LiteDB.dll en la instalación de Playnite.');
+  progress('Leyendo base de datos de Playnite…');
+
+  const script = app.isPackaged
+    ? path.join(process.resourcesPath, 'scripts', 'playnite-export.ps1')
+    : path.join(__dirname, '..', 'scripts', 'playnite-export.ps1');
+  const tmp = path.join(app.getPath('temp'), `arcadia-pn-${Date.now()}`);
+  const out = path.join(tmp, 'export.json');
+  await fsp.mkdir(tmp, { recursive: true });
+  await runPowerShellFile(script, ['-LibraryDir', path.join(dataDir, 'library'), '-LiteDbDll', dll, '-OutFile', out, '-TempDir', tmp]);
+  const data = JSON.parse(await fsp.readFile(out, 'utf8'));
+  await fsp.rm(tmp, { recursive: true, force: true });
+
+  const lookup = {};
+  for (const [coll, items] of Object.entries(data)) {
+    lookup[coll] = new Map(items.map((i) => [guid(i._id), i.Name]));
+  }
+  const names = (ids, coll) => (ids || []).map((id) => lookup[coll]?.get(guid(id))).filter(Boolean);
+
+  let added = 0;
+  let updated = 0;
+  const filesDir = path.join(dataDir, 'library', 'files');
+  for (const [i, pg] of data.games.entries()) {
+    progress(`Importando ${pg.Name} (${i + 1}/${data.games.length})`);
+    const pnId = guid(pg._id);
+    let game = db.games.find((g) => g.playniteId === pnId);
+    const isNew = !game;
+    if (isNew) game = newGame({ playniteId: pnId });
+
+    const plugin = PLAYNITE_PLUGINS[guid(pg.PluginId)];
+    const action = (pg.GameActions || []).find((a) => a.IsPlayAction) || (pg.GameActions || [])[0];
+    const installDir = pg.InstallDirectory || '';
+    const sub = (s) => (s || '').replace(/\{InstallDir\}/gi, installDir);
+
+    const statusName = (lookup.completionstatuses?.get(guid(pg.CompletionStatusId)) || '').toLowerCase();
+    const fields = {
+      name: pg.Name || game.name,
+      sortName: pg.SortingName || '',
+      description: pg.Description || '',
+      installDir,
+      isInstalled: !!pg.IsInstalled,
+      favorite: !!pg.Favorite,
+      hidden: !!pg.Hidden,
+      releaseDate: typeof pg.ReleaseDate === 'string' ? pg.ReleaseDate : date(pg.ReleaseDate) || '',
+      communityScore: pg.CommunityScore ?? null,
+      criticScore: pg.CriticScore ?? null,
+      genres: names(pg.GenreIds, 'genres'),
+      developers: names(pg.DeveloperIds, 'companies'),
+      publishers: names(pg.PublisherIds, 'companies'),
+      platforms: names(pg.PlatformIds, 'platforms'),
+      series: names(pg.SeriesIds, 'series'),
+      features: names(pg.FeatureIds, 'features'),
+      tags: names(pg.TagIds, 'tags'),
+      categories: names(pg.CategoryIds, 'categories'),
+      source: lookup.sources?.get(guid(pg.SourceId)) || plugin?.source || 'Playnite',
+      links: (pg.Links || []).map((l) => ({ name: l.Name, url: l.Url })),
+      installSize: num(pg.InstallSize),
+      added: date(pg.Added) || game.added,
+    };
+    if (isNew || !game.notes) fields.notes = pg.Notes || '';
+    if (STATUS_MAP[statusName] && (isNew || game.status === 'not_played')) fields.status = STATUS_MAP[statusName];
+    if (pg.UserScore != null && game.userScore == null) fields.userScore = pg.UserScore;
+
+    if (action && action.Type === 'File') {
+      fields.exePath = sub(action.Path);
+      fields.args = sub(action.Arguments);
+      fields.workDir = sub(action.WorkingDir);
+    } else if (action && action.Type === 'URL') {
+      fields.launchUrl = action.Path;
+    } else if (plugin?.url && pg.GameId) {
+      fields.launchUrl = plugin.url(pg.GameId);
+    }
+
+    // El tiempo de juego se fusiona: se queda el mayor para no perder sesiones.
+    const pnPlaytime = num(pg.Playtime);
+    fields.playtime = Math.max(game.playtime || 0, pnPlaytime);
+    fields.playCount = Math.max(game.playCount || 0, num(pg.PlayCount));
+    const pnLast = date(pg.LastActivity);
+    if (pnLast && (!game.lastPlayed || pnLast > game.lastPlayed)) fields.lastPlayed = pnLast;
+
+    Object.assign(game, fields);
+    for (const [kind, key] of [['cover', 'CoverImage'], ['background', 'BackgroundImage'], ['icon', 'Icon']]) {
+      const rel = pg[key];
+      if (!rel || game[kind]) continue;
+      if (/^https?:/i.test(rel)) {
+        try {
+          game[kind] = await storeImageFromUrl(game.id, kind, rel);
+        } catch {}
+      } else {
+        game[kind] = await storeImageFromFile(game.id, kind, path.join(filesDir, rel));
+      }
+    }
+    if (isNew) {
+      db.games.push(game);
+      added++;
+    } else updated++;
+  }
+  saveDb();
+  enrichLibrary().catch(() => {});
+  return { added, updated };
+}
+
+function readRegistry(key, value) {
+  return new Promise((resolve) => {
+    execFile('reg', ['query', key, '/v', value], { windowsHide: true }, (err, stdout) => {
+      if (err) return resolve(null);
+      const m = stdout.match(new RegExp(`${value}\\s+REG_\\w+\\s+(.+)`));
+      resolve(m ? m[1].trim() : null);
+    });
+  });
+}
+
+// Parser mínimo del formato VDF/ACF de Valve.
+function parseVdf(text) {
+  const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}]/g) || [];
+  let i = 0;
+  function obj() {
+    const o = {};
+    while (i < tokens.length) {
+      const t = tokens[i++];
+      if (t === '}') return o;
+      const key = t.slice(1, -1).toLowerCase();
+      const next = tokens[i++];
+      o[key] = next === '{' ? obj() : next.slice(1, -1).replace(/\\\\/g, '\\');
+    }
+    return o;
+  }
+  return obj();
+}
+
+async function importSteam(progress) {
+  let steamPath = (await readRegistry('HKCU\\Software\\Valve\\Steam', 'SteamPath')) || 'C:\\Program Files (x86)\\Steam';
+  steamPath = steamPath.replace(/\//g, '\\');
+  const lf = path.join(steamPath, 'steamapps', 'libraryfolders.vdf');
+  if (!fs.existsSync(lf)) throw new Error('No se ha encontrado una instalación de Steam.');
+  const folders = Object.values(parseVdf(await fsp.readFile(lf, 'utf8')).libraryfolders || {})
+    .map((f) => (typeof f === 'object' ? f.path : f))
+    .filter(Boolean);
+  let added = 0;
+  for (const folder of folders) {
+    const appsDir = path.join(folder, 'steamapps');
+    let files = [];
+    try {
+      files = (await fsp.readdir(appsDir)).filter((f) => /^appmanifest_\d+\.acf$/.test(f));
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      const st = parseVdf(await fsp.readFile(path.join(appsDir, f), 'utf8')).appstate;
+      if (!st || !st.appid || /redistributable|steamworks common|proton|steam linux runtime/i.test(st.name)) continue;
+      if (db.games.some((g) => g.steamAppId === st.appid)) continue;
+      progress(`Steam: ${st.name}`);
+      const game = newGame({
+        name: st.name,
+        steamAppId: st.appid,
+        source: 'Steam',
+        launchUrl: `steam://rungameid/${st.appid}`,
+        installDir: path.join(appsDir, 'common', st.installdir || ''),
+        installSize: Number(st.sizeondisk || 0),
+        links: [{ name: 'Tienda de Steam', url: `https://store.steampowered.com/app/${st.appid}` }],
+      });
+      db.games.push(game);
+      added++;
+    }
+  }
+  saveDb();
+  enrichLibrary().catch(() => {});
+  return { added, updated: 0 };
+}
+
+async function importEpic(progress) {
+  const dir = 'C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests';
+  if (!fs.existsSync(dir)) throw new Error('No se ha encontrado Epic Games Launcher.');
+  let added = 0;
+  for (const f of (await fsp.readdir(dir)).filter((x) => x.endsWith('.item'))) {
+    const m = JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'));
+    if (!m.AppName || (m.AppCategories || []).includes('plugins') || db.games.some((g) => g.epicAppName === m.AppName)) continue;
+    progress(`Epic: ${m.DisplayName}`);
+    const game = newGame({
+      name: m.DisplayName,
+      epicAppName: m.AppName,
+      source: 'Epic',
+      installDir: m.InstallLocation,
+      launchUrl: `com.epicgames.launcher://apps/${m.CatalogNamespace}%3A${m.CatalogItemId}%3A${m.AppName}?action=launch&silent=true`,
+      installSize: Number(m.InstallSize || 0),
+    });
+    game.icon = await extractExeIcon(game.id, path.join(m.InstallLocation, m.LaunchExecutable || ''));
+    db.games.push(game);
+    added++;
+  }
+  saveDb();
+  enrichLibrary().catch(() => {});
+  return { added, updated: 0 };
+}
+
+const EXE_BLOCKLIST = /unins|uninst|setup|install|crash|report|redist|vcredist|dxsetup|directx|dotnet|launcherhelper|unitycrash|ue4prereq|helper|update|easyanticheat|be_service|7z|python|java/i;
+
+async function pickMainExe(dir, depth = 0) {
+  let best = null;
+  let entries = [];
+  try {
+    entries = await fsp.readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const e of entries) {
+    const full = path.join(dir, e.name);
+    if (e.isFile() && e.name.toLowerCase().endsWith('.exe') && !EXE_BLOCKLIST.test(e.name)) {
+      const size = (await fsp.stat(full)).size;
+      // Penaliza por profundidad para preferir el ejecutable de la raíz.
+      const score = size / (depth + 1) ** 2;
+      if (!best || score > best.score) best = { path: full, score };
+    }
+  }
+  if (depth < 2) {
+    for (const e of entries) {
+      if (e.isDirectory() && !/^(_|\.|redist|directx|engine|support|tools|plugins|mono)/i.test(e.name)) {
+        const sub = await pickMainExe(path.join(dir, e.name), depth + 1);
+        if (sub && (!best || sub.score > best.score)) best = sub;
+      }
+    }
+  }
+  return best;
+}
+
+function prettifyName(raw) {
+  return raw
+    .replace(/[._]+/g, ' ')
+    .replace(/\b(v?\d+(\.\d+){1,3}[a-z]?)\b/gi, '')
+    .replace(/\b(repack|gog|portable|build \d+|x64|win64|win32)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+async function importFolder(folder, progress) {
+  let added = 0;
+  const entries = await fsp.readdir(folder, { withFileTypes: true });
+  const known = new Set(db.games.map((g) => (g.exePath || '').toLowerCase()));
+  for (const e of entries.filter((x) => x.isDirectory())) {
+    const dir = path.join(folder, e.name);
+    progress(`Analizando ${e.name}…`);
+    const exe = await pickMainExe(dir);
+    if (!exe || known.has(exe.path.toLowerCase())) continue;
+    const game = newGame({ name: prettifyName(e.name), nameFromFile: true, installDir: dir, exePath: exe.path, source: 'Carpeta local' });
+    game.icon = await extractExeIcon(game.id, exe.path);
+    db.games.push(game);
+    broadcast('import:item', game);
+    added++;
+  }
+  saveDb();
+  enrichLibrary().catch(() => {});
+  return { added, updated: 0 };
+}
+
+async function addFromExe(exePath) {
+  const dir = path.dirname(exePath);
+  const base = path.basename(dir).length > 2 ? path.basename(dir) : path.basename(exePath, '.exe');
+  const game = newGame({ name: prettifyName(base), nameFromFile: true, installDir: dir, exePath, source: 'Manual' });
+  game.icon = await extractExeIcon(game.id, exePath);
+  db.games.push(game);
+  saveDb();
+  enrichLibrary().catch(() => {});
+  return game;
+}
+
+// --- Accesos directos (.lnk / .url) ------------------------------------------
+const SHORTCUT_SKIP = /playnite|arcadia|uninstall|desinstalar|unins|readme|manual|setup|config(uration)?$|launcher settings|website|soporte|support/i;
+
+function readUrlShortcut(file) {
+  const text = fs.readFileSync(file, 'utf8');
+  const url = text.match(/^URL=(.+)$/im)?.[1]?.trim();
+  const icon = text.match(/^IconFile=(.+)$/im)?.[1]?.trim();
+  return url ? { url, icon } : null;
+}
+
+// Carpetas donde buscar juegos que se han movido: alrededor de los accesos
+// directos y junto a los juegos que sí se encuentran.
+function relocationRoots(extra = []) {
+  const roots = new Set();
+  const addWithChildren = (dir) => {
+    if (!dir || !fs.existsSync(dir)) return;
+    roots.add(dir);
+    try {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) if (e.isDirectory() && !/^\./.test(e.name)) roots.add(path.join(dir, e.name));
+    } catch {}
+  };
+  for (const d of extra) addWithChildren(d);
+  for (const g of db.games) {
+    if (g.shortcutPath) addWithChildren(path.dirname(path.dirname(g.shortcutPath)));
+    const exe = resolveVars(g.exePath, g);
+    if (exe && fs.existsSync(exe)) {
+      roots.add(path.dirname(path.dirname(exe)));
+      roots.add(path.dirname(path.dirname(path.dirname(exe))));
+    }
+  }
+  return [...roots];
+}
+
+// Busca el mismo final de ruta ("Carpeta\Juego.exe") dentro de las carpetas raíz.
+function relocateExe(target, roots) {
+  const parts = path.resolve(target).split(path.sep);
+  for (let k = Math.min(parts.length - 1, 6); k >= 2; k--) {
+    const tail = parts.slice(-k);
+    for (const r of roots) {
+      const cand = path.join(r, ...tail);
+      if (fs.existsSync(cand)) return cand;
+    }
+  }
+  return null;
+}
+
+// Convierte un acceso directo en los campos de un juego (o null si no sirve).
+function shortcutToFields(file) {
+  const ext = path.extname(file).toLowerCase();
+  const base = path.basename(file, ext);
+  if (SHORTCUT_SKIP.test(base)) return null;
+  const fields = { name: base, nameFromFile: true, shortcutPath: file, source: 'Acceso directo' };
+  if (ext === '.lnk') {
+    let link;
+    try {
+      link = shell.readShortcutLink(file);
+    } catch {
+      return null;
+    }
+    const target = link.target || '';
+    if (!/\.exe$/i.test(target)) {
+      // Accesos a URL de lanzadores (steam://, com.epicgames…) guardados como .lnk
+      if (/^[a-z][\w+.-]*:\/\//i.test(target)) return { ...fields, launchUrl: target, isInstalled: true };
+      return null;
+    }
+    if (SHORTCUT_SKIP.test(path.basename(target))) return null;
+    let exe = target;
+    let cwd = link.cwd || '';
+    if (!fs.existsSync(exe)) {
+      const moved = relocateExe(target, relocationRoots([path.dirname(file), path.dirname(path.dirname(file))]));
+      if (moved) {
+        exe = moved;
+        cwd = '';
+      }
+    }
+    Object.assign(fields, {
+      exePath: exe,
+      args: link.args || '',
+      workDir: cwd && fs.existsSync(cwd) ? cwd : '',
+      installDir: cwd && fs.existsSync(cwd) ? cwd : path.dirname(exe),
+      isInstalled: fs.existsSync(exe),
+      iconSource: link.icon || exe,
+    });
+  } else if (ext === '.url') {
+    const u = readUrlShortcut(file);
+    if (!u || /^https?:/i.test(u.url)) return null;
+    Object.assign(fields, { launchUrl: u.url, isInstalled: true, iconSource: u.icon });
+    const steam = u.url.match(/steam:\/\/rungameid\/(\d+)/i);
+    if (steam) Object.assign(fields, { steamAppId: steam[1], source: 'Steam' });
+  } else return null;
+  return fields;
+}
+
+async function listShortcuts(folder, depth = 0) {
+  let out = [];
+  let entries = [];
+  try {
+    entries = await fsp.readdir(folder, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    const full = path.join(folder, e.name);
+    if (e.isFile() && /\.(lnk|url)$/i.test(e.name)) out.push(full);
+    else if (e.isDirectory() && depth < 2 && !/^\./.test(e.name)) out = out.concat(await listShortcuts(full, depth + 1));
+  }
+  return out;
+}
+
+// Busca un juego ya existente que sea el mismo que el del acceso directo.
+function findExisting(fields) {
+  const exe = (fields.exePath || '').toLowerCase();
+  return db.games.find(
+    (g) =>
+      (exe && (g.exePath || '').toLowerCase() === exe) ||
+      (fields.launchUrl && g.launchUrl === fields.launchUrl) ||
+      (fields.steamAppId && g.steamAppId === fields.steamAppId) ||
+      (g.shortcutPath && g.shortcutPath === fields.shortcutPath) ||
+      similarity(g.name, cleanTitle(fields.name)) >= 0.92
+  );
+}
+
+async function addFromShortcut(file) {
+  const fields = shortcutToFields(file);
+  if (!fields) return null;
+  const existing = findExisting(fields);
+  if (existing) {
+    // Si el juego existía (p. ej. de Playnite) pero su ruta ya no vale, usa la del acceso.
+    const oldExe = resolveVars(existing.exePath, existing);
+    if (fields.exePath && fields.isInstalled && (!oldExe || !fs.existsSync(oldExe))) {
+      Object.assign(existing, { exePath: fields.exePath, args: fields.args, workDir: fields.workDir, installDir: fields.installDir, isInstalled: true, launchUrl: '' });
+    }
+    existing.shortcutPath = existing.shortcutPath || file;
+    return { game: existing, isNew: false };
+  }
+  const { iconSource, ...rest } = fields;
+  const game = newGame(rest);
+  if (rest.nameFromFile) game.name = cleanTitle(game.name) || game.name;
+  // El icono se extrae luego, en segundo plano (tarda ~0,4 s por juego).
+  game.iconSource = iconSource && fs.existsSync(iconSource) ? iconSource : '';
+  db.games.push(game);
+  return { game, isNew: true };
+}
+
+// --- Color dominante de cada juego (para teñir la interfaz) ----------------
+function rgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+// Elige el tono vivo más abundante de la portada (o del fondo).
+function computeGameColor(game) {
+  const rel = game.cover || game.background;
+  if (!rel) return null;
+  try {
+    const img = nativeImage.createFromPath(path.join(MEDIA_DIR, rel));
+    if (img.isEmpty()) return null;
+    const small = img.resize({ width: 40, quality: 'good' });
+    const buf = small.toBitmap(); // BGRA
+    const buckets = new Array(24).fill(0).map(() => ({ w: 0, s: 0, l: 0 }));
+    for (let i = 0; i < buf.length; i += 4) {
+      const [h, sat, l] = rgbToHsl(buf[i + 2], buf[i + 1], buf[i]);
+      if (sat < 0.25 || l < 0.12 || l > 0.9) continue;
+      const w = sat * (1 - Math.abs(l - 0.5) * 1.4);
+      const b = buckets[Math.floor(h / 15) % 24];
+      b.w += w;
+      b.s += sat * w;
+      b.l += l * w;
+    }
+    let best = 0;
+    for (let i = 1; i < 24; i++) if (buckets[i].w > buckets[best].w) best = i;
+    if (buckets[best].w < 2) return null; // Portada casi gris.
+    const hue = Math.round(best * 15 + 7);
+    return { h: hue, s: Math.round(Math.min(100, Math.max(70, (buckets[best].s / buckets[best].w) * 110))) };
+  } catch {
+    return null;
+  }
+}
+
+function fillGameColors() {
+  let n = 0;
+  for (const g of db.games) {
+    if (g.colorFor === (g.cover || g.background)) continue;
+    g.color = computeGameColor(g);
+    g.colorFor = g.cover || g.background || null;
+    n++;
+  }
+  if (n) saveDb();
+  return n;
+}
+
+// Al arrancar: recoloca los juegos cuyo ejecutable ya no está donde estaba.
+function relocateMissing() {
+  let roots = null;
+  let changed = 0;
+  for (const g of db.games) {
+    const exe = resolveVars(g.exePath, g);
+    if (!exe || fs.existsSync(exe)) continue;
+    roots = roots || relocationRoots();
+    const moved = relocateExe(exe, roots);
+    if (moved) {
+      Object.assign(g, { exePath: moved, installDir: path.dirname(moved), workDir: '', isInstalled: true });
+      changed++;
+    } else g.isInstalled = false;
+  }
+  if (changed) saveDb();
+  return changed;
+}
+
+async function importShortcuts(folder, progress) {
+  const files = await listShortcuts(folder);
+  if (!files.length) throw new Error('No hay accesos directos (.lnk o .url) en esa carpeta.');
+  let added = 0;
+  let updated = 0;
+  const fresh = [];
+  for (const [i, f] of files.entries()) {
+    progress(`Leyendo ${path.basename(f)} (${i + 1}/${files.length})`);
+    const r = await addFromShortcut(f);
+    if (!r) continue;
+    broadcast('import:item', r.game);
+    if (r.isNew) {
+      added++;
+      fresh.push(r.game);
+    } else updated++;
+  }
+  saveDb();
+  // La info (portadas, logos, capturas…) se descarga en segundo plano.
+  enrichLibrary().catch(() => {});
+  return { added, updated };
+}
+
+// --- Carpetas de biblioteca (se recuerdan, se vigilan y se reescanean) -------
+// Una carpeta puede tener accesos directos o una subcarpeta por juego.
+async function importLibraryFolder(folder, progress = () => {}) {
+  if (!folder || !fs.existsSync(folder)) throw new Error('La carpeta no existe.');
+  folder = path.resolve(folder);
+  const shortcuts = await listShortcuts(folder);
+  let res;
+  if (shortcuts.length) res = await importShortcuts(folder, progress);
+  else {
+    res = await importFolder(folder, progress);
+    if (!res.added) throw new Error('En esa carpeta no hay accesos directos (.lnk / .url) ni carpetas con juegos (.exe).');
+  }
+  const folders = db.settings.libraryFolders || [];
+  if (!folders.some((f) => f.toLowerCase() === folder.toLowerCase())) db.settings.libraryFolders = [...folders, folder];
+  saveDb();
+  watchFolders();
+  return { ...res, folder, kind: shortcuts.length ? 'shortcuts' : 'folders' };
+}
+
+let rescanning = false;
+async function rescanFolders({ notify = true } = {}) {
+  if (rescanning) return 0;
+  rescanning = true;
+  const fresh = [];
+  try {
+    for (const folder of db.settings.libraryFolders || []) {
+      if (!fs.existsSync(folder)) continue;
+      const known = new Set(db.games.map((g) => (g.shortcutPath || '').toLowerCase()));
+      for (const file of await listShortcuts(folder)) {
+        if (known.has(file.toLowerCase())) continue;
+        const r = await addFromShortcut(file);
+        if (r?.isNew) fresh.push(r.game);
+      }
+    }
+  } finally {
+    rescanning = false;
+  }
+  if (fresh.length) {
+    saveDb();
+    broadcast('library:reload');
+    if (notify) broadcast('toast', { type: 'success', text: fresh.length === 1 ? `Nuevo juego detectado: ${fresh[0].name}` : `${fresh.length} juegos nuevos detectados en tus carpetas` });
+    enrichLibrary().catch(() => {});
+  }
+  return fresh.length;
+}
+
+const watchers = new Map();
+function watchFolders() {
+  const wanted = new Set((db.settings.libraryFolders || []).filter((f) => fs.existsSync(f)));
+  for (const [f, w] of watchers) {
+    if (!wanted.has(f)) {
+      w.close();
+      watchers.delete(f);
+    }
+  }
+  for (const f of wanted) {
+    if (watchers.has(f)) continue;
+    let timer = null;
+    try {
+      const w = fs.watch(f, { recursive: true }, (_ev, name) => {
+        if (name && !/\.(lnk|url)$/i.test(name)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => rescanFolders().catch(() => {}), 1500);
+      });
+      w.on('error', () => {});
+      watchers.set(f, w);
+    } catch {}
+  }
+}
+
+// Sugerencias de carpetas con accesos directos de juegos en el escritorio.
+async function suggestShortcutFolders() {
+  const desktops = [app.getPath('desktop'), path.join(process.env.USERPROFILE || '', 'Desktop'), path.join(process.env.PUBLIC || 'C:\\Users\\Public', 'Desktop')];
+  const out = [];
+  for (const d of [...new Set(desktops)]) {
+    if (!fs.existsSync(d)) continue;
+    const walk = async (dir, depth) => {
+      let entries = [];
+      try {
+        entries = await fsp.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      const lnks = entries.filter((e) => e.isFile() && /\.(lnk|url)$/i.test(e.name)).length;
+      if (lnks >= 3 && /juego|game|accesos|shortcut/i.test(dir)) out.push({ path: dir, count: lnks });
+      if (depth < 2) for (const e of entries) if (e.isDirectory() && !/^\./.test(e.name)) await walk(path.join(dir, e.name), depth + 1);
+    };
+    await walk(d, 0);
+  }
+  return out.sort((a, b) => b.count - a.count).slice(0, 4);
+}
+
+// ---------------------------------------------------------------------------
+// Metadatos (Steam Store sin clave de API, con Wikipedia como respaldo)
+// ---------------------------------------------------------------------------
+const UA = { 'User-Agent': 'Arcadia/1.1 (game library)' };
+const STEAM_CDN = 'https://shared.steamstatic.com/store_item_assets/steam/apps';
+
+async function steamSearch(term) {
+  const res = await net.fetch(
+    `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=spanish&cc=ES`
+  );
+  if (!res.ok) throw new Error(`Steam respondió ${res.status}`);
+  const j = await res.json();
+  return (j.items || []).map((i) => ({ id: String(i.id), name: i.name, image: i.tiny_image }));
+}
+
+function normalize(s) {
+  return (s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+// Coeficiente de Dice sobre bigramas: 1 = idénticos.
+function similarity(a, b) {
+  a = normalize(a);
+  b = normalize(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const grams = (s) => {
+    const m = new Map();
+    for (let i = 0; i < s.length - 1; i++) m.set(s.slice(i, i + 2), (m.get(s.slice(i, i + 2)) || 0) + 1);
+    return m;
+  };
+  const ga = grams(a);
+  const gb = grams(b);
+  let hit = 0;
+  for (const [k, n] of ga) hit += Math.min(n, gb.get(k) || 0);
+  return (2 * hit) / (a.length + b.length - 2 || 1);
+}
+
+const RELEASE_JUNK =
+  /\b(pivigames|blog|steamrip|com|elamigos|elenemigos|pgme|yjg|games?|gog|win|repack|portable|incl|all|dlcs?|drm|free|drmfree|build|early|access|complete|edition|goty|x64|x86|win64|win32|es|spa|multi\d*)\b/gi;
+
+function splitCamel(s) {
+  return s.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+}
+
+function cleanTitle(raw) {
+  return splitCamel(raw)
+    .replace(/[™®©]/g, '')
+    .replace(/[._()\[\]-]+/g, ' ')
+    .replace(/\b(v?\d+(\.\d+){1,4}[a-z]?|b\d{5,}|\d{6,})\b/gi, '')
+    .replace(RELEASE_JUNK, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+// Nombres con los que buscar un juego: el suyo, el de su carpeta y el del ejecutable.
+function searchCandidates(game) {
+  const out = [game.name, game.name.replace(/[:\-–].*$/, '')];
+  const exe = resolveVars(game.exePath, game);
+  if (exe) {
+    out.push(cleanTitle(path.basename(exe, path.extname(exe))));
+    let dir = path.dirname(exe);
+    for (let i = 0; i < 3 && dir && path.basename(dir); i++) {
+      const base = path.basename(dir);
+      if (!/^(bin|binaries|win64|win32|x64|game|_windows|windows)$/i.test(base)) out.push(cleanTitle(base));
+      dir = path.dirname(dir);
+    }
+  }
+  if (game.installDir) out.push(cleanTitle(path.basename(game.installDir)));
+  return [...new Set(out.map((s) => s.trim()).filter((s) => s.length >= 2))];
+}
+
+async function findSteamApp(game) {
+  const names = searchCandidates(game);
+  let best = null;
+  let failures = 0;
+  const terms = names.slice(0, 5);
+  for (const term of terms) {
+    let results = [];
+    try {
+      results = await steamSearch(term);
+    } catch {
+      failures++;
+      continue;
+    }
+    for (const r of results) {
+      if (/soundtrack|\bost\b|artbook|demo$|dlc|season pass/i.test(r.name)) continue;
+      const short = r.name.replace(/\s*[:\-–]\s.*$/, '');
+      const score = Math.max(...names.map((n) => Math.max(similarity(n, r.name), similarity(n, short) * 0.97)));
+      if (!best || score > best.score) best = { ...r, score };
+    }
+    if (best && best.score >= 0.95) break;
+  }
+  // Si Steam no respondió a nada, es un fallo de red: mejor reintentar más tarde.
+  if (failures === terms.length) throw new Error('offline');
+  return best && best.score >= 0.72 ? best : null;
+}
+
+async function fetchSteamMetadata(game, appId, { overwrite = false } = {}) {
+  const res = await net.fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=spanish&cc=ES`);
+  const j = await res.json();
+  const d = j?.[appId]?.data;
+  if (!d) throw new Error('Sin datos en Steam');
+  const set = (k, v) => {
+    const empty = game[k] == null || game[k] === '' || (Array.isArray(game[k]) && game[k].length === 0);
+    if (v != null && v !== '' && !(Array.isArray(v) && !v.length) && (overwrite || empty)) game[k] = v;
+  };
+  set('description', d.detailed_description || d.about_the_game || d.short_description);
+  set('developers', d.developers || []);
+  set('publishers', d.publishers || []);
+  set('genres', (d.genres || []).map((g) => g.description));
+  set('features', (d.categories || []).map((c) => c.description).slice(0, 8));
+  if (d.release_date?.date) set('releaseDate', parseSteamDate(d.release_date.date));
+  if (d.metacritic?.score) set('criticScore', d.metacritic.score);
+  game.shortDescription = plainShort(d.short_description) || game.shortDescription || '';
+  game.steamAppId = String(appId);
+  if (!game.links.some((l) => /steampowered/.test(l.url))) {
+    game.links.push({ name: 'Tienda de Steam', url: `https://store.steampowered.com/app/${appId}` });
+  }
+  if (d.website && !game.links.some((l) => l.url === d.website)) game.links.push({ name: 'Web oficial', url: d.website });
+
+  // Capturas y tráiler se guardan como URL: se ven en línea y no ocupan disco.
+  if (overwrite || !game.screenshots?.length) {
+    game.screenshots = (d.screenshots || []).slice(0, 14).map((s) => ({ thumb: s.path_thumbnail, full: s.path_full }));
+  }
+  const movie = (d.movies || []).find((m) => m.highlight) || (d.movies || [])[0];
+  if (movie && (overwrite || !game.trailer)) {
+    game.trailer = { hls: movie.hls_h264 || null, mp4: movie.mp4?.max || movie.mp4?.['480'] || null, thumb: movie.thumbnail, name: movie.name };
+  }
+
+  await fetchSteamReviews(game, appId);
+
+  const cdn = `${STEAM_CDN}/${appId}`;
+  const assets = await steamAssets(appId);
+  const tryImages = async (kind, urls) => {
+    if (game[kind] && !overwrite) return;
+    for (const u of urls) {
+      try {
+        const rel = await storeImageFromUrl(game.id, kind, u);
+        if (game[kind]) await removeImage(game[kind]);
+        game[kind] = rel;
+        return;
+      } catch {}
+    }
+  };
+  await tryImages('cover', [...assets.cover, `${cdn}/library_600x900_2x.jpg`, `${cdn}/library_600x900.jpg`, d.header_image].filter(Boolean));
+  await tryImages('background', [...assets.hero, `${cdn}/library_hero.jpg`, d.background_raw, d.screenshots?.[0]?.path_full, d.background].filter(Boolean));
+  await tryImages('logo', [...assets.logo, `${cdn}/logo.png`]);
+  if (!game.icon) game.icon = await extractExeIcon(game.id, resolveVars(game.exePath, game));
+  return game;
+}
+
+// Imágenes oficiales de la biblioteca de Steam. Los juegos recientes las tienen
+// en rutas con hash que solo da esta API (portada vertical, logo y fondo).
+async function steamAssets(appId) {
+  const out = { cover: [], hero: [], logo: [] };
+  try {
+    const input = { ids: [{ appid: +appId }], context: { language: 'spanish', country_code: 'ES' }, data_request: { include_assets: true } };
+    const res = await net.fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+    const a = (await res.json())?.response?.store_items?.[0]?.assets;
+    if (!a?.asset_url_format) return out;
+    const url = (file) => file && `https://shared.fastly.steamstatic.com/store_item_assets/${a.asset_url_format.replace('${FILENAME}', file)}`;
+    out.cover = [url(a.library_capsule_2x), url(a.library_capsule)].filter(Boolean);
+    out.hero = [url(a.library_hero_2x), url(a.library_hero)].filter(Boolean);
+    out.logo = [url(a.library_logo_2x), url(a.library_logo)].filter(Boolean);
+  } catch {}
+  return out;
+}
+
+// Arregla portadas apaisadas (recortes de la cabecera) y logos que faltan
+// cuando Steam tiene las imágenes oficiales. Se hace una vez por juego.
+async function repairSteamArt() {
+  let fixed = 0;
+  const isWide = (rel) => {
+    const size = rel ? nativeImage.createFromPath(path.join(MEDIA_DIR, rel)).getSize() : null;
+    return !!size && size.width > size.height;
+  };
+  // Portadas apaisadas: la interfaz las enseña enteras en vez de recortarlas.
+  for (const game of db.games) {
+    if (game.cover && game.coverWideFor !== game.cover) {
+      game.coverWide = isWide(game.cover);
+      game.coverWideFor = game.cover;
+    }
+  }
+  for (const game of db.games) {
+    if (!game.steamAppId || game.artCheckedAt) continue;
+    let landscape = false;
+    if (game.cover) {
+      const size = nativeImage.createFromPath(path.join(MEDIA_DIR, game.cover)).getSize();
+      landscape = size.width > size.height;
+    }
+    if (game.cover && !landscape && game.logo) {
+      game.artCheckedAt = new Date().toISOString();
+      continue;
+    }
+    const assets = await steamAssets(game.steamAppId);
+    const swap = async (kind, urls) => {
+      for (const u of urls) {
+        try {
+          const rel = await storeImageFromUrl(game.id, kind, u);
+          if (game[kind]) await removeImage(game[kind]);
+          game[kind] = rel;
+          fixed++;
+          return;
+        } catch {}
+      }
+    };
+    if (!game.cover || landscape) await swap('cover', assets.cover);
+    if (!game.logo) await swap('logo', assets.logo);
+    game.coverWide = isWide(game.cover);
+    game.coverWideFor = game.cover;
+    game.color = computeGameColor(game);
+    game.colorFor = game.cover || game.background || null;
+    game.artCheckedAt = new Date().toISOString();
+    broadcast('game:updated', game);
+    saveDb();
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  saveDb();
+  return fixed;
+}
+
+async function fetchSteamReviews(game, appId) {
+  game.reviewsCheckedAt = new Date().toISOString();
+  try {
+    const res = await net.fetch(`https://store.steampowered.com/appreviews/${appId}?json=1&language=all&purchase_type=all&num_per_page=0`);
+    if (!/json/.test(res.headers.get('content-type') || '')) return false;
+    const q = (await res.json())?.query_summary;
+    if (!(q?.total_reviews > 0)) return false;
+    game.communityScore = Math.round((q.total_positive / q.total_reviews) * 100);
+    game.reviewDesc = REVIEW_ES[q.review_score_desc] || q.review_score_desc || '';
+    game.reviewCount = q.total_reviews;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const REVIEW_ES = {
+  'Overwhelmingly Positive': 'Extremadamente positivas',
+  'Very Positive': 'Muy positivas',
+  Positive: 'Positivas',
+  'Mostly Positive': 'Mayormente positivas',
+  Mixed: 'Variadas',
+  'Mostly Negative': 'Mayormente negativas',
+  Negative: 'Negativas',
+  'Very Negative': 'Muy negativas',
+  'Overwhelmingly Negative': 'Extremadamente negativas',
+};
+
+function plainShort(html) {
+  return (html || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const MONTHS = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12 };
+function parseSteamDate(s) {
+  const m = s.toLowerCase().match(/(\d{1,2})\s+(\w{3})\w*\.?,?\s+(\d{4})/);
+  if (m && MONTHS[m[2]]) return `${m[3]}-${String(MONTHS[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+}
+
+// Respaldo para juegos que no están en Steam: resumen e imagen de Wikipedia.
+async function fetchWikiMetadata(game) {
+  for (const lang of ['es', 'en']) {
+    const hint = lang === 'es' ? 'videojuego' : 'video game';
+    for (const term of searchCandidates(game).slice(0, 3)) {
+      try {
+        const q = await (
+          await net.fetch(
+            `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(`${term} ${hint}`)}`,
+            { headers: UA }
+          )
+        ).json();
+        for (const hit of q?.query?.search || []) {
+          const title = hit.title.replace(/\s*\(.*\)$/, '');
+          if (similarity(title, term) < 0.72) continue;
+          const sum = await (
+            await net.fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`, { headers: UA })
+          ).json();
+          const isGame = /videojuego|video game|juego de/i.test(`${sum.description} ${sum.extract}`);
+          if (!isGame) continue;
+          if (!game.description && sum.extract) game.description = `<p>${sum.extract.replace(/</g, '&lt;')}</p>`;
+          if (!game.shortDescription && sum.extract) game.shortDescription = sum.extract;
+          const img = sum.originalimage?.source;
+          if (img && !/\.svg$/i.test(img)) {
+            const portrait = sum.originalimage.height > sum.originalimage.width * 1.05;
+            const kind = portrait ? 'cover' : 'background';
+            if (!game[kind]) {
+              try {
+                game[kind] = await storeImageFromUrl(game.id, kind, img);
+              } catch {}
+            }
+          }
+          const url = sum.content_urls?.desktop?.page;
+          if (url && !game.links.some((l) => l.url === url)) game.links.push({ name: 'Wikipedia', url });
+          return true;
+        }
+      } catch {}
+    }
+  }
+  return false;
+}
+
+function needsMetadata(g) {
+  return (g.metaVersion || 0) < META_VERSION;
+}
+
+// Las reseñas de Steam tienen límite de peticiones: se reintentan cada día.
+function needsReviews(g) {
+  return g.steamAppId && g.reviewCount == null && (!g.reviewsCheckedAt || Date.now() - new Date(g.reviewsCheckedAt) > 86400000);
+}
+
+async function enrichGame(game, { overwrite = false } = {}) {
+  let found = false;
+  let offline = false;
+  if (!game.icon) {
+    game.icon = await extractExeIcon(game.id, resolveVars(game.exePath, game) || game.iconSource);
+    if (game.icon) broadcast('game:updated', game);
+  }
+  try {
+    let appId = game.steamAppId;
+    if (!appId) {
+      const hit = await findSteamApp(game);
+      if (hit) {
+        appId = hit.id;
+        // Los nombres sacados de archivos ("BloonsTD6") se cambian por el oficial.
+        if (game.nameFromFile && hit.score >= 0.8) {
+          game.name = hit.name.replace(/[™®©]/g, '').trim();
+          game.nameFromFile = false;
+        }
+      }
+    }
+    if (appId) {
+      await fetchSteamMetadata(game, appId, { overwrite });
+      found = true;
+    }
+  } catch (err) {
+    offline = err.message === 'offline';
+  }
+  if (!found || !game.cover || !game.description) {
+    try {
+      found = (await fetchWikiMetadata(game)) || found;
+    } catch {}
+  }
+  if (!game.icon) game.icon = await extractExeIcon(game.id, resolveVars(game.exePath, game));
+  if (!offline) game.metaVersion = META_VERSION;
+  return found;
+}
+
+// Cola en segundo plano: completa uno a uno los juegos que lo necesitan.
+// ---------------------------------------------------------------------------
+// Miniaturas de imágenes (se generan una vez y se guardan en data/thumbs)
+// ---------------------------------------------------------------------------
+const THUMB_DIR = path.join(DATA_DIR, 'thumbs');
+const thumbJobs = new Map();
+function thumbFor(file, rel, width) {
+  const w = Math.min(1600, Math.ceil(width / 80) * 80);
+  const png = /\.png$/i.test(file);
+  const out = path.join(THUMB_DIR, `${rel.replace(/[\\/]/g, '_')}.w${w}.${png ? 'png' : 'jpg'}`);
+  if (thumbJobs.has(out)) return thumbJobs.get(out);
+  const job = (async () => {
+    try {
+      await fsp.access(out);
+      return out;
+    } catch {}
+    try {
+      const img = nativeImage.createFromPath(file);
+      if (img.isEmpty() || img.getSize().width <= w) return file;
+      const small = img.resize({ width: w, quality: 'good' });
+      await fsp.mkdir(THUMB_DIR, { recursive: true });
+      await fsp.writeFile(out, png ? small.toPNG() : small.toJPEG(86));
+      return out;
+    } catch {
+      return file;
+    }
+  })();
+  thumbJobs.set(out, job);
+  job.finally(() => setTimeout(() => thumbJobs.delete(out), 5000));
+  return job;
+}
+
+// ---------------------------------------------------------------------------
+// Logros de Steam por juego: lista pública con nombre, descripción, icono y
+// porcentaje global. Se guarda en disco una semana.
+// ---------------------------------------------------------------------------
+const ACH_DIR = path.join(DATA_DIR, 'achievements');
+const ACH_TTL = 7 * 86400000;
+
+async function fetchSteamAchievements(game, force = false) {
+  if (!game?.steamAppId) return null;
+  const file = path.join(ACH_DIR, `${game.steamAppId}.json`);
+  let cached = null;
+  try {
+    cached = JSON.parse(await fsp.readFile(file, 'utf8'));
+  } catch {}
+  if (cached && !force && Date.now() - cached.fetched < ACH_TTL) return cached;
+  try {
+    const res = await net.fetch(`https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/?appid=${game.steamAppId}&language=spanish`);
+    if (!res.ok) throw new Error(`Steam respondió ${res.status}`);
+    const json = await res.json();
+    const base = `https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/${game.steamAppId}/`;
+    const list = (json.response?.achievements || [])
+      .filter((a) => !a.archived)
+      .map((a) => ({
+        id: a.internal_name,
+        name: a.localized_name || a.internal_name,
+        desc: a.localized_desc || '',
+        icon: a.icon ? base + a.icon : '',
+        iconGray: a.icon_gray ? base + a.icon_gray : '',
+        hidden: !!a.hidden,
+        pct: parseFloat(a.player_percent_unlocked) || 0,
+      }));
+    const data = { appId: game.steamAppId, fetched: Date.now(), list };
+    await fsp.mkdir(ACH_DIR, { recursive: true });
+    await fsp.writeFile(file, JSON.stringify(data));
+    achListCache.set(String(game.steamAppId), list);
+    if (game.achTotal !== list.length) {
+      game.achTotal = list.length;
+      saveDb();
+      broadcast('game:updated', game);
+    }
+    return data;
+  } catch (err) {
+    // Sin conexión: mejor la copia vieja que nada.
+    if (cached) return cached;
+    throw err;
+  }
+}
+
+// En segundo plano, poco a poco, para tener el total de logros de cada juego.
+async function prefetchAchievements() {
+  for (const g of db.games.filter((x) => x.steamAppId && x.achTotal == null)) {
+    try {
+      await fetchSteamAchievements(g);
+    } catch {}
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Detector de logros: lee los archivos donde los emuladores de Steam (GSE /
+// Goldberg, CODEX, RUNE, OnlineFix, EMPRESS) apuntan lo que vas consiguiendo,
+// y los vigila para avisar en cuanto desbloqueas uno.
+// ---------------------------------------------------------------------------
+function emuAchRoots() {
+  const A = process.env.APPDATA || '';
+  const P = process.env.PUBLIC || 'C:\\Users\\Public';
+  return [
+    ['GSE', path.join(A, 'GSE Saves')],
+    ['Goldberg', path.join(A, 'Goldberg SteamEmu Saves')],
+    ['CODEX', path.join(P, 'Documents', 'Steam', 'CODEX')],
+    ['RUNE', path.join(P, 'Documents', 'Steam', 'RUNE')],
+    ['CODEX', path.join(A, 'Steam', 'CODEX')],
+    ['OnlineFix', path.join(P, 'Documents', 'OnlineFix')],
+    ['EMPRESS', path.join(A, 'EMPRESS')],
+  ];
+}
+
+// AppIDs con los que el emulador puede guardar el juego: el de Steam y el
+// de steam_appid.txt junto al ejecutable (a veces no coinciden).
+function emuAppIds(game) {
+  const ids = new Set(game.steamAppId ? [String(game.steamAppId)] : []);
+  const dir = game.installDir || (game.exePath && path.dirname(game.exePath));
+  if (dir) {
+    for (const f of [path.join(dir, 'steam_appid.txt'), path.join(dir, 'steam_settings', 'steam_appid.txt')]) {
+      try {
+        const id = fs.readFileSync(f, 'utf8').trim();
+        if (/^\d+$/.test(id)) ids.add(id);
+      } catch {}
+    }
+  }
+  return [...ids];
+}
+
+function parseIni(text) {
+  const out = {};
+  let sec = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const m = line.match(/^\[(.+)\]$/);
+    if (m) out[(sec = m[1])] = {};
+    else if (sec && line.includes('=')) {
+      const i = line.indexOf('=');
+      out[sec][line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+    }
+  }
+  return out;
+}
+
+// { nombreInterno: msDesbloqueo } de un archivo de logros, sea JSON o INI.
+function readAchFile(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    return null;
+  }
+  const out = {};
+  const when = (t) => (+t > 0 ? (+t < 1e12 ? +t * 1000 : +t) : Date.now());
+  if (file.endsWith('.json')) {
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    // GSE/Goldberg: { "ACH": { earned, earned_time } }. Su steam_settings
+    // trae una lista (array) con las definiciones: eso no son desbloqueos.
+    if (!json || Array.isArray(json)) return null;
+    for (const [id, v] of Object.entries(json)) if (v && (v.earned === true || v.earned === 1)) out[id] = when(v.earned_time);
+    return out;
+  }
+  for (const [id, v] of Object.entries(parseIni(text))) {
+    if (/^steamachievements$/i.test(id)) continue;
+    const got = v.achieved ?? v.unlocked;
+    if (got === '1' || /^true$/i.test(got || '')) out[id] = when(v.unlocktime ?? v.timestamp ?? v.time);
+  }
+  return out;
+}
+
+function readEmuAch(game) {
+  const found = {};
+  let source = null;
+  for (const appId of emuAppIds(game)) {
+    for (const [name, root] of emuAchRoots()) {
+      const base = path.join(root, appId);
+      for (const f of [
+        path.join(base, 'achievements.json'),
+        path.join(base, 'achievements.ini'),
+        path.join(base, 'Stats', 'Achievements.ini'),
+        path.join(base, 'remote', appId, 'achievements.json'),
+      ]) {
+        const got = readAchFile(f);
+        if (!got) continue;
+        source = source || name;
+        for (const [id, t] of Object.entries(got)) found[id] = Math.min(found[id] || Infinity, t);
+      }
+    }
+  }
+  return source ? { source, found } : null;
+}
+
+// Listas de Steam en memoria: el inicio las consulta en cada refresco.
+const achListCache = new Map();
+async function cachedAchList(game) {
+  const key = String(game.steamAppId);
+  if (achListCache.has(key)) return achListCache.get(key);
+  let list = null;
+  try {
+    list = JSON.parse(await fsp.readFile(path.join(ACH_DIR, `${key}.json`), 'utf8')).list;
+  } catch {
+    try {
+      list = (await fetchSteamAchievements(game))?.list || null;
+    } catch {}
+  }
+  if (list) achListCache.set(key, list);
+  return list;
+}
+
+let achSyncing = null;
+async function syncEmuAchievements({ notify = true } = {}) {
+  if (achSyncing) return achSyncing;
+  achSyncing = (async () => {
+    const news = [];
+    for (const game of db.games) {
+      const r = readEmuAch(game);
+      if (!r) continue;
+      const list = game.steamAppId ? await cachedAchList(game) : null;
+      // Los nombres internos se comparan sin mayúsculas con la lista de Steam.
+      const byLower = new Map((list || []).map((a) => [a.id.toLowerCase(), a]));
+      const have = { ...(game.achUnlocked || {}) };
+      const fresh = [];
+      for (const [raw, t] of Object.entries(r.found)) {
+        const a = byLower.get(raw.toLowerCase());
+        const id = a ? a.id : raw;
+        if (list && !a) continue;
+        if (have[id]) continue;
+        have[id] = new Date(t).toISOString();
+        fresh.push(a || { id, name: id, desc: '', icon: '' });
+      }
+      const changed = fresh.length || game.achSource !== r.source;
+      game.achSource = r.source;
+      if (!changed) continue;
+      game.achUnlocked = have;
+      saveDb();
+      broadcast('game:updated', game);
+      if (fresh.length) news.push({ game, fresh });
+    }
+    if (news.length) announceAch(news, notify);
+    return news.reduce((n, x) => n + x.fresh.length, 0);
+  })().finally(() => (achSyncing = null));
+  return achSyncing;
+}
+
+function announceAch(news, notify) {
+  const total = news.reduce((n, x) => n + x.fresh.length, 0);
+  // Al arrancar se ponen al día de golpe: un resumen, no cien avisos.
+  if (!notify) {
+    broadcast('ach:synced');
+    broadcast('toast', { type: 'success', text: `🏆 Detectados ${total} logros nuevos en ${news.length} ${news.length === 1 ? 'juego' : 'juegos'}` });
+    return;
+  }
+  for (const { game, fresh } of news) {
+    broadcast('ach:unlocked', { gameId: game.id, gameName: game.name, items: fresh.slice(0, 6) });
+    if (db.settings.achNotify === false || !Notification.isSupported()) continue;
+    // Con el juego delante, Arcadia está minimizada: aviso de Windows.
+    if (win && !win.isDestroyed() && win.isFocused()) continue;
+    for (const a of fresh.slice(0, 3)) {
+      (async () => {
+        let icon;
+        try {
+          if (a.icon) icon = nativeImage.createFromBuffer(Buffer.from(await (await net.fetch(a.icon)).arrayBuffer()));
+        } catch {}
+        new Notification({ title: `🏆 ¡Logro desbloqueado! · ${game.name}`, body: a.desc ? `${a.name}\n${a.desc}` : a.name, icon }).show();
+      })();
+    }
+  }
+}
+
+const achWatchers = [];
+function watchEmuAchievements() {
+  let timer = null;
+  for (const [, root] of emuAchRoots()) {
+    if (!fs.existsSync(root) || achWatchers.some((w) => w.root === root)) continue;
+    try {
+      const w = fs.watch(root, { recursive: true }, (_ev, name) => {
+        if (name && !/achievements\.(json|ini)$/i.test(name)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => syncEmuAchievements().catch(() => {}), 1200);
+      });
+      w.on('error', () => {});
+      w.root = root;
+      achWatchers.push(w);
+    } catch {}
+  }
+}
+
+// Logros de juegos desbloqueados más recientes, con nombre e icono de Steam.
+async function recentGameAch(limit = 12) {
+  const all = [];
+  for (const g of db.games) for (const [id, at] of Object.entries(g.achUnlocked || {})) all.push({ g, id, at });
+  all.sort((a, b) => b.at.localeCompare(a.at));
+  const out = [];
+  const lists = new Map();
+  for (const x of all) {
+    if (out.length >= limit) break;
+    if (!x.g.steamAppId) continue;
+    if (!lists.has(x.g.id)) lists.set(x.g.id, await cachedAchList(x.g));
+    const a = lists.get(x.g.id)?.find((y) => y.id === x.id);
+    if (a) out.push({ gameId: x.g.id, gameName: x.g.name, at: x.at, name: a.name, desc: a.desc, icon: a.icon, pct: a.pct });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Analizador de virus: Microsoft Defender por línea de comandos. Solo informa;
+// no borra ni pone nada en cuarentena por su cuenta.
+// ---------------------------------------------------------------------------
+function defenderExe() {
+  const plat = path.join(process.env.PROGRAMDATA || 'C:\\ProgramData', 'Microsoft', 'Windows Defender', 'Platform');
+  try {
+    const vers = fs.readdirSync(plat).filter((d) => fs.existsSync(path.join(plat, d, 'MpCmdRun.exe'))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    if (vers.length) return path.join(plat, vers.at(-1), 'MpCmdRun.exe');
+  } catch {}
+  const pf = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Windows Defender', 'MpCmdRun.exe');
+  return fs.existsSync(pf) ? pf : null;
+}
+
+let scanChild = null;
+let scanCancelled = false;
+function defenderScan(target) {
+  const exe = defenderExe();
+  if (!exe) return Promise.reject(new Error('Microsoft Defender no está disponible en este equipo'));
+  return new Promise((resolve, reject) => {
+    scanChild = execFile(exe, ['-Scan', '-ScanType', '3', '-File', target, '-DisableRemediation'], { windowsHide: true, maxBuffer: 8 << 20, timeout: 3600_000 }, (err, stdout) => {
+      scanChild = null;
+      const code = err ? err.code : 0;
+      const out = String(stdout || '');
+      if (scanCancelled) return reject(new Error('cancelado'));
+      if (code !== 0 && code !== 2) {
+        const why = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop();
+        return reject(new Error(why || `Defender no pudo analizar (código ${code}). ¿Usas otro antivirus?`));
+      }
+      const threats = [];
+      for (const line of out.split(/\r?\n/)) {
+        const t = line.match(/^\s*Threat\s*:\s*(.+)$/i);
+        if (t) threats.push({ name: t[1].trim(), files: [] });
+        const f = line.match(/^\s*(?:file|containerfile)\s*:\s*(.+)$/i);
+        if (f && threats.length) threats.at(-1).files.push(f[1].trim());
+      }
+      if (code === 2 && !threats.length) threats.push({ name: 'Amenaza detectada', files: [] });
+      resolve(threats);
+    });
+  });
+}
+
+function gameDir(game) {
+  return game.installDir || (game.exePath && path.dirname(game.exePath)) || '';
+}
+
+// Carpetas de la biblioteca, sin repetir (varios juegos pueden compartir una).
+function libraryScanTargets() {
+  const seen = new Set();
+  return db.games
+    .filter((g) => gameDir(g))
+    .filter((g) => {
+      const dir = path.resolve(gameDir(g)).toLowerCase();
+      if (seen.has(dir)) return false;
+      seen.add(dir);
+      return true;
+    })
+    .map((g) => ({ gameId: g.id }));
+}
+
+// targets: [{ gameId } | { folder }]. Va uno a uno, contando el progreso.
+// auto: el análisis semanal en segundo plano; se aparta si juegas o si
+// pides un análisis a mano.
+let scanJob = null;
+let scanAuto = false;
+async function runScan(targets, { auto = false } = {}) {
+  if (scanJob) {
+    if (!scanAuto || auto) throw new Error('Ya hay un análisis en marcha');
+    scanCancelled = true;
+    try {
+      scanChild?.kill();
+    } catch {}
+    await scanJob.catch(() => {});
+  }
+  scanAuto = auto;
+  scanJob = scanTargets(targets, auto);
+  try {
+    return await scanJob;
+  } finally {
+    scanJob = null;
+    scanAuto = false;
+  }
+}
+
+async function scanTargets(targets, auto) {
+  scanCancelled = false;
+  const results = [];
+  for (let i = 0; i < targets.length; i++) {
+    if (scanCancelled || (auto && running.size)) break;
+    const t = targets[i];
+    const game = t.gameId && db.games.find((g) => g.id === t.gameId);
+    const dir = (game ? gameDir(game) : t.folder || '').replace(/[\\/]+$/, '');
+    const res = { ...t, name: game ? game.name : path.basename(t.folder || '') || t.folder, dir, auto };
+    broadcast('scan:progress', { i, total: targets.length, ...res });
+    if (!dir || !fs.existsSync(dir)) res.error = 'La carpeta no existe';
+    else {
+      try {
+        res.threats = await defenderScan(dir);
+      } catch (err) {
+        if (scanCancelled || (auto && running.size)) break;
+        res.error = err.message;
+      }
+    }
+    if (game && res.threats) {
+      game.scan = { at: new Date().toISOString(), threats: res.threats };
+      saveDb();
+      broadcast('game:updated', game);
+    }
+    results.push(res);
+    broadcast('scan:item', res);
+  }
+  const cancelled = scanCancelled || results.length < targets.length;
+  return { results, cancelled };
+}
+
+// Análisis semanal: se comprueba al abrir y cada hora; solo arranca si
+// Arcadia lleva un rato abierta y no estás jugando.
+const AUTO_SCAN_EVERY = 7 * 86400000;
+function autoScanDue() {
+  if (db.settings.autoScan === false || !defenderExe()) return false;
+  return Date.now() - new Date(db.settings.lastAutoScan || 0) >= AUTO_SCAN_EVERY;
+}
+
+async function autoScanTick() {
+  if (!autoScanDue() || scanJob || running.size) return;
+  // Avanza por partes: lo analizado esta semana (también a mano) no se repite,
+  // así cada rato libre suma aunque te pongas a jugar enseguida.
+  const fresh = (g) => g?.scan && Date.now() - new Date(g.scan.at) < AUTO_SCAN_EVERY;
+  const all = libraryScanTargets();
+  const targets = all.filter((t) => !fresh(db.games.find((g) => g.id === t.gameId)));
+  if (!all.length) return;
+  broadcast('scan:auto', { state: 'start', total: targets.length });
+  let res;
+  try {
+    res = await runScan(targets, { auto: true });
+  } catch {
+    return;
+  }
+  // Interrumpido (has abierto un juego o un análisis a mano): se reintenta luego.
+  if (res.cancelled) return broadcast('scan:auto', { state: 'paused' });
+  db.settings.lastAutoScan = new Date().toISOString();
+  saveDb();
+  // El resumen cubre toda la biblioteca, también lo analizado en otros ratos.
+  const bad = all
+    .map((t) => db.games.find((g) => g.id === t.gameId))
+    .filter((g) => g?.scan?.threats.length)
+    .map((g) => ({ gameId: g.id, name: g.name, threats: g.scan.threats }));
+  broadcast('scan:auto', { state: 'done', total: all.length, threats: bad });
+  if (bad.length && Notification.isSupported()) {
+    new Notification({ title: '⚠ Arcadia · análisis semanal', body: `Microsoft Defender ha encontrado amenazas en: ${bad.map((r) => r.name).join(', ')}` }).show();
+  }
+}
+
+let enrichRunning = false;
+let enrichAgain = false;
+async function enrichLibrary({ force = false, progress } = {}) {
+  if (enrichRunning) {
+    enrichAgain = true;
+    return { added: 0, updated: 0 };
+  }
+  enrichRunning = true;
+  let updated = 0;
+  try {
+    const todo = db.games.filter((g) => force ? !g.cover || !g.background || !g.description || !g.logo || !g.screenshots?.length : needsMetadata(g));
+    let next = 0;
+    let done = 0;
+    // Tres juegos a la vez: bastante más rápido sin llegar al límite de Steam.
+    const worker = async () => {
+      while (next < todo.length) {
+        const game = todo[next++];
+        const text = `Descargando info de ${game.name}`;
+        progress?.(`${text} (${done + 1}/${todo.length})`);
+        broadcast('meta:progress', { text, done, total: todo.length, gameId: game.id });
+        const before = JSON.stringify([game.cover, game.background, game.logo, game.description.length, game.screenshots?.length]);
+        await enrichGame(game);
+        game.color = computeGameColor(game);
+        game.colorFor = game.cover || game.background || null;
+        done++;
+        if (JSON.stringify([game.cover, game.background, game.logo, game.description.length, game.screenshots?.length]) !== before) updated++;
+        broadcast('game:updated', game);
+        saveDb();
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    // Lo importante ya está; las reseñas siguen sin barra de progreso.
+    broadcast('meta:progress', null);
+    for (const game of db.games.filter(needsReviews)) {
+      if (await fetchSteamReviews(game, game.steamAppId)) broadcast('game:updated', game);
+      else if (!game.reviewCount) break;
+      saveDb();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  } finally {
+    enrichRunning = false;
+    broadcast('meta:progress', null);
+    if (enrichAgain) {
+      enrichAgain = false;
+      setTimeout(() => enrichLibrary().catch(() => {}), 200);
+    }
+  }
+  return { added: 0, updated };
+}
+
+async function fillMissingMetadata(progress) {
+  return enrichLibrary({ force: true, progress });
+}
+
+async function autoMetadata(game) {
+  return enrichGame(game);
+}
+
+// ---------------------------------------------------------------------------
+// IPC
+// ---------------------------------------------------------------------------
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (_e, ...args) => {
+    try {
+      return { ok: true, data: await fn(...args) };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
+    }
+  });
+}
+
+function registerIpc() {
+  handle('db:load', () => ({ games: db.games, sessions: db.sessions, settings: db.settings, running: runningSnapshot(), mediaRoot: 'media://local/' }));
+
+  handle('game:update', (id, patch) => {
+    const game = db.games.find((g) => g.id === id);
+    if (!game) throw new Error('Juego no encontrado');
+    Object.assign(game, patch);
+    saveDb();
+    return game;
+  });
+
+  handle('ach:get', (id, force) => fetchSteamAchievements(db.games.find((g) => g.id === id), force));
+  handle('ach:sync', () => syncEmuAchievements());
+  handle('ach:recent', (limit) => recentGameAch(limit));
+  handle('scan:run', (targets) => runScan(targets));
+  handle('scan:status', () => ({ available: !!defenderExe(), auto: db.settings.autoScan !== false, last: db.settings.lastAutoScan || null, next: db.settings.lastAutoScan ? new Date(new Date(db.settings.lastAutoScan).getTime() + AUTO_SCAN_EVERY).toISOString() : null, running: scanAuto ? 'auto' : scanJob ? 'manual' : null }));
+  handle('scan:cancel', () => {
+    scanCancelled = true;
+    try {
+      scanChild?.kill();
+    } catch {}
+  });
+  handle('scan:available', () => !!defenderExe());
+
+  handle('game:create', (fields) => {
+    const game = newGame(fields);
+    db.games.push(game);
+    saveDb();
+    return game;
+  });
+
+  handle('game:delete', async (ids) => {
+    for (const id of ids) {
+      db.games = db.games.filter((g) => g.id !== id);
+      db.sessions = db.sessions.filter((s) => s.gameId !== id);
+      await fsp.rm(path.join(MEDIA_DIR, id), { recursive: true, force: true }).catch(() => {});
+    }
+    saveDb();
+    return true;
+  });
+
+  handle('game:launch', (id) => launchGame(id));
+  handle('game:stopTracking', (id) => endSession(id));
+
+  handle('game:openFolder', (id) => {
+    const game = db.games.find((g) => g.id === id);
+    const dir = game && (game.installDir || (game.exePath && path.dirname(game.exePath)));
+    if (!dir || !fs.existsSync(dir)) throw new Error('La carpeta de instalación no existe');
+    shell.openPath(dir);
+  });
+
+  handle('game:setImage', async (id, kind, source) => {
+    const game = db.games.find((g) => g.id === id);
+    if (!game) throw new Error('Juego no encontrado');
+    let rel = null;
+    if (source?.type === 'file') rel = await storeImageFromFile(id, kind, source.value);
+    else if (source?.type === 'url') rel = await storeImageFromUrl(id, kind, source.value);
+    else if (source?.type === 'exe') rel = await extractExeIcon(id, resolveVars(game.exePath, game));
+    await removeImage(game[kind]);
+    game[kind] = rel;
+    fillGameColors();
+    saveDb();
+    return game;
+  });
+
+  handle('game:addExe', (exePath) => addFromExe(exePath));
+  handle('game:addShortcut', async (file) => {
+    const r = await addFromShortcut(file);
+    if (!r) throw new Error(`${path.basename(file)} no apunta a un juego`);
+    saveDb();
+    enrichLibrary().catch(() => {});
+    return r.game;
+  });
+  handle('meta:refresh', async (id) => {
+    const game = db.games.find((g) => g.id === id);
+    if (!game) throw new Error('Juego no encontrado');
+    const found = await enrichGame(game, { overwrite: true });
+    fillGameColors();
+    saveDb();
+    if (!found) throw new Error(`No se ha encontrado información de ${game.name}. Prueba a buscarlo con otro nombre.`);
+    return game;
+  });
+
+  handle('meta:search', (term) => steamSearch(term));
+  handle('meta:apply', async (id, appId, overwrite) => {
+    const game = db.games.find((g) => g.id === id);
+    await fetchSteamMetadata(game, appId, { overwrite });
+    fillGameColors();
+    saveDb();
+    return game;
+  });
+
+  handle('session:add', (gameId, seconds, when) => {
+    const game = db.games.find((g) => g.id === gameId);
+    if (!game) throw new Error('Juego no encontrado');
+    const end = when ? new Date(when) : new Date();
+    db.sessions.push({ gameId, start: new Date(end - seconds * 1000).toISOString(), end: end.toISOString(), seconds, manual: true });
+    game.playtime = (game.playtime || 0) + seconds;
+    saveDb();
+    return game;
+  });
+
+  handle('settings:set', (patch) => {
+    Object.assign(db.settings, patch);
+    if ('fullscreen' in patch && win) win.setFullScreen(patch.fullscreen !== false);
+    saveDb();
+    return db.settings;
+  });
+
+  handle('import:run', async (kind, arg) => {
+    const progress = (text) => broadcast('import:progress', text);
+    let res;
+    if (kind === 'playnite') res = await importPlaynite(progress);
+    else if (kind === 'steam') res = await importSteam(progress);
+    else if (kind === 'epic') res = await importEpic(progress);
+    else if (kind === 'metadata') res = await fillMissingMetadata(progress);
+    else if (kind === 'shortcuts') {
+      let folder = arg;
+      if (!folder) {
+        const r = await dialog.showOpenDialog(win, { title: 'Carpeta con accesos directos de juegos', defaultPath: app.getPath('desktop'), properties: ['openDirectory'] });
+        if (r.canceled) return null;
+        folder = r.filePaths[0];
+      }
+      res = await importLibraryFolder(folder, progress);
+    }
+    else if (kind === 'folder') {
+      const r = await dialog.showOpenDialog(win, { title: 'Carpeta con juegos (una subcarpeta por juego)', properties: ['openDirectory'] });
+      if (r.canceled) return null;
+      res = await importFolder(r.filePaths[0], progress);
+    }
+    progress('');
+    return res;
+  });
+
+  handle('library:addFolder', async (folder) => {
+    if (!folder) {
+      const r = await dialog.showOpenDialog(win, {
+        title: 'Elige la carpeta donde tienes tus juegos o sus accesos directos',
+        defaultPath: app.getPath('desktop'),
+        properties: ['openDirectory'],
+      });
+      if (r.canceled) return null;
+      folder = r.filePaths[0];
+    }
+    const res = await importLibraryFolder(folder, (text) => broadcast('import:progress', text));
+    return res;
+  });
+  handle('library:removeFolder', (folder) => {
+    db.settings.libraryFolders = (db.settings.libraryFolders || []).filter((f) => f !== folder);
+    saveDb();
+    watchFolders();
+    return db.settings.libraryFolders;
+  });
+  handle('library:rescan', () => rescanFolders({ notify: false }));
+
+  handle('import:available', async () => {
+    const { dataDir, dll } = playniteDirs();
+    return {
+      shortcutFolders: await suggestShortcutFolders().catch(() => []),
+      playnite: !!(dataDir && dll),
+      epic: fs.existsSync('C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests'),
+    };
+  });
+
+  handle('dialog:open', async (opts) => {
+    const r = await dialog.showOpenDialog(win, opts);
+    return r.canceled ? null : r.filePaths;
+  });
+
+  handle('shell:open', (url) => shell.openExternal(url));
+
+  handle('library:export', async () => {
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Exportar biblioteca',
+      defaultPath: `arcadia-${new Date().toISOString().slice(0, 10)}.json`,
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    if (r.canceled) return null;
+    await fsp.writeFile(r.filePath, JSON.stringify({ games: db.games, sessions: db.sessions }, null, 2));
+    return r.filePath;
+  });
+
+  handle('app:dataDir', () => shell.openPath(DATA_DIR));
+
+  ipcMain.on('win', (_e, action) => {
+    if (!win) return;
+    if (action === 'min') win.minimize();
+    else if (action === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+    else if (action === 'close') win.close();
+    else if (action === 'fullscreen-on') win.setFullScreen(true);
+    // Con la pantalla completa global activada, salir de la sala no la quita.
+    else if (action === 'fullscreen-off') win.setFullScreen(db.settings.fullscreen !== false);
+    else if (action === 'fullscreen-toggle') win.setFullScreen(!win.isFullScreen());
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Ventana y bandeja
+// ---------------------------------------------------------------------------
+function updateTray() {
+  if (!tray) return;
+  const recent = [...db.games]
+    .filter((g) => g.lastPlayed && !g.hidden)
+    .sort((a, b) => (b.lastPlayed > a.lastPlayed ? 1 : -1))
+    .slice(0, 8);
+  const menu = Menu.buildFromTemplate([
+    { label: 'Abrir Arcadia', click: () => (win.show(), win.focus()) },
+    { type: 'separator' },
+    ...(running.size
+      ? [...running.keys()].map((id) => ({ label: `▶ Jugando: ${db.games.find((g) => g.id === id)?.name}`, enabled: false }))
+      : []),
+    ...(running.size ? [{ type: 'separator' }] : []),
+    ...recent.map((g) => ({ label: g.name, click: () => launchGame(g.id).catch(() => {}) })),
+    { type: 'separator' },
+    { label: 'Salir', click: () => app.quit() },
+  ]);
+  tray.setContextMenu(menu);
+  tray.setToolTip(running.size ? `Arcadia — jugando ${running.size} juego(s)` : 'Arcadia');
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1480,
+    height: 900,
+    minWidth: 1000,
+    minHeight: 640,
+    frame: false,
+    fullscreen: !TEST_FILE && db.settings.fullscreen !== false,
+    backgroundColor: '#0d0e14',
+    icon: path.join(__dirname, 'renderer', 'icon.ico'),
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      offscreen: !!TEST_FILE,
+    },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  if (TEST_FILE) {
+    win.webContents.once('did-finish-load', () => runTestSteps().finally(() => app.quit()));
+    return;
+  }
+  win.once('ready-to-show', () => win.show());
+  win.webContents.once('did-finish-load', () => {
+    try {
+      const moved = relocateMissing();
+      if (fillGameColors() || moved) broadcast('library:reload');
+    } catch {}
+    watchFolders();
+    rescanFolders().catch(() => {});
+    if (db.settings.autoMetadata !== false) setTimeout(() => enrichLibrary().catch(() => {}), 2500);
+    setTimeout(() => prefetchAchievements().catch(() => {}), 9000);
+    setTimeout(() => repairSteamArt().catch(() => {}), 6000);
+    setTimeout(() => syncEmuAchievements({ notify: false }).catch(() => {}), 3500);
+    watchEmuAchievements();
+    setTimeout(() => autoScanTick().catch(() => {}), 120_000);
+    setInterval(() => autoScanTick().catch(() => {}), 3600_000);
+  });
+  win.on('enter-full-screen', () => broadcast('win:fullscreen', true));
+  win.on('leave-full-screen', () => broadcast('win:fullscreen', false));
+  win.on('maximize', () => broadcast('win:max', true));
+  win.on('unmaximize', () => broadcast('win:max', false));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file:')) {
+      e.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+}
+
+// Pasos: [{ js?: string, ipc?: [canal, ...args], wait?: ms, shot?: ruta.png }]
+async function runTestSteps() {
+  const steps = JSON.parse(fs.readFileSync(TEST_FILE, 'utf8'));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const step of steps) {
+    try {
+      if (step.import) console.log('import', JSON.stringify(await importPlaynite(() => {})));
+      if (step.shortcuts) console.log('shortcuts', JSON.stringify(await importShortcuts(step.shortcuts, () => {})));
+      if (step.enrich) {
+        while (enrichRunning) await sleep(500);
+        console.log('enrich', JSON.stringify(await enrichLibrary()));
+      }
+      if (step.dump) console.log(db.games.map((g) => [g.name, g.steamAppId || '-', g.cover ? 'C' : '_', g.background ? 'B' : '_', g.logo ? 'L' : '_', g.screenshots?.length || 0, g.trailer ? 'T' : '_', g.communityScore ?? '-', g.isInstalled ? 'inst' : 'NO'].join(' | ')).join('\n'));
+      if (step.main) console.log('main', JSON.stringify(await eval(`(async () => { ${step.main} })()`)));
+      if (step.reload) await win.webContents.executeJavaScript('location.reload()').catch(() => {});
+      if (step.js) console.log('js', JSON.stringify(await win.webContents.executeJavaScript(step.js)));
+      if (step.wait) await sleep(step.wait);
+      if (step.shot) {
+        const img = await win.webContents.capturePage();
+        fs.writeFileSync(step.shot, img.toPNG());
+        console.log('shot', step.shot);
+      }
+    } catch (err) {
+      console.log('step error', err.message);
+    }
+  }
+  if (saveTimer) saveDbNow();
+}
+
+const gotLock = TEST_FILE ? true : app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    app.setAppUserModelId('com.arcadia.launcher');
+    loadDb();
+    protocol.handle('media', async (req) => {
+      const url = new URL(req.url);
+      const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+      const file = path.normalize(path.join(MEDIA_DIR, rel));
+      if (!file.startsWith(MEDIA_DIR)) return new Response('Forbidden', { status: 403 });
+      // «?w=400»: miniatura cacheada en disco. Mucha menos memoria de GPU que
+      // decodificar portadas de 1200×1800 para verlas a 200 px.
+      const w = +url.searchParams.get('w');
+      const target = w > 0 ? await thumbFor(file, rel, w) : file;
+      // Con CORS abierto el renderer puede leer los píxeles (recorte de logos).
+      return net.fetch(pathToFileURL(target).toString()).then((res) => {
+        const headers = new Headers(res.headers);
+        headers.set('Access-Control-Allow-Origin', '*');
+        return new Response(res.body, { status: res.status, headers });
+      });
+    });
+    registerIpc();
+    createWindow();
+    try {
+      tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'renderer', 'icon.png')).resize({ width: 16, height: 16 }));
+      tray.on('click', () => (win.show(), win.focus()));
+      updateTray();
+    } catch {}
+  });
+
+  app.on('before-quit', () => {
+    for (const id of [...running.keys()]) endSession(id);
+    if (saveTimer) saveDbNow();
+  });
+  app.on('window-all-closed', () => {
+    if (saveTimer) saveDbNow();
+    app.quit();
+  });
+}

@@ -1,0 +1,311 @@
+@font-face { font-family: 'Press Start 2P'; src: url('vendor/fonts/press-start-2p.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'VT323'; src: url('vendor/fonts/vt323.woff2') format('woff2'); font-display: block; }
+
+/* =====================================================================
+   Modo arcade: sala oscura, una máquina iluminada por un foco y el resto
+   de recreativas apagadas al fondo.
+   ===================================================================== */
+#arcade {
+  --n1: #ff2bd6; --n2: #22e6ff; --n3: #ffe14a; --pix: 'Press Start 2P', monospace;
+  --glass: rgba(10, 8, 18, 0.72); --edge: rgba(255, 255, 255, 0.07);
+  position: fixed; inset: 0; z-index: 46; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: #030207; color: #fff; font-family: 'VT323', monospace; opacity: 0; transition: opacity 0.45s; user-select: none;
+}
+#arcade.show { opacity: 1; }
+#arcade button { font-family: inherit; }
+/* Viñeta y polvo de neón sobre el fondo (por debajo del escenario) */
+#arcade::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.85) 100%), repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.18) 2px 3px); }
+
+/* Fondo: neblina teñida con el color del juego */
+.ac-sky { position: absolute; inset: 0;
+  background:
+    radial-gradient(42% 55% at 20% 46%, color-mix(in srgb, var(--n1) 17%, transparent), transparent 72%),
+    radial-gradient(38% 40% at 82% 38%, color-mix(in srgb, var(--n2) 10%, transparent), transparent 70%),
+    linear-gradient(#020105 0%, #06040c 55%, #0b0814 66%, #020104 100%); }
+.ac-stars { position: absolute; inset: 0 0 34% 0; opacity: 0.32; background-image:
+  radial-gradient(1px 1px at 30px 40px, #fff, transparent), radial-gradient(1px 1px at 120px 90px, color-mix(in srgb, var(--n2) 70%, #fff), transparent),
+  radial-gradient(1px 1px at 210px 30px, color-mix(in srgb, var(--n1) 70%, #fff), transparent), radial-gradient(1.5px 1.5px at 260px 140px, #fff, transparent),
+  radial-gradient(1px 1px at 80px 170px, #fff, transparent), radial-gradient(1px 1px at 170px 200px, #fff, transparent);
+  background-size: 300px 230px; animation: acDust 60s linear infinite, acTwinkle 5s steps(2) infinite; }
+@keyframes acDust { to { background-position: 300px -230px; } }
+@keyframes acTwinkle { 50% { opacity: 0.18; } }
+/* Fila de recreativas apagadas en la penumbra */
+.ac-mountains, .ac-sun { position: absolute; left: -2%; right: -2%; bottom: 34%; height: 30vh; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Cpath d='M38 200V122l-8-8V98l12-5V30l-6-8V6h88v16l-6 8v63l12 5v16l-8 8v78z'/%3E%3C/svg%3E") repeat-x left bottom / auto 100%; }
+.ac-mountains { background: linear-gradient(#100d1a, #07050c 70%); filter: blur(1px); opacity: 0.95; }
+/* Sus pantallas: un brillo tenue que parpadea */
+.ac-sun { opacity: 0.32; filter: blur(2px); animation: acFar 6s steps(3) infinite;
+  background: linear-gradient(90deg, var(--n2), var(--n1), #ffb547, var(--n2));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Crect x='52' y='38' width='56' height='44' rx='5'/%3E%3Crect x='46' y='9' width='68' height='10' rx='2' opacity='.6'/%3E%3C/svg%3E") repeat-x left bottom / auto 100%; }
+@keyframes acFar { 33% { opacity: 0.22; } 66% { opacity: 0.38; } }
+
+/* Suelo pulido con una rejilla muy sutil */
+.ac-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; overflow: hidden; perspective: 260px; background: linear-gradient(#0b0814, #020104 75%); }
+.ac-floor::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; z-index: 1; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--n1) 70%, transparent) 30%, color-mix(in srgb, var(--n2) 70%, transparent) 70%, transparent); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--n1) 35%, transparent); }
+.ac-floor::after { content: ''; position: absolute; left: 6%; width: 38%; top: 0; height: 70%; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--n1) 22%, transparent), transparent 70%); filter: blur(8px); }
+.ac-grid { position: absolute; left: -60%; right: -60%; top: 0; height: 220%; transform: rotateX(74deg); transform-origin: top center; opacity: 0.38;
+  background-image: linear-gradient(color-mix(in srgb, var(--n1) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--n1) 55%, transparent) 1px, transparent 1px);
+  background-size: 70px 70px; animation: acGrid 2.2s linear infinite; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, rgba(0, 0, 0, 0.4) 70%); }
+@keyframes acGrid { to { background-position: 0 70px; } }
+
+/* Barra superior */
+.ac-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 28px; padding: 22px 4vw 8px; }
+.ac-brand { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: transparent;
+  background: linear-gradient(#ffffff 0%, #d7d3e6 45%, #6f6a85 52%, #f1eefa 70%, #ffffff 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--n1) 85%, #000)) drop-shadow(0 0 14px color-mix(in srgb, var(--n1) 55%, transparent)); }
+.ac-cats { margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-radius: 999px; font-family: var(--pix); font-size: 13px; color: #fff;
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 24px color-mix(in srgb, var(--n2) 14%, transparent); backdrop-filter: blur(8px); }
+.ac-cats span { color: var(--n3); text-shadow: 0 0 10px color-mix(in srgb, var(--n3) 60%, transparent); }
+.ac-cats button { width: 26px; height: 26px; border-radius: 50%; color: var(--n2); font-family: var(--pix); font-size: 10px; background: rgba(255, 255, 255, 0.04); }
+.ac-cats button:hover { color: #fff; background: color-mix(in srgb, var(--n2) 25%, transparent); }
+.ac-cats em { font-style: normal; font-size: 9px; padding: 4px 6px; border-radius: 6px; color: #fff; background: rgba(255, 255, 255, 0.08); }
+@keyframes acNudge { 50% { opacity: 0.4; } }
+.ac-score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-family: var(--pix); }
+.ac-score span { font-size: 9px; color: #ff4040; animation: acBlink 1s steps(1) infinite; }
+.ac-score b { font-size: 15px; font-weight: 400; color: #fff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.35); }
+.ac-exit { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--edge); color: rgba(255, 255, 255, 0.7); font-size: 14px; background: var(--glass); }
+.ac-exit:hover { border-color: #ff3b4b; color: #ff3b4b; box-shadow: 0 0 14px rgba(255, 59, 75, 0.5); }
+@keyframes acBlink { 50% { opacity: 0; } }
+
+/* Escenario: máquina | marcador | ruleta */
+.ac-stage { position: relative; z-index: 2; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 30vw); gap: 2.5vw; align-items: center; padding: 0 3vw 0 4vw; --ch: min(82vh, calc(100vh - 140px)); }
+
+/* =====================================================================
+   La máquina: solo la parte de arriba (marquesina gigante y pantalla),
+   el resto se pierde en la oscuridad de la sala.
+   ===================================================================== */
+.ac-cabwrap { position: relative; height: var(--ch); min-width: 0; }
+/* Foco cenital que ilumina la marquesina */
+.ac-spot { position: absolute; left: 0; right: 0; top: -30vh; height: 70%; pointer-events: none; opacity: 0.5;
+  background: linear-gradient(color-mix(in srgb, var(--n1) 45%, #fff 10%), color-mix(in srgb, var(--n1) 12%, transparent) 60%, transparent 92%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); filter: blur(34px); animation: acSpot 7s ease-in-out infinite; }
+@keyframes acSpot { 50% { opacity: 0.36; } }
+
+.ac-cab { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0 3.2%; container-type: inline-size;
+  border-radius: 26px 26px 0 0;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05), transparent 3%, transparent 97%, rgba(255, 255, 255, 0.05)),
+    linear-gradient(90deg, #040307 0%, #110f18 5%, #0b0a11 30%, #0d0c14 70%, #110f18 95%, #040307 100%);
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px color-mix(in srgb, var(--n1) 75%, #000), 0 0 30px color-mix(in srgb, var(--n1) 40%, transparent), 0 0 120px color-mix(in srgb, var(--n1) 15%, transparent);
+  -webkit-mask-image: linear-gradient(#000 74%, transparent 99%);
+  animation: acCabIn 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes acCabIn { from { transform: translateY(40px) scale(0.97); opacity: 0; } }
+/* Franjas de neón laterales (las molduras en T) */
+.ac-cab::before, .ac-cab::after { content: ''; position: absolute; top: 36%; bottom: 0; width: 3px; border-radius: 3px; pointer-events: none;
+  background: linear-gradient(var(--n2), var(--n1) 60%, transparent); box-shadow: 0 0 10px var(--n2), 0 0 22px color-mix(in srgb, var(--n1) 60%, transparent); }
+.ac-cab::before { left: 1.2%; }
+.ac-cab::after { right: 1.2%; }
+
+/* Marquesina gigante: arte retroiluminado, rayos, bombillas y el logo */
+.ac-marquee { position: relative; flex: none; height: 33%; margin: 2.2% -4.5% 0; border-radius: 16px; overflow: hidden; background: #000;
+  transform: perspective(1200px) rotateX(-5deg); transform-origin: bottom;
+  box-shadow: 0 0 0 3px #000, 0 0 0 5px color-mix(in srgb, var(--n1) 80%, #fff 10%), 0 0 40px color-mix(in srgb, var(--n1) 55%, transparent), 0 0 120px color-mix(in srgb, var(--n1) 25%, transparent), 0 24px 40px rgba(0, 0, 0, 0.8); }
+.ac-mq-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(16px) saturate(1.8) brightness(0.6); transform: scale(1.05); animation: acMqDrift 18s ease-in-out infinite alternate; }
+@keyframes acMqDrift { to { transform: scale(1.18) translateX(3%); } }
+.ac-marquee::before { content: ''; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(ellipse 55% 75% at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.55)), linear-gradient(90deg, color-mix(in srgb, var(--n1) 45%, transparent), transparent 28%, transparent 72%, color-mix(in srgb, var(--n2) 40%, transparent)); }
+/* Retícula de cristal y reflejo */
+.ac-marquee::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.14), transparent 32%), repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, 0.12) 3px 4px); }
+.ac-rays { position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; z-index: 1; translate: -50% -50%; pointer-events: none; opacity: 0.55;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--n3) 22%, transparent) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 18%, transparent 40%); animation: acRays 40s linear infinite; }
+@keyframes acRays { to { rotate: 360deg; } }
+.ac-mq-in { position: absolute; inset: 13% 10%; z-index: 3; display: grid; place-items: center; }
+.ac-mq-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: acLogoIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.45)) drop-shadow(0 0 28px color-mix(in srgb, var(--n1) 70%, transparent)); }
+@keyframes acLogoIn { from { opacity: 0; transform: scale(0.7) translateY(10px); } }
+/* Si no hay logo: el nombre en letras cromadas que llenan el cartel */
+.ac-mq-in span { max-width: 100%; font-family: var(--pix); font-size: 40px; line-height: 1.3; text-align: center; letter-spacing: 0.04em; color: transparent; overflow-wrap: break-word;
+  background: linear-gradient(#ffffff 0%, #fff3c4 40%, color-mix(in srgb, var(--n3) 80%, #ff8c3a) 52%, #fff 58%, color-mix(in srgb, var(--n3) 60%, #fff) 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(3px 3px 0 color-mix(in srgb, var(--n1) 85%, #000)) drop-shadow(0 0 16px color-mix(in srgb, var(--n1) 70%, transparent));
+  animation: acLogoIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1); }
+/* Destello que barre la marquesina cada pocos segundos */
+.ac-sheen { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.05) 52%, transparent 58%); background-size: 250% 100%; animation: acSheen 5.5s ease-in-out infinite; }
+@keyframes acSheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+/* Bombillas alrededor, encendiéndose por turnos */
+.ac-bulbs { position: absolute; inset: 7px; z-index: 6; pointer-events: none; }
+.ac-bulbs::before, .ac-bulbs::after { --b: radial-gradient(circle, #fffbe0 0 2px, var(--bulb) 2.5px 3.5px, transparent 4.5px); content: ''; position: absolute; inset: 0; filter: drop-shadow(0 0 4px var(--bulb)); }
+.ac-bulbs::before { --bulb: var(--n3); background: var(--b) 0 0 / 22px 11px repeat-x, var(--b) 0 100% / 22px 11px repeat-x, var(--b) 0 0 / 11px 22px repeat-y, var(--b) 100% 0 / 11px 22px repeat-y; animation: acBulbs 0.9s steps(1) infinite; }
+.ac-bulbs::after { --bulb: color-mix(in srgb, var(--n1) 70%, #fff); background: var(--b) 11px 0 / 22px 11px repeat-x, var(--b) 11px 100% / 22px 11px repeat-x, var(--b) 0 11px / 11px 22px repeat-y, var(--b) 100% 11px / 11px 22px repeat-y; animation: acBulbs 0.9s steps(1) infinite reverse; }
+@keyframes acBulbs { 50% { opacity: 0.18; } }
+.ac-tube { position: absolute; z-index: 6; left: 4%; right: 4%; height: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.55); opacity: 0.5; }
+.ac-tube.t { top: 20px; }
+.ac-tube.b { bottom: 20px; opacity: 0.2; }
+.ac-marquee.flick .ac-mq-in { animation: acFlick 0.6s steps(1); }
+@keyframes acFlick { 0% { opacity: 0.2; } 15% { opacity: 1; } 25% { opacity: 0.35; } 40% { opacity: 1; } }
+#arcade.attract .ac-bulbs::before, #arcade.attract .ac-bulbs::after { animation-duration: 0.35s; }
+
+/* Cuerpo: pantalla y tarjeta de instrucciones */
+.ac-body { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 3.5%; padding: 3.5% 2.5% 0; }
+.ac-bezel { position: relative; flex: none; height: 84%; padding: 14px 14px 28px; border-radius: 14px;
+  background:
+    radial-gradient(circle at 14px 14px, #3a3746 0 2px, transparent 3px), radial-gradient(circle at calc(100% - 14px) 14px, #3a3746 0 2px, transparent 3px),
+    radial-gradient(ellipse at center, #0b0a10, #020203 75%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 0 40px rgba(0, 0, 0, 0.9), 0 0 0 2px #000; }
+.ac-bezel::after { content: 'ARCADIA  ·  1 PLAYER'; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; white-space: pre; font-family: var(--pix); font-size: 7px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.28); }
+.ac-screen { position: relative; height: 100%; aspect-ratio: 4 / 3; border-radius: 22px / 26px; overflow: hidden; background: #000; cursor: pointer;
+  box-shadow: 0 0 0 3px #000, 0 0 0 4px rgba(255, 255, 255, 0.05), 0 0 40px color-mix(in srgb, var(--n2) 25%, transparent); }
+.ac-shot { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 0.8s; filter: saturate(1.2) contrast(1.08) brightness(0.95); }
+.ac-shot.on { opacity: 1; }
+.ac-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; filter: saturate(1.15) contrast(1.05); }
+.ac-video.on { opacity: 1; }
+.ac-scan { position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.3) 2px 3px), repeating-linear-gradient(90deg, rgba(255, 0, 0, 0.05) 0 1px, rgba(0, 255, 0, 0.04) 1px 2px, rgba(0, 0, 255, 0.05) 2px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.8) 100%);
+  animation: acCrt 0.12s steps(2) infinite; }
+@keyframes acCrt { 50% { opacity: 0.93; } }
+.ac-glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 60% 40% at 28% 14%, rgba(255, 255, 255, 0.14), transparent 60%), linear-gradient(115deg, transparent 55%, rgba(255, 255, 255, 0.04) 60%, transparent 66%); }
+.ac-osd { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; font-family: var(--pix); font-size: 13px; text-shadow: 2px 2px 0 #000, 0 0 8px #000; }
+.ac-osd .blink { animation: acBlink 1.1s steps(1) infinite; }
+.ac-osd .live { color: #3ddc97; }
+.ac-screen.switch .ac-shot.on, .ac-screen.switch .ac-video { animation: acSwitch 0.35s ease-out; }
+@keyframes acSwitch { 0% { transform: scaleY(0.015); filter: brightness(4); } 45% { transform: scaleY(1.02); filter: brightness(1.6); } 100% { transform: none; } }
+
+/* =====================================================================
+   Marcador de puntuaciones
+   ===================================================================== */
+.ac-board { flex: 1; min-width: 0; align-self: stretch; overflow: hidden; padding-top: 4px; }
+.ac-board-in { animation: acBoardIn 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes acBoardIn { from { opacity: 0; transform: translateX(-14px); } }
+.ac-title { font-family: var(--pix); font-size: clamp(13px, 1.3vw, 21px); line-height: 1.6; color: var(--n3); margin-bottom: 12px;
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--n1) 80%, #000), 0 0 18px color-mix(in srgb, var(--n3) 40%, transparent);
+  overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ac-sub { font-size: clamp(18px, 1.4vw, 23px); color: color-mix(in srgb, var(--n2) 80%, #fff); margin-bottom: 20px; letter-spacing: 1px; text-shadow: 0 0 10px color-mix(in srgb, var(--n2) 50%, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-hs { position: relative; padding: 18px 22px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(10px);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--n2) 80%, transparent), 0 0 30px color-mix(in srgb, var(--n2) 14%, transparent), 0 20px 40px rgba(0, 0, 0, 0.6); }
+.ac-hs::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.18) 2px 3px); }
+.ac-hs-head { font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: #ff4d5a; text-align: center; margin-bottom: 14px; text-shadow: 0 0 8px rgba(255, 64, 64, 0.6); animation: acBlink 1.6s steps(1) infinite; }
+.ac-row { display: flex; align-items: baseline; gap: 10px; margin: 11px 0; font-family: var(--pix); font-size: clamp(8px, 0.68vw, 11px); animation: acRowIn 0.25s steps(3) backwards; }
+@keyframes acRowIn { from { opacity: 0; transform: translateX(10px); } }
+.ac-row span { color: color-mix(in srgb, var(--n2) 75%, #fff); white-space: nowrap; }
+.ac-row i { flex: 1; border-bottom: 2px dotted rgba(255, 255, 255, 0.14); transform: translateY(-3px); }
+.ac-row b { font-weight: 400; white-space: nowrap; color: var(--n3); }
+.ac-row b .dim { color: rgba(255, 255, 255, 0.16); }
+.ac-desc { margin: 18px 0 0; font-size: clamp(18px, 1.3vw, 22px); line-height: 1.15; color: #bdb4d6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ac-pos { margin-top: 16px; font-family: var(--pix); font-size: 9px; color: rgba(255, 255, 255, 0.4); }
+
+/* =====================================================================
+   Ruleta de logos
+   ===================================================================== */
+.ac-wheel { position: relative; align-self: stretch; min-height: 0; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.ac-wheel::before { content: ''; position: absolute; left: 7%; right: 2%; top: 50%; height: 116px; margin-top: -58px; border-radius: 14px; backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in srgb, var(--n2) 55%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--n2) 16%, rgba(10, 8, 18, 0.7)), rgba(10, 8, 18, 0.55));
+  box-shadow: inset 4px 0 0 var(--n2), 0 0 26px color-mix(in srgb, var(--n2) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--n2) 12%, transparent); }
+.ac-wheel-in { position: absolute; left: 12%; right: 0; top: 50%; height: 0; }
+.ac-item { position: absolute; left: 3%; top: -42px; width: 76%; height: 84px; display: grid; place-items: center; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.25, 1.1), opacity 0.26s; transform-origin: center; }
+.ac-item img { max-width: 92%; max-height: 66px; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)); }
+.ac-item.sel img { animation: acPulse 1.6s ease-in-out infinite; }
+@keyframes acPulse { 0%, 100% { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px var(--n1)); } 50% { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 24px var(--n2)); } }
+.ac-txt { max-width: 100%; font-family: var(--pix); font-size: 15px; line-height: 1.5; text-align: center; color: #fff; padding: 0 6px;
+  text-shadow: 2px 2px 0 color-mix(in srgb, var(--n1) 85%, #000), 0 0 12px color-mix(in srgb, var(--n2) 60%, transparent);
+  overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ac-item.off { filter: grayscale(0.9) brightness(0.6); }
+.ac-fav { position: absolute; right: 0; top: 4px; font-style: normal; font-size: 18px; color: #ff4d8d; text-shadow: 0 0 8px #ff4d8d; }
+.ac-pointer { position: absolute; left: -1%; top: 50%; transform: translateY(-50%); font-family: var(--pix); font-size: 22px; color: var(--n3); text-shadow: 0 0 12px var(--n3); animation: acPoint 0.6s steps(2) infinite; }
+@keyframes acPoint { 50% { transform: translate(8px, -50%); } }
+.ac-empty { position: absolute; left: 0; right: 0; top: -20px; text-align: center; font-family: var(--pix); font-size: 12px; line-height: 2; color: rgba(255, 255, 255, 0.5); }
+
+/* Pie y avisos */
+.ac-hints { position: relative; z-index: 3; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 24px; padding: 12px 4vw 20px; font-family: var(--pix); font-size: 8px; color: rgba(255, 255, 255, 0.6); }
+.ac-hints span { display: flex; align-items: center; gap: 8px; }
+.ac-hints b, .ac-sheet-foot b { font-weight: 400; min-width: 22px; text-align: center; padding: 5px 6px; border-radius: 6px; color: #fff;
+  background: linear-gradient(#24202f, #121019); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 2px 0 #000; }
+.ac-hints .pa, .ac-sheet-foot .pa { border-color: #3cd65a; color: #3cd65a; }
+.ac-hints .pb2, .ac-sheet-foot .pb2 { border-color: #ff3b4b; color: #ff3b4b; }
+.ac-hints .px { border-color: #3a8bff; color: #3a8bff; }
+.ac-hints .py, .ac-sheet-foot .py { border-color: #ffd21f; color: #ffd21f; }
+.ac-insert { position: absolute; z-index: 4; left: auto; right: calc(3vw + 15vw); bottom: 70px; translate: 50% 0; font-family: var(--pix); font-size: 12px; color: var(--n3); text-shadow: 0 0 10px var(--n3); animation: acBlink 1.2s steps(1) infinite; pointer-events: none; white-space: nowrap; }
+.ac-insert.go { animation: acCredit 2.6s ease-out forwards; color: #fff; }
+@keyframes acCredit { 0% { transform: scale(1); } 10% { transform: scale(2.2); text-shadow: 0 0 30px #fff, 0 0 60px var(--n1); } 100% { transform: scale(1); } }
+#arcade.attract .ac-insert { font-size: 22px; bottom: 50%; right: 50%; }
+@media (max-height: 820px) { .ac-desc { display: none; } }
+#arcade.attract .ac-hints { opacity: 0.25; }
+.ac-letter { position: absolute; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--pix); font-size: 150px; color: #fff; text-shadow: 6px 6px 0 var(--n1), 12px 12px 0 color-mix(in srgb, var(--n2) 60%, transparent), 0 0 60px var(--n1); opacity: 0; pointer-events: none; }
+.ac-letter.show { animation: acLetter 0.7s ease-out; }
+@keyframes acLetter { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
+.ac-crt-on { position: absolute; inset: 0; z-index: 20; pointer-events: none; background: #fff; animation: acPower 0.7s ease-out forwards; }
+@keyframes acPower { 0% { clip-path: inset(50% 0 50% 0); opacity: 1; } 35% { clip-path: inset(49.6% 0 49.6% 0); opacity: 1; } 60% { clip-path: inset(0 0 0 0); opacity: 0.7; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+
+/* Ficha */
+.ac-sheet { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(3, 2, 8, 0.85); backdrop-filter: blur(8px); opacity: 0; transition: opacity 0.2s; }
+.ac-sheet.show { opacity: 1; }
+.ac-sheet-in { position: relative; width: min(1100px, 90vw); max-height: 86vh; overflow-y: auto; padding: 30px 36px; border-radius: 16px; background: #0a0812; border: 1px solid var(--edge);
+  box-shadow: inset 0 2px 0 var(--n1), 0 0 40px color-mix(in srgb, var(--n1) 22%, transparent), 0 30px 80px rgba(0, 0, 0, 0.8); font-size: 22px; animation: acBoardIn 0.25s ease-out; }
+.ac-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.ac-sheet-head img { max-height: 110px; max-width: min(420px, 60%); object-fit: contain; filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.25)); }
+.ac-sheet-head h2 { margin: 0; font-family: var(--pix); font-size: 20px; line-height: 1.5; color: var(--n3); text-shadow: 3px 3px 0 color-mix(in srgb, var(--n1) 80%, #000); overflow-wrap: break-word; }
+.ac-sheet-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.ac-sheet-meta small { display: block; font-family: var(--pix); font-size: 8px; color: var(--n2); margin-bottom: 6px; }
+.ac-sheet-meta b { font-weight: 400; font-size: 22px; }
+.ac-sheet-shots { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px; }
+.ac-sheet-shots button { position: relative; flex: none; width: 220px; aspect-ratio: 16 / 9; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ac-sheet-shots button:hover { border-color: var(--n2); box-shadow: 0 0 14px var(--n2); }
+.ac-sheet-shots img { width: 100%; height: 100%; object-fit: cover; }
+.ac-sheet-shots span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; text-shadow: 0 0 10px #000; }
+.ac-sheet-desc { color: #c9c0e0; font-size: 22px; line-height: 1.2; }
+.ac-sheet-desc h1, .ac-sheet-desc h2, .ac-sheet-desc h3 { font-family: var(--pix); font-size: 12px; line-height: 1.6; color: var(--n3); }
+.ac-sheet-foot { position: sticky; bottom: -30px; display: flex; justify-content: center; gap: 26px; margin: 20px -36px -30px; padding: 16px; background: #0a0812; border-top: 1px solid var(--edge); font-family: var(--pix); font-size: 9px; }
+.ac-sheet .rating .star { font-size: 30px; }
+
+@media (max-width: 1300px) {
+  .ac-stage { grid-template-columns: minmax(0, 1fr) minmax(260px, 30vw); gap: 2vw; }
+  .ac-desc { display: none; }
+}
+@media (max-width: 1050px) {
+  .ac-stage { grid-template-columns: minmax(0, 1fr) minmax(220px, 34vw); }
+  .ac-board { display: none; }
+  .ac-player, .ac-score { display: none; }
+}
+
+
+/* =====================================================================
+   Pantalla de arranque en versión arcade
+   ===================================================================== */
+#launch.retro .ls-bg { filter: blur(6px) brightness(0.4) saturate(1.6); image-rendering: pixelated; }
+#launch.retro .ls-shade { background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.35) 2px 3px), radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.85) 100%); }
+#launch.retro .ls-in span { font-family: 'Press Start 2P', monospace; font-size: 18px; color: #ffe14a; text-shadow: 3px 3px 0 #ff2bd6; animation: acBlink 0.5s steps(1) infinite; letter-spacing: 1px; }
+#launch.retro .ls-bar { width: 320px; height: 20px; border-radius: 0; border: 3px solid #fff; background: #000; padding: 3px; }
+#launch.retro .ls-bar i { width: 100%; border-radius: 0; animation: lsPix 2.6s steps(12) forwards; transform: none; background: repeating-linear-gradient(90deg, #3cd65a 0 18px, transparent 18px 22px); }
+@keyframes lsPix { from { width: 0; } to { width: 100%; } }
+
+/* =====================================================================
+   Tema retro para el resto de la aplicación
+   ===================================================================== */
+body.retro { --accent-h: 310; }
+body.retro .brand span { font-family: 'Press Start 2P', monospace; font-size: 12px; letter-spacing: 1px; background: none; color: #fff; text-shadow: 2px 2px 0 var(--accent); }
+body.retro .hero h1, body.retro .dtitle h2, body.retro .stats-head h1, body.retro .empty h2 { font-family: 'Press Start 2P', monospace; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-shadow: 3px 3px 0 var(--accent), 0 0 30px rgba(0, 0, 0, 0.6); }
+body.retro .hero h1 { font-size: clamp(22px, 2.6vw, 38px); }
+body.retro .dtitle h2 { font-size: 18px; }
+body.retro .detail.full .dtitle h2 { font-size: 26px; }
+body.retro .stats-head h1 { font-size: 22px; }
+body.retro .shelf-head h3, body.retro .group-head span, body.retro .card-box h3 { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 11px; letter-spacing: 0.5px; color: var(--accent-2); text-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 50%, transparent); }
+body.retro .dsec h4, body.retro .sb-head, body.retro h4.mh, body.retro .kpi small, body.retro .dstats small { font-family: 'VT323', monospace; font-weight: 400; font-size: 17px; letter-spacing: 1.5px; }
+body.retro .kpi b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 20px; }
+body.retro .btn.play, body.retro .console-btn, body.retro .seg button.active { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 10px; letter-spacing: 0.5px; }
+body.retro .btn.play { border-radius: 4px; box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 50%, #000), 0 0 24px color-mix(in srgb, var(--accent) 50%, transparent); }
+body.retro .btn.play:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 50%, #000); }
+body.retro .console-btn { border-radius: 4px; }
+body.retro .cover, body.retro .wcard { border-radius: 6px; }
+body.retro .card.selected .cover { outline: 3px solid var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 34px color-mix(in srgb, var(--accent) 60%, transparent); }
+body.retro .card-title { font-family: 'VT323', monospace; font-size: 19px; font-weight: 400; line-height: 1; }
+body.retro #ambient::after { content: ''; position: absolute; left: -50%; right: -50%; bottom: 0; height: 40%; transform: perspective(300px) rotateX(70deg); transform-origin: bottom; opacity: 0.22;
+  background-image: linear-gradient(var(--accent) 1px, transparent 1px), linear-gradient(90deg, var(--accent) 1px, transparent 1px); background-size: 60px 60px; animation: acGrid 1.6s linear infinite; -webkit-mask-image: linear-gradient(transparent, #000 60%); }
+body.retro::after { content: ''; position: fixed; inset: 0; z-index: 200; pointer-events: none; background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.12) 2px 3px); }
+body.retro .wl-intro h1 { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: clamp(18px, 2.2vw, 30px); line-height: 1.5; text-shadow: 4px 4px 0 var(--accent); }
+body.retro .wl-step { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: clamp(14px, 1.6vw, 22px); }
+body.retro .wl-pick { border-radius: 6px; box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 45%, #000), 0 20px 60px color-mix(in srgb, var(--accent) 45%, transparent); }
+body.retro .wl-pick b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 14px; line-height: 1.6; }
+body.retro .wl-bg::after { content: ''; position: absolute; left: -50%; right: -50%; bottom: 0; height: 45%; transform: perspective(300px) rotateX(70deg); transform-origin: bottom; opacity: 0.35;
+  background-image: linear-gradient(var(--accent) 2px, transparent 2px), linear-gradient(90deg, var(--accent) 2px, transparent 2px); background-size: 70px 70px; animation: acGrid 1s linear infinite; -webkit-mask-image: linear-gradient(transparent, #000 50%); }
+body.retro .wl-tile b { font-family: 'VT323', monospace; font-size: 18px; font-weight: 400; }
+.mini-select { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.3); color: var(--text); outline: none; cursor: pointer; }
+
+/* Logros en la ficha de la sala */
+.ac-sheet-ach { margin-bottom: 18px; }
+.ac-sheet-ach small { display: block; font-family: var(--pix); font-size: 8px; color: var(--n2); margin-bottom: 8px; }
+.ac-sheet-ach div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-sheet-ach img { width: 46px; height: 46px; border-radius: 6px; opacity: 0.7; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.ac-sheet-ach img.on { opacity: 1; box-shadow: 0 0 0 2px var(--n3), 0 0 12px color-mix(in srgb, var(--n3) 50%, transparent); }

@@ -1,0 +1,20 @@
+{
+  "name": "arcadia",
+  "productName": "Arcadia",
+  "version": "1.9.0",
+  "description": "Launcher y gestor de biblioteca de juegos para Windows, con sala arcade, logros y antivirus integrados",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-packager . Arcadia --platform=win32 --arch=x64 --out=dist --overwrite --icon=src/renderer/icon.ico --extra-resource=scripts --ignore=^/dist --app-copyright=carlos"
+  },
+  "author": "carlos",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "@fontsource/press-start-2p": "^5.1.0",
+    "@fontsource/vt323": "^5.1.0",
+    "electron": "^33.2.1",
+    "hls.js": "^1.5.17"
+  }
+}

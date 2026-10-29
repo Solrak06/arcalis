@@ -1,0 +1,294 @@
+/* =====================================================================
+   Patrón de iconos decorativos (ver deco.js)
+   ===================================================================== */
+:root { --deco-o: 0.07; --deco-c: var(--accent); --deco-size: 340px; }
+.deco, .card-box, .hm-card, .kpi, .st-banner, .op-nav, .ac-hs, .ac-sheet-in, .achv { isolation: isolate; }
+.card-box, .hm-card, .kpi, .op-nav, .ach, .op-card, .opp-hero, .opp-box { position: relative; }
+:is(.deco, .card-box, .hm-card, .kpi, .st-banner, .op-nav, .ac-hs, .ac-sheet-in)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: var(--deco-c); opacity: var(--deco-o);
+  -webkit-mask-image: var(--deco-mask); -webkit-mask-size: var(--deco-size); -webkit-mask-repeat: repeat; }
+body.deco-off :is(.deco, .card-box, .hm-card, .kpi, .st-banner, .op-nav, .ac-hs, .ac-sheet-in):not(.op-deco)::before { display: none; }
+/* En la sala arcade los iconos siguen al neón del juego */
+#arcade { --deco-c: var(--n2); }
+.ac-sheet-in { --deco-c: var(--n1); }
+.st-banner { --deco-c: #fff; }
+
+/* =====================================================================
+   Ajustes: selectores visuales («tiles»)
+   ===================================================================== */
+.op-row.tiles { flex-direction: column; align-items: stretch; gap: 12px; }
+.op-tiles { display: flex; flex-wrap: wrap; gap: 10px; }
+.op-tile { width: 122px; padding: 6px 6px 8px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.3); text-align: center; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+.op-tile:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.op-tile.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 20px color-mix(in srgb, var(--accent) 40%, transparent); }
+.op-tile-prev { position: relative; display: grid; place-items: center; height: 62px; margin-bottom: 7px; overflow: hidden; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); border: 1px solid rgba(255, 255, 255, 0.06); }
+.op-tile small { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; line-height: 1.4; color: var(--text-2); }
+.op-tile.on small { color: #fff; }
+.op-deco { position: absolute; inset: 0; }
+.op-font { font-weight: 400; color: #fff; text-shadow: 2px 2px 0 var(--accent); }
+.op-font.pixel { font-family: 'Press Start 2P', monospace; font-size: 18px; }
+.op-font.terminal { font-family: 'VT323', monospace; font-size: 34px; }
+.op-font.modern { font-family: system-ui, sans-serif; font-weight: 800; font-size: 28px; text-shadow: none; }
+.op-crt { position: absolute; inset: 0; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent) 40%, color-mix(in srgb, var(--accent) 40%, #000)); }
+.op-crt.soft::after, .op-crt.strong::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.3) 2px 3px), radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.6)); }
+.op-crt.strong::after { background: repeating-linear-gradient(transparent 0 1px, rgba(0, 0, 0, 0.55) 1px 3px), radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.85)); }
+
+/* Vista previa de la apariencia */
+.op-preview { position: relative; display: grid; grid-template-columns: 54px 1fr; height: 214px; margin-bottom: 22px; overflow: hidden; background: var(--bg); border: 2px solid var(--line-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
+.opp-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; background: var(--bg-2, rgba(0, 0, 0, 0.3)); border-right: 1px solid var(--line); }
+.opp-side b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 14px; color: #fff; text-shadow: 2px 2px 0 var(--accent); margin-bottom: 6px; }
+.opp-side i { width: 26px; height: 8px; border-radius: 3px; background: var(--surface-2); }
+.opp-side i.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.opp-main { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-width: 0; }
+.opp-hero { flex: 1; display: flex; align-items: flex-end; padding: 12px 14px; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(ellipse 60% 90% at 0% 100%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), linear-gradient(120deg, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg-2, var(--bg))); border: 1px solid var(--line); }
+.opp-hero small { display: block; font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--accent-2); margin-bottom: 6px; }
+.opp-hero b { display: block; font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+body.retro .opp-hero b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 15px; text-shadow: 2px 2px 0 var(--accent); }
+body.font-terminal .opp-hero b { font-family: 'VT323', monospace; font-size: 26px; }
+.opp-btn { display: inline-block; padding: 5px 10px; border-radius: 6px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #fff; background: var(--accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 50%, #000); }
+.opp-row { display: flex; gap: 10px; align-items: stretch; }
+.opp-cards { display: flex; gap: 6px; }
+.opp-cards i { width: 36px; aspect-ratio: 2 / 3; border-radius: 5px; background: linear-gradient(160deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); }
+.opp-cards i.on { outline: 2px solid var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+.opp-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.opp-box img { width: 38px; height: 38px; image-rendering: pixelated; }
+.opp-box div { min-width: 0; flex: 1; }
+.opp-box b { display: block; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 8px; color: var(--text); }
+.opp-box small { display: block; margin: 4px 0; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opp-box i { display: block; height: 5px; background: rgba(255, 255, 255, 0.08); }
+.opp-box em { display: block; height: 100%; background: var(--accent); }
+.opp-tag { position: absolute; top: 8px; right: 10px; font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--text-3); letter-spacing: 1px; }
+
+/* =====================================================================
+   Editor de personaje
+   ===================================================================== */
+.op-card { overflow: hidden; }
+.op-card .op-avatar { width: 128px; height: 128px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); animation: avBob 2.4s steps(2) infinite; }
+@keyframes avBob { 50% { transform: translateY(-4px); } }
+.op-seg { display: flex; padding: 3px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.35); }
+.op-seg button { padding: 8px 12px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--text-3); }
+.op-seg button.on { color: #000; background: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); }
+.av-row { padding-top: 10px; padding-bottom: 10px; }
+.av-row.col { gap: 10px; }
+.av-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.av-opt { width: 76px; padding: 5px 5px 7px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.3); transition: transform 0.1s, border-color 0.1s; }
+.av-opt:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.av-opt img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; margin-bottom: 5px; }
+.av-opt small { display: block; font-family: 'Press Start 2P', monospace; font-size: 6px; line-height: 1.4; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+.av-opt.on small { color: #fff; }
+.av-colors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 460px; }
+.av-colors .op-sw { display: grid; place-items: center; }
+.av-colors .op-sw span { font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: #000; }
+
+/* Avatares con aspecto pixelado en todas partes */
+.pc-av, .hm-who img, .ac-player .av, .st-av, .ach-av { image-rendering: pixelated; }
+
+/* =====================================================================
+   Logros: medallas por rango, progreso y anillo de completado
+   ===================================================================== */
+.ach-head { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+.ach-av { width: 76px; height: 76px; flex: none; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); }
+.ach-info h3 small { font-family: 'VT323', monospace; font-size: 17px; }
+.ach-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ach-count { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px; border-radius: 20px; font-size: 11.5px; color: var(--text-2); background: rgba(0, 0, 0, 0.25); border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent); }
+.ach-count i { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 8px var(--tc); }
+.ach-count b { color: var(--text); }
+.ach-ring { --p: 0; position: relative; flex: none; width: 92px; height: 92px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0); }
+.ach-ring::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--surface-solid, #111); z-index: 0; }
+.ach-ring b, .ach-ring small { position: relative; z-index: 1; }
+.ach-ring b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 14px; color: var(--text); }
+.ach-ring small { margin-top: 6px; font-size: 11px; color: var(--text-3); }
+
+.ach-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.ach { --deco-c: var(--tc); align-items: flex-start; gap: 13px; padding: 13px 14px; overflow: hidden; opacity: 1; filter: none; border-radius: 12px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); transition: transform 0.15s, box-shadow 0.15s; }
+.ach:hover { transform: translateY(-2px); }
+.ach.on { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 15%, transparent), rgba(255, 255, 255, 0.02) 70%); border-color: color-mix(in srgb, var(--tc) 45%, transparent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 color-mix(in srgb, var(--tc) 35%, transparent); }
+.ach.on:hover { box-shadow: 0 10px 30px color-mix(in srgb, var(--tc) 22%, transparent); }
+/* Brillo que cruza la tarjeta al pasar el ratón */
+.ach.on::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%); transform: translateX(-120%); }
+.ach.on:hover::after { transition: transform 0.7s; transform: translateX(120%); }
+.ach-medal { position: relative; flex: none; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tc) 40%, #222), #0b0a10 75%);
+  box-shadow: 0 0 0 3px var(--tc), 0 0 0 5px #000, 0 0 18px color-mix(in srgb, var(--tc) 45%, transparent); }
+.ach .ach-ic { width: auto; height: auto; font-size: 24px; background: none; border-radius: 0; }
+.ach:not(.on) .ach-medal { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12), 0 0 0 5px #000; background: #0b0a10; }
+.ach:not(.on) .ach-ic { filter: grayscale(1) brightness(0.5); }
+.ach-lock { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 13px; filter: drop-shadow(0 2px 2px #000); }
+.ach-body { flex: 1; min-width: 0; padding-right: 34px; }
+.ach-body b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.ach:not(.on) .ach-body b { color: var(--text-2); }
+.ach-body small { display: block; color: var(--text-3); font-size: 12px; line-height: 1.3; }
+.ach-prog { height: 6px; margin: 8px 0 4px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.07); }
+.ach-prog i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 60%, transparent), var(--tc)); box-shadow: 0 0 8px color-mix(in srgb, var(--tc) 60%, transparent); }
+.ach-body em { display: block; font-style: normal; font-size: 11px; color: var(--text-3); }
+.ach-body em.ach-date { margin-top: 6px; color: var(--tc); }
+.ach-tier { position: absolute; top: 10px; right: 11px; font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: 0.5px; color: var(--tc); opacity: 0.85; }
+.ach:not(.on) .ach-tier { opacity: 0.45; }
+body.retro .ach { border-radius: 4px; }
+body.retro .ach-medal { border-radius: 8px; }
+
+/* Aviso de logro con el color de su rango */
+.achv { --deco-c: var(--tc, #ffd84d); border-color: var(--tc, #ffd84d); box-shadow: 0 0 0 3px #000, 0 0 40px color-mix(in srgb, var(--tc, #ffd84d) 55%, transparent), 0 20px 50px rgba(0, 0, 0, 0.6); }
+.achv small { color: var(--tc, #ffd84d); }
+.achv-ic { border-radius: 50%; border-color: var(--tc, #ffd84d); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tc, #ffd84d) 35%, #222), #0b0a10 75%); box-shadow: 0 0 18px color-mix(in srgb, var(--tc, #ffd84d) 50%, transparent); }
+
+/* =====================================================================
+   Logros de cada juego (pestaña «Logros» de la ficha)
+   ===================================================================== */
+.gach-box { min-height: 200px; }
+.gach-head { position: relative; display: flex; align-items: center; gap: 22px; padding: 20px 22px; margin-bottom: 14px; border-radius: 16px; overflow: hidden;
+  --deco-c: var(--gc, var(--accent));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--gc, var(--accent)) 22%, var(--surface-solid, #111)), color-mix(in srgb, var(--surface-solid, #111) 94%, transparent)); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--gc, var(--accent)) 35%, transparent); }
+.gach-ring { --p: 0; position: relative; flex: none; width: 104px; height: 104px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: conic-gradient(var(--gc, var(--accent)) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0); box-shadow: 0 0 30px color-mix(in srgb, var(--gc, var(--accent)) 35%, transparent); }
+.gach-ring::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--surface-solid, #111); }
+.gach-ring b, .gach-ring small { position: relative; z-index: 1; }
+.gach-ring b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 16px; }
+.gach-ring small { margin-top: 6px; font-size: 12px; color: var(--text-3); }
+.gach-sum { flex: 1; min-width: 0; }
+.gach-sum h3 { margin: 0 0 10px; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 12px; color: #fff; text-shadow: 2px 2px 0 color-mix(in srgb, var(--gc, var(--accent)) 70%, #000); }
+.gach-bar { height: 10px; margin-bottom: 10px; border-radius: 3px; overflow: hidden; background: rgba(0, 0, 0, 0.35); }
+.gach-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--gc, var(--accent)) 0 10px, color-mix(in srgb, var(--gc, var(--accent)) 70%, #fff) 10px 12px); box-shadow: 0 0 12px var(--gc, var(--accent)); }
+.gach-sum p { margin: 0 0 4px; color: var(--text-2); font-size: 13.5px; }
+.gach-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.gach-tabs button { padding: 7px 12px; border-radius: 8px; font-size: 13px; color: var(--text-2); background: color-mix(in srgb, var(--surface-solid, #111) 90%, transparent); border: 1px solid var(--line); }
+.gach-tabs button em { font-style: normal; margin-left: 4px; padding: 1px 6px; border-radius: 6px; font-size: 11px; background: rgba(255, 255, 255, 0.08); }
+.gach-tabs button.on { color: #fff; background: color-mix(in srgb, var(--gc, var(--accent)) 30%, transparent); border-color: var(--gc, var(--accent)); }
+.gach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; }
+.gach { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; text-align: left; border-radius: 12px; background: color-mix(in srgb, var(--surface-solid, #111) 92%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); transition: transform 0.12s, border-color 0.12s, background 0.12s; overflow: hidden; }
+.gach:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--rc) 50%, transparent); }
+.gach.on { background: linear-gradient(110deg, color-mix(in srgb, var(--rc) 18%, var(--surface-solid, #111)), color-mix(in srgb, var(--surface-solid, #111) 92%, transparent) 60%); border-color: color-mix(in srgb, var(--rc) 45%, transparent); }
+.gach-ic { position: relative; flex: none; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.gach.on .gach-ic { box-shadow: 0 0 0 2px var(--rc), 0 0 16px color-mix(in srgb, var(--rc) 50%, transparent); }
+.gach-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gach:not(.on) .gach-ic img { opacity: 0.55; }
+.gach-ic i { position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 11px; color: #000; background: var(--rc); }
+.gach-txt { flex: 1; min-width: 0; }
+.gach-txt b { display: block; font-size: 14px; margin-bottom: 2px; }
+.gach:not(.on) .gach-txt b { color: var(--text-2); }
+.gach-txt small { display: block; font-size: 12.5px; line-height: 1.3; color: var(--text-3); }
+.gach.secret .gach-txt small span { text-decoration: underline dotted; cursor: pointer; }
+.gach-date { display: block; margin-top: 4px; font-style: normal; font-size: 11px; color: var(--rc); }
+.gach-pct { flex: none; width: 84px; text-align: right; }
+.gach-pct b { display: block; font-size: 15px; color: var(--rc); }
+.gach-pct small { display: block; font-size: 10px; letter-spacing: 0.06em; color: var(--text-3); margin: 2px 0 5px; }
+.gach-pct i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.gach-pct em { display: block; height: 100%; background: var(--rc); }
+.gach-empty { position: relative; padding: 40px; text-align: center; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.gach-empty b { display: block; font-size: 40px; margin-bottom: 10px; }
+.gach-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 60px; font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--text-3); }
+.gach-loading i { width: 10px; height: 10px; background: var(--accent); animation: gachDot 0.9s steps(2) infinite; }
+.gach-loading i:nth-child(2) { animation-delay: 0.3s; }
+.gach-loading i:nth-child(3) { animation-delay: 0.6s; margin-right: 10px; }
+@keyframes gachDot { 50% { opacity: 0.2; } }
+body.retro .gach, body.retro .gach-head, body.retro .gach-tabs button { border-radius: 4px; }
+
+/* Resumen de logros en la ficha y en estadísticas */
+.gp-box { position: relative; isolation: isolate; }
+.gp-box::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--gc, var(--deco-c)); opacity: var(--deco-o); -webkit-mask-image: var(--deco-mask); -webkit-mask-size: var(--deco-size); }
+body.deco-off .gp-box::before { display: none; }
+.gp-achpeek-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.gp-achpeek-top b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 16px; white-space: nowrap; }
+.gp-achpeek-top b small { font-size: 10px; color: var(--text-3); }
+.gp-achpeek-top .gach-bar { flex: 1; margin: 0; }
+.gp-achpeek-icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.gp-achpeek-icons img { width: 100%; aspect-ratio: 1; border-radius: 6px; opacity: 0.45; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.gp-achpeek-icons img.on { opacity: 1; box-shadow: 0 0 0 2px var(--gc, var(--accent)); }
+.gach-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px 24px; }
+.gach-stat { display: grid; grid-template-columns: 28px minmax(0, 1fr) 120px 64px auto; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.gach-stat:hover { background: rgba(255, 255, 255, 0.05); }
+.gach-stat > :first-child { width: 28px; height: 28px; }
+.gach-stat span { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gach-stat i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.gach-stat em { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.gach-stat b { font-size: 12.5px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gach-stat u { text-decoration: none; padding: 2px 6px; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #000; background: #7df9ff; }
+.mini-ach { margin-left: auto; padding: 1px 6px; border-radius: 6px; font-size: 11px; background: rgba(0, 0, 0, 0.55); }
+.dach { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: -8px 0 18px; padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); }
+.dach small { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.dach i { order: 2; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.dach em { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dach b { order: 3; font-size: 14px; }
+body.retro .dach small { font-family: 'VT323', monospace; font-weight: 400; font-size: 16px; letter-spacing: 1px; }
+
+/* =====================================================================
+   Animaciones de detalle
+   ===================================================================== */
+/* Sala: al cambiar de juego las bombillas se encienden de golpe y los rayos brillan */
+.ac-marquee.surge .ac-bulbs::before, .ac-marquee.surge .ac-bulbs::after { animation: acSurge 0.55s steps(1); }
+@keyframes acSurge { 0%, 40% { opacity: 1; filter: drop-shadow(0 0 8px #fff) brightness(1.6); } 20%, 60% { opacity: 0.2; } }
+.ac-marquee.surge .ac-rays { animation: acRays 40s linear infinite, acRayFlash 0.6s ease-out; }
+@keyframes acRayFlash { from { opacity: 1; filter: brightness(2); } }
+/* Sala: al lanzar un juego */
+#arcade.launching .ac-bulbs::before, #arcade.launching .ac-bulbs::after { animation-duration: 0.12s; }
+#arcade.launching .ac-screen::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #fff; animation: acLaunchFlash 0.9s ease-out forwards; pointer-events: none; }
+@keyframes acLaunchFlash { 0% { opacity: 0; } 15% { opacity: 0.95; } 100% { opacity: 0; } }
+#arcade.launching .ac-marquee { animation: acLaunchShake 0.4s steps(4) 2; }
+@keyframes acLaunchShake { 25% { translate: 2px -1px; } 50% { translate: -2px 1px; } 75% { translate: 1px 2px; } }
+
+/* Logros del perfil: entran en cascada */
+.ach { animation: achIn 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 22ms); }
+@keyframes achIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+/* Logro de un juego recién marcado: rebote y destello */
+.gach.just { animation: gachJust 0.6s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.gach.just .gach-ic { animation: gachIcon 0.7s ease-out; }
+@keyframes gachJust { 0% { transform: scale(0.96); } 50% { transform: scale(1.03); } }
+@keyframes gachIcon { 0% { box-shadow: 0 0 0 2px var(--rc), 0 0 0 0 var(--rc); } 100% { box-shadow: 0 0 0 2px var(--rc), 0 0 0 18px transparent; } }
+/* Editor de personaje: la opción elegida rebota */
+.av-opt.on img { animation: avPick 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes avPick { from { transform: scale(0.85); } }
+
+/* Windows con «reducir animaciones»: casi todo quieto */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Barra de la ficha en pantallas estrechas: los botones no se aplastan y
+   las pestañas se desplazan en lugar de salirse */
+.gp-bar > * { flex: none; }
+.gp-bar .gp-tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.gp-bar .gp-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 1500px) {
+  .gp-bar { padding-left: 24px; padding-right: 24px; }
+  .gp-bar .btn.gp-play { padding: 0 20px 0 16px; }
+  .gp-tabs button { padding: 8px 10px; }
+  .gp-bar .gp-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+}
+
+/* Portadas apaisadas: enteras y centradas sobre un fondo desenfocado */
+.cover img.cw-bg, .cart-label > img.cw-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.3); filter: blur(14px) brightness(0.55) saturate(1.3); }
+.cover img.cw-fg, .cart-label > img.cw-fg { position: relative; object-fit: contain; object-position: center; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); }
+.card:hover .cover img.cw-bg { transform: scale(1.35); }
+.cart-label .cart-strip { position: relative; z-index: 1; }
+.ses-ach { display: block; margin: 0 auto 12px; } .ses-ach em { font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 8px; font-size: 12px; background: rgba(255, 255, 255, 0.12); }
+
+/* Vista lista: filas legibles aunque el fondo ambiental sea muy vivo */
+.lrow { background: color-mix(in srgb, var(--surface-solid, #111) 82%, transparent); backdrop-filter: blur(6px); }
+.lrow:not(.lhead):hover { background: color-mix(in srgb, var(--surface-solid, #111) 70%, var(--accent) 10%); }
+.lrow.selected { background: color-mix(in srgb, var(--accent) 22%, var(--surface-solid, #111)) !important; }
+
+/* Filas horizontales (estanterías): el encaje respeta el margen, así la
+   primera portada no queda pegada al borde, y los extremos se funden para
+   que se vea que la fila sigue */
+.shelf-row { scroll-padding-inline: 44px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 56px), transparent 100%); }
+.hm-shelves .shelf-row { scroll-padding-inline: 22px; }
+.shelf-row.at-start { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent 100%); }
+.shelf-row.at-end { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px); }
+.shelf-row.at-start.at-end { -webkit-mask-image: none; }
+/* Inicio: más aire entre las estanterías y el borde de la ventana */
+.hm-shelves .shelf-head { padding: 0 36px; }
+.hm-shelves .shelf-row { padding-left: 36px; padding-right: 36px; scroll-padding-inline: 36px; }
+
+/* Foco del teclado / mando en las vistas normales */
+.card.kb-focus .cover, .cart-wrap.kb-focus .cart { outline: 3px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 14px 36px color-mix(in srgb, var(--accent) 45%, transparent); transform: translateY(-4px); transition: transform 0.15s, box-shadow 0.15s; }
+.card.kb-focus .card-title { color: #fff; }
+.lrow.kb-focus, .ditem.kb-focus { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* Detección automática de logros */
+.gach-auto { display: block; margin: 2px 0 3px; font-family: 'Press Start 2P', monospace; font-size: 8px; letter-spacing: 0.5px; color: #3ddc97; }
+.gach-auto::first-letter { animation: acBlink 1.2s steps(1) infinite; }
+.gach-acts { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
