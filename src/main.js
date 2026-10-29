@@ -1657,11 +1657,24 @@ function readAchFile(file) {
   return out;
 }
 
-function readEmuAch(game) {
+// Qué AppIDs tiene cada emulador: se lista cada carpeta una vez por lectura
+// en vez de probar todas las rutas posibles de todos los juegos.
+function emuAchIndex() {
+  return emuAchRoots().map(([name, root]) => {
+    let ids = new Set();
+    try {
+      ids = new Set(fs.readdirSync(root));
+    } catch {}
+    return [name, root, ids];
+  });
+}
+
+function readEmuAch(game, index = emuAchIndex()) {
   const found = {};
   let source = null;
   for (const appId of emuAppIds(game)) {
-    for (const [name, root] of emuAchRoots()) {
+    for (const [name, root, ids] of index) {
+      if (!ids.has(appId)) continue;
       const base = path.join(root, appId);
       for (const f of [
         path.join(base, 'achievements.json'),
@@ -1701,8 +1714,9 @@ async function syncEmuAchievements({ notify = true } = {}) {
   if (achSyncing) return achSyncing;
   achSyncing = (async () => {
     const news = [];
+    const index = emuAchIndex();
     for (const game of db.games) {
-      const r = readEmuAch(game);
+      const r = readEmuAch(game, index);
       if (!r) continue;
       const list = game.steamAppId ? await cachedAchList(game) : null;
       // Los nombres internos se comparan sin mayúsculas con la lista de Steam.

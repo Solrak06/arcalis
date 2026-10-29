@@ -253,7 +253,9 @@ const home = {
       .list()
       .map((c) => ({ title: `${c.icon} ${c.name}`, games: list.filter((g) => c.games.includes(g.id)) }))
       .filter((c) => c.games.length);
-    return [...cols, ...shelves(list).filter((x) => x.title !== 'Continuar jugando').slice(0, 6)]
+    // En el inicio, una estantería de 2 o 3 juegos queda casi vacía: se omite
+    // (las colecciones propias se ven siempre).
+    return [...cols, ...shelves(list).filter((x) => x.title !== 'Continuar jugando' && x.games.length >= 4).slice(0, 6)]
       .map(
         (s) => `<section class="shelf"><div class="shelf-head"><h3>${esc(s.title)}</h3><em>${s.games.length}</em>
           <div class="shelf-nav"><button data-scroll="-1">‹</button><button data-scroll="1">›</button></div></div>
