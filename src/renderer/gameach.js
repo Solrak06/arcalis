@@ -1,5 +1,6 @@
 // Logros de cada juego: la lista oficial de Steam (nombre, descripción, icono y
-// % de jugadores que lo tienen) y los que vas marcando como conseguidos.
+// % de jugadores que lo tienen) y los que vas consiguiendo: los detecta el
+// proceso principal en los archivos de los emuladores, o los marcas a mano.
 
 const achData = new Map();
 
@@ -79,7 +80,7 @@ function renderGameAch(g, box) {
       <div class="gach-sum">
         <h3>${pct === 100 ? '¡JUEGO COMPLETADO AL 100%!' : 'LOGROS DE STEAM'}</h3>
         <div class="gach-bar"><i style="width:${pct}%"></i></div>
-        <p>${got ? `Llevas ${got} de ${list.length}.` : 'Aún no has marcado ninguno.'} El más raro: <b>${esc(rarest.hidden && !have[rarest.id] ? 'Logro oculto' : rarest.name)}</b> (${rarest.pct.toLocaleString('es-ES')}% de jugadores).</p>
+        <p>${got ? `Llevas ${got} de ${list.length}.` : (g.achSource ? 'Aún no has conseguido ninguno.' : 'Aún no has marcado ninguno.')} El más raro: <b>${esc(rarest.hidden && !have[rarest.id] ? 'Logro oculto' : rarest.name)}</b> (${rarest.pct.toLocaleString('es-ES')}% de jugadores).</p>
         ${g.achSource
           ? `<small class="gach-auto">● DETECCION AUTOMATICA · ${esc(g.achSource)}</small><small class="muted">Los logros se marcan solos mientras juegas. También puedes marcar alguno a mano.</small>`
           : '<small class="muted">Pulsa un logro para marcarlo como conseguido. Datos y porcentajes oficiales de Steam.</small>'}
@@ -109,7 +110,7 @@ function gameAchStatsHtml() {
   games.sort((a, b) => b.got / b.g.achTotal - a.got / a.g.achTotal || b.g.achTotal - a.g.achTotal);
   const total = games.reduce((n, x) => n + x.g.achTotal, 0);
   const got = games.reduce((n, x) => n + x.got, 0);
-  return `<div class="card-box full"><h3>Logros de tus juegos <small>${got} de ${total} en ${games.length} juegos · pulsa uno para marcar los que tengas</small></h3>
+  return `<div class="card-box full"><h3>Logros de tus juegos <small>${got} de ${total} en ${games.length} juegos · se detectan solos mientras juegas</small></h3>
     <div class="gach-stats">${games.slice(0, 12).map(({ g, got: n }) => {
       const pct = (n / g.achTotal) * 100;
       return `<div class="gach-stat" data-open="${g.id}">${iconHtml(g)}<span>${esc(g.name)}</span><i><em style="width:${pct}%"></em></i><b>${n}/${g.achTotal}</b>${pct === 100 ? '<u>100%</u>' : ''}</div>`;

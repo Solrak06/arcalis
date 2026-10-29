@@ -14,6 +14,14 @@ const palette = {
       { kind: 'action', icon: '📊', name: 'Estadísticas y logros', run: () => switchPage('stats') },
       { kind: 'action', icon: '📁', name: 'Añadir carpeta de juegos', run: () => welcome.open({ folder: '' }) },
       { kind: 'action', icon: '☁️', name: 'Completar portadas e información', run: () => importDialog() },
+      { kind: 'action', icon: '🛡️', name: 'Analizar virus en la biblioteca', run: () => virusScan.open() },
+      {
+        kind: 'action', icon: '🏆', name: 'Detectar logros conseguidos',
+        run: async () => {
+          const n = await api.achSync().catch(() => 0);
+          toast(n ? `🏆 ${n} logros nuevos detectados` : 'No hay logros nuevos en los archivos de tus juegos', n ? 'success' : 'info');
+        },
+      },
       { kind: 'action', icon: '⚙️', name: 'Ajustes', run: () => settingsDialog() },
     ];
   },
