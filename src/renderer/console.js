@@ -355,7 +355,7 @@ const consoleMode = {
       <div class="cx-sheet-main">
         ${g.logo ? `<img class="cx-logo sm" src="${mediaUrl(g.logo)}" alt="">` : `<h1 class="cx-title sm">${esc(g.name)}</h1>`}
         <div class="cx-sheet-stats">
-          <div><b>${fmtTime(g.playtime)}</b><small>tiempo total</small></div>
+          <div><b>${playedLabel(g)}</b><small>tiempo total</small></div>
           <div><b>${fmtRelative(g.lastPlayed)}</b><small>última sesión</small></div>
           ${g.communityScore != null ? `<div><b>${g.communityScore}%</b><small>${esc(g.reviewDesc || 'reseñas')}${g.reviewCount ? ` · ${g.reviewCount.toLocaleString('es-ES')}` : ''}</small></div>` : ''}
           ${g.criticScore != null ? `<div><b>${g.criticScore}</b><small>Metacritic</small></div>` : ''}

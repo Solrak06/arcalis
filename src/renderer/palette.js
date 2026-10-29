@@ -108,7 +108,7 @@ const palette = {
           const st = STATUS[g.status];
           return `${head}<div class="pal-row" data-pi="${i}" style="--gc:${gameColor(g) || 'var(--accent)'}">
             ${g.cover ? `<img src="${mediaUrl(g.cover, 240)}" alt="">` : `<span class="pal-ph" style="background:${placeholderCover(g)}">${esc(initials(g.name).slice(0, 2))}</span>`}
-            <div class="pal-txt"><b>${esc(g.name)}</b><small>${playedLabel(g)} · <i style="color:${st?.color}">${esc(st?.label || '')}</i>${g.genres[0] ? ` · ${esc(g.genres[0])}` : ''}</small></div>
+            <div class="pal-txt"><b>${esc(g.name)}</b><small>${[playedLabel(g), g.status !== 'not_played' && st ? `<i style="color:${st.color}">${esc(st.label)}</i>` : '', g.genres[0] ? esc(g.genres[0]) : ''].filter(Boolean).join(' · ')}</small></div>
             ${state.running[g.id] ? '<em class="pal-live">● Jugando</em>' : '<em class="pal-go">Jugar ↵</em>'}
           </div>`;
         }

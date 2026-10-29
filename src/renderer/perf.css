@@ -10,6 +10,10 @@
 *, *::before, *::after { backdrop-filter: none !important; }
 
 /* Superficies que dependían del desenfoque */
+.cx-sheet { background: rgba(4, 5, 9, 0.985); }
+.pal-wrap { background: rgba(4, 5, 10, 0.78); }
+.ses-wrap { background: rgba(3, 4, 8, 0.84); }
+.modal-wrap { background: rgba(4, 5, 9, 0.72); }
 .card-box, .kpi, .hm-card, .gp-box, .gp-kpi, .dstats > div, .dach { background-color: color-mix(in srgb, var(--surface-solid, #121218) 86%, transparent); }
 .gp-bar { background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .op-bg { background: rgba(3, 3, 8, 0.9); }
