@@ -2186,7 +2186,16 @@ function registerIpc() {
     return r.canceled ? null : r.filePaths;
   });
 
-  handle('shell:open', (url) => shell.openExternal(url));
+  // Solo webs, enlaces de Steam/Seguridad de Windows y carpetas: nunca ejecutables.
+  handle('shell:open', (url) => {
+    const u = new URL(String(url));
+    if (['http:', 'https:', 'steam:', 'windowsdefender:'].includes(u.protocol)) return shell.openExternal(u.href);
+    if (u.protocol === 'file:') {
+      const dir = decodeURIComponent(u.pathname).replace(/^\/([a-z]:)/i, '$1');
+      if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return shell.openPath(dir);
+    }
+    throw new Error('Enlace no permitido');
+  });
 
   handle('library:export', async () => {
     const r = await dialog.showSaveDialog(win, {
@@ -2252,7 +2261,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       offscreen: !!TEST_FILE,
     },
   });
