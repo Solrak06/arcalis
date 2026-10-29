@@ -13,6 +13,15 @@ function h(html) {
   return t.content.firstElementChild;
 }
 
+// Errores de red de Chromium («net::ERR_...») en palabras.
+function friendlyError(err) {
+  const msg = String(err?.message || err || '');
+  if (/net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|PROXY|CONNECTION|ADDRESS_UNREACHABLE|NETWORK|TIMED_OUT)/.test(msg) || /offline|Failed to fetch/i.test(msg)) {
+    return 'No hay conexión a internet (o Steam no responde). Reinténtalo cuando vuelva.';
+  }
+  return msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+}
+
 // Mayúsculas para la fuente pixel, que no trae vocales mayúsculas con tilde.
 function pixelUpper(str) {
   return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();

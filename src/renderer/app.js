@@ -330,6 +330,6 @@ async function play(id) {
   } catch (err) {
     launchSplash.hide();
     sfx.error();
-    toast(err.message, 'error', 6000);
+    toast(friendlyError(err), 'error', 6000);
   }
 }

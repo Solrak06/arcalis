@@ -69,7 +69,7 @@ const welcome = {
     try {
       res = await api.addFolder(folder || undefined);
     } catch (err) {
-      toast(err.message, 'error', 7000);
+      toast(friendlyError(err), 'error', 7000);
       return this.open();
     }
     if (!res) return this.open(); // Diálogo cancelado.
@@ -180,7 +180,7 @@ const welcome = {
           toast(`${res.added} juegos importados`, 'success');
           this.close();
         } catch (err) {
-          toast(err.message, 'error', 6000);
+          toast(friendlyError(err), 'error', 6000);
           b.textContent = a === 'steam' ? 'Juegos de Steam' : 'Importar desde Playnite';
         }
       }

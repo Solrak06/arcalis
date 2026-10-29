@@ -123,7 +123,7 @@ const virusScan = {
       // La respuesta final puede llegar antes que el último aviso «scan:item».
       res.results.forEach((x) => this.apply(x));
     } catch (err) {
-      toast(err.message, 'error');
+      toast(friendlyError(err), 'error');
     }
     this.running = false;
     this.rows.forEach((r) => ['queue', 'scan'].includes(r.status) && (r.status = 'idle'));
@@ -162,7 +162,7 @@ const virusScan = {
     const o = e.target.closest('[data-vs-open]');
     if (o) {
       const r = this.rows[+o.dataset.vsOpen];
-      if (r.gameId) api.openFolder(r.gameId).catch((err) => toast(err.message, 'error'));
+      if (r.gameId) api.openFolder(r.gameId).catch((err) => toast(friendlyError(err), 'error'));
       else api.openExternal(`file:///${r.folder.replace(/\\/g, '/')}`);
       return;
     }

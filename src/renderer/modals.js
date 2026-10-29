@@ -109,7 +109,7 @@ function gameMenu(g, x, y) {
     state.running[g.id]
       ? { label: 'Detener seguimiento', icon: ICONS.clock, action: () => api.stopTracking(g.id) }
       : { label: 'Jugar', icon: ICONS.play, hint: 'Enter', action: () => play(g.id) },
-    { label: 'Abrir carpeta de instalación', icon: ICONS.folder, action: () => api.openFolder(g.id).catch((e) => toast(e.message, 'error')) },
+    { label: 'Abrir carpeta de instalación', icon: ICONS.folder, action: () => api.openFolder(g.id).catch((e) => toast(friendlyError(e), 'error')) },
     '-',
     { label: g.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos', icon: ICONS.heart, action: () => toggleFav(g.id) },
     { label: 'Estado', icon: ICONS.flag, sub: statusSubmenu(g) },
@@ -262,7 +262,7 @@ function editGame(id) {
         $('.img-prev', img.closest('.img-slot')).innerHTML = updated[kind] ? `<img src="${mediaUrl(updated[kind])}" alt="">` : '<span>Sin imagen</span>';
         refresh();
       } catch (err) {
-        toast(err.message, 'error');
+        toast(friendlyError(err), 'error');
       }
       return;
     }
@@ -348,7 +348,7 @@ async function refreshMeta(id) {
     refresh();
     toast(`Información actualizada: ${gameById(id).name}`, 'success');
   } catch (err) {
-    toast(err.message, 'error', 6000);
+    toast(friendlyError(err), 'error', 6000);
   }
 }
 
@@ -389,7 +389,7 @@ function metadataDialog(id) {
       refresh();
       toast(`Metadatos actualizados: ${updated.name}`, 'success');
     } catch (err) {
-      toast(err.message, 'error');
+      toast(friendlyError(err), 'error');
       b.classList.remove('busy');
     }
   };
@@ -491,7 +491,7 @@ async function importDialog() {
         m.close();
       }
     } catch (err) {
-      toast(err.message, 'error', 7000);
+      toast(friendlyError(err), 'error', 7000);
     } finally {
       m.el.classList.remove('busy');
       $('#imp-progress', m.el)?.classList.add('hidden');

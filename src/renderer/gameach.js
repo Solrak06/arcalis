@@ -32,7 +32,7 @@ async function loadGameAch(g, box, force = false) {
     try {
       achData.set(g.id, await api.achievements(g.id, force));
     } catch (err) {
-      box.innerHTML = `<div class="gach-empty deco"><b>📡</b><p>No se pudieron descargar los logros.</p><p class="muted">${esc(err.message)}</p><button class="btn sm" data-gach-reload="${g.id}">Reintentar</button></div>`;
+      box.innerHTML = `<div class="gach-empty deco"><b>📡</b><p>No se pudieron descargar los logros.</p><p class="muted">${esc(friendlyError(err))}</p><button class="btn sm" data-gach-reload="${g.id}">Reintentar</button></div>`;
       return;
     }
   }
@@ -203,6 +203,6 @@ async function detectGameAch(gameId, box) {
     if (!n) toast(g?.achSource ? 'No hay logros nuevos: ya está todo al día' : 'No se han encontrado archivos de logros de este juego', 'info');
     if (g) renderGameAch(g, box);
   } catch (err) {
-    toast(err.message, 'error');
+    toast(friendlyError(err), 'error');
   }
 }

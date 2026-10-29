@@ -446,7 +446,7 @@ function bindEvents() {
         state.selectedId = g.id;
         n++;
       } catch (err) {
-        toast(err.message, 'error');
+        toast(friendlyError(err), 'error');
       }
     }
     refresh();
