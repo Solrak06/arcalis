@@ -236,10 +236,11 @@ function renderShowcase(el) {
           <div class="shelf-head"><h3>${esc(s.title)}</h3><em>${s.games.length}</em>
             <div class="shelf-nav"><button data-scroll="-1">‹</button><button data-scroll="1">›</button></div></div>
           <div class="shelf-row">${s.games
+            .slice(0, 30)
             .map((g) =>
               s.wide
                 ? `<div class="wcard" data-id="${g.id}">
-                    <div class="wimg" style="${g.background ? `background-image:url('${mediaUrl(g.background)}')` : g.cover ? `background-image:url('${mediaUrl(g.cover)}')` : `background:${placeholderCover(g)}`}"></div>
+                    <div class="wimg" style="${g.background ? `background-image:url('${mediaUrl(g.background, 640)}')` : g.cover ? `background-image:url('${mediaUrl(g.cover, 640)}')` : `background:${placeholderCover(g)}`}"></div>
                     <div class="winfo"><b>${esc(g.name)}</b><small>${fmtRelative(g.lastPlayed)} · ${fmtTime(g.playtime, { short: true })}</small></div>
                     <button class="play-fab" data-play="${g.id}"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5Z"/></svg></button>
                   </div>`

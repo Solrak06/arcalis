@@ -77,6 +77,31 @@ function refresh() {
 
 const checkAchievementsSoon = debounce(checkAchievements, 1500);
 
+// Un juego actualizado (p. ej. al llegar su portada) se repinta solo, sin
+// rehacer toda la vista; el orden y los contadores se ponen al día cuando
+// dejan de llegar cambios.
+function patchGameInView(g) {
+  if (state.page !== 'library' || consoleMode.active || arcadeMode.active) return false;
+  const fn = { grid: cardHtml, carts: cartHtml }[state.settings.view];
+  const items = fn ? $$(`#view [data-id="${g.id}"]`) : [];
+  if (!items.length) return false;
+  for (const it of items) it.outerHTML = fn(g);
+  if (state.selectedId === g.id) renderPanel();
+  return true;
+}
+const refreshLater = debounce(() => refresh(), 1500);
+
+// Al descargar información llegan decenas de juegos seguidos: se repinta como
+// mucho cada 200 ms en vez de una vez por juego.
+let refreshTimer = null;
+function refreshSoon() {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    refresh();
+  }, 200);
+}
+
 const updateConsole = debounce(() => {
   consoleMode.update();
   arcadeMode.update();
@@ -451,7 +476,8 @@ function bindEvents() {
   api.on('game:updated', (g) => {
     replaceGame(g);
     welcome.onGame(g);
-    refresh();
+    if (patchGameInView(g)) refreshLater();
+    else refreshSoon();
   });
   api.on('game:stopped', ({ game, seconds }) => {
     if (game) {
