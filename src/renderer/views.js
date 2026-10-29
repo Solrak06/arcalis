@@ -277,22 +277,37 @@ function setHero(id) {
 // --- Inclinación 3D de portadas -------------------------------------------
 
 function bindTilt(root) {
-  root.addEventListener('mousemove', (e) => {
-    const cover = e.target.closest('.card .cover');
-    if (!cover) return;
+  // Un ratón de 1000 Hz manda mil movimientos por segundo: se aplica el
+  // último una vez por fotograma.
+  let pending = null;
+  let raf = 0;
+  const apply = () => {
+    raf = 0;
+    const { cover, cx, cy } = pending;
+    if (!document.contains(cover)) return;
     const r = cover.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
+    const x = (cx - r.left) / r.width - 0.5;
+    const y = (cy - r.top) / r.height - 0.5;
     cover.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`);
     cover.style.setProperty('--ry', `${(x * 12).toFixed(2)}deg`);
     cover.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
     cover.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
+  };
+  root.addEventListener('mousemove', (e) => {
+    const cover = e.target.closest('.card .cover');
+    if (!cover) return;
+    pending = { cover, cx: e.clientX, cy: e.clientY };
+    if (!raf) raf = requestAnimationFrame(apply);
   });
   root.addEventListener(
     'mouseout',
     (e) => {
       const cover = e.target.closest('.card .cover');
       if (cover && !cover.contains(e.relatedTarget)) {
+        if (pending?.cover === cover) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
         cover.style.removeProperty('--rx');
         cover.style.removeProperty('--ry');
       }
