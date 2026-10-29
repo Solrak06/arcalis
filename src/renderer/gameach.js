@@ -192,6 +192,7 @@ function onGameAchUnlocked(gameId, gameName, items) {
   checkAchievements();
   renderProfileChip();
   refresh();
+  if (sessionSummary.current?.gameId === gameId) sessionSummary.fillAchs();
 }
 
 async function detectGameAch(gameId, box) {

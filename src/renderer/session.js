@@ -26,17 +26,18 @@ const sessionSummary = {
           ${g.logo ? `<img class="ses-logo" src="${mediaUrl(g.logo)}" alt="">` : `<h2>${esc(g.name)}</h2>`}
           <div class="ses-time"><b data-count="${seconds}">00:00</b><small>esta sesión</small></div>
           <div class="ses-stats">
-            <div><b>${fmtTime(g.playtime)}</b><small>en total</small></div>
+            <div><b>${playedLabel(g)}</b><small>en total</small></div>
             <div><b>${g.playCount || 1}</b><small>${(g.playCount || 1) === 1 ? 'partida' : 'partidas'}</small></div>
             <div><b>+${gained} XP</b><small>${firstTime ? 'incluye estreno' : 'experiencia'}</small></div>
           </div>
           <div class="ses-xp"><span>NV ${before.level}</span><i><em style="width:${before.pct}%"></em></i><span>NV ${before.level + 1}</span></div>
           ${levelUp ? `<div class="ses-lvup">¡SUBES AL NIVEL ${p.level}! · ${esc(p.rank)}</div>` : ''}
+          <div class="ses-achs hidden"></div>
           <div class="ses-q"><small>¿Qué tal ha ido?</small>${ratingHtml(g.userScore)}</div>
           <div class="ses-status">${quick
             .map(([id, label]) => `<button class="${g.status === id ? 'on' : ''}" data-sstatus="${id}" style="--c:${STATUS[id].color}">${label}</button>`)
             .join('')}</div>
-          ${g.achTotal ? `<button class="btn ses-ach" data-sach>🏆 Marcar logros conseguidos <em>${gameAchLabel(g)}</em></button>` : ''}
+          ${g.achTotal ? `<button class="btn ses-ach" data-sach>🏆 ${g.achSource ? 'Ver logros' : 'Marcar logros conseguidos'} <em>${gameAchLabel(g)}</em></button>` : ''}
           <button class="btn play ses-ok" data-sclose>Continuar</button>
         </div>
       </div>
@@ -44,6 +45,8 @@ const sessionSummary = {
     document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));
     sfx.fanfare();
+    this.current = { gameId: g.id, since: Date.now() - seconds * 1000 - 60000 };
+    this.fillAchs();
 
     // Contador del tiempo de la sesión.
     const out = $('[data-count]', el);
@@ -103,7 +106,37 @@ const sessionSummary = {
     });
   },
 
+  // Logros que el detector apuntó durante la sesión, con su icono de Steam.
+  // Se vuelve a llamar si llega alguno tarde (la última lectura es al cerrar).
+  async fillAchs() {
+    const box = $('#session-ov .ses-achs');
+    const cur = this.current;
+    const g = cur && gameById(cur.gameId);
+    if (!box || !g?.steamAppId) return;
+    const ids = Object.entries(g.achUnlocked || {})
+      .filter(([, at]) => new Date(at) >= cur.since)
+      .map(([id]) => id);
+    if (!ids.length) return;
+    let list = achData.get(g.id)?.list;
+    if (!list) {
+      try {
+        const data = await api.achievements(g.id);
+        achData.set(g.id, data);
+        list = data.list;
+      } catch {
+        list = [];
+      }
+    }
+    if (!document.contains(box)) return;
+    const got = ids.map((id) => list.find((a) => a.id === id)).filter(Boolean);
+    if (!got.length) return;
+    box.classList.remove('hidden');
+    box.innerHTML = `<small>🏆 ${got.length} ${got.length === 1 ? 'LOGRO' : 'LOGROS'} EN ESTA SESION</small>
+      <div>${got.slice(0, 10).map((a) => `<img src="${esc(a.icon)}" alt="" data-tip="${esc(a.name)}${a.desc ? ` · ${esc(a.desc)}` : ''}">`).join('')}${got.length > 10 ? `<em>+${got.length - 10}</em>` : ''}</div>`;
+  },
+
   close() {
+    this.current = null;
     const el = $('#session-ov');
     if (!el) return;
     el.classList.remove('show');
