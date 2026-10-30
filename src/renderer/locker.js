@@ -225,6 +225,7 @@ function seasonNow() {
 // Recompensas por nivel, logros, racha de visitas, cápsulas y temporada.
 async function checkRewards() {
   if (!state.games.length && !state.settings.owned) return;
+  watchLevel();
   const p = playerProfile();
   const have = state.settings.achievements || {};
   const season = seasonNow();
@@ -737,7 +738,7 @@ function showCredits() {
     ['MÚSICA', 'h'], ['Osciladores cuadrados de segunda mano', ''], ['', ''], ['PRUEBAS', 'h'], ['Un gato que pisó el teclado', ''], ['', ''],
     ['AGRADECIMIENTOS', 'h'], ['A todos los juegos de tu biblioteca', ''], ['(sí, también a los que no has estrenado)', ''], ['', ''], ['', ''], ['GRACIAS POR JUGAR', 'big'], ['', ''], ['PRESS ESC', 'blink'],
   ];
-  const el = h(`<div class="credits"><div class="cr-roll">${lines.map(([t, c]) => `<p class="${c}">${esc(t) || '&nbsp;'}</p>`).join('')}</div></div>`);
+  const el = h(`<div class="credits"><div class="cr-roll">${lines.map(([t, c]) => `<p class="${c}">${esc(c && c !== 'blink' ? pixelUpper(t) : t) || '&nbsp;'}</p>`).join('')}</div></div>`);
   document.body.append(el);
   const close = () => {
     el.remove();

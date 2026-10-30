@@ -38,6 +38,7 @@ const OPTION_GROUPS = [
       { key: 'toastStyle', type: 'choice', label: 'Avisos', desc: 'Cómo aparecen las notificaciones.', values: [['rpg', 'DIÁLOGO RPG'], ['modern', 'MODERNOS']] },
       { key: 'ambientLevel', type: 'choice', label: 'Brillo del fondo ambiental', desc: 'Cuánto se ve la imagen del juego elegido detrás de todo.', values: [['dim', 'TENUE'], ['normal', 'NORMAL'], ['vivid', 'VIVO']] },
       { key: 'clock', type: 'toggle', label: 'Reloj en la barra superior', desc: 'Para saber cuánto llevas jugando… o cuánto deberías dormir.' },
+      { key: 'seasonFx', type: 'toggle', def: true, label: 'Adornos de temporada', desc: 'Telarañas y murciélagos en Halloween, nieve en Navidad.' },
       { key: 'reduceMotion', type: 'toggle', label: 'Menos animaciones', desc: 'Quita casi todos los movimientos de la interfaz. Útil en equipos lentos o si te marean.' },
     ],
   },
@@ -371,7 +372,7 @@ const optionsMenu = {
         <aside class="op-nav">
           <div class="op-logo">OPCIONES</div>
           <div class="op-cats"></div>
-          <div class="op-ver">ARCADIA v1.9 · PRESS ESC</div>
+          <div class="op-ver" title="¿Quién hizo esto?">ARCADIA v${APP_VERSION} · PRESS ESC</div>
         </aside>
         <section class="op-main"></section>
         <button class="op-x" title="Cerrar (Esc)">✕</button>
@@ -432,6 +433,7 @@ const optionsMenu = {
       else music.sync();
     }
     if (key === 'musicChip') musicChip.render();
+    if (key === 'seasonFx') seasonFx.start();
     if (key === 'font' || key === 'theme') document.body.style.transition = 'none';
     sfx.blip(880, 0.04);
   },

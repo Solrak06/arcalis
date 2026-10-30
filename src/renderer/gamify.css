@@ -265,3 +265,48 @@ body.no-coins .pc-coin { display: none; }
 body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
 .og-card, .op-locker { position: relative; overflow: hidden; }
 .og-card > * { position: relative; }
+
+/* --- ¡Level up! ---------------------------------------------------------------------- */
+.lvup { position: fixed; inset: 0; z-index: 380; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), rgba(0, 0, 0, 0.75) 65%); cursor: pointer; animation: crFade 0.3s; }
+.lvup.out { opacity: 0; transition: opacity 0.4s; }
+.lvup-in { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: gcCard 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lvup small { font-family: 'Press Start 2P', monospace; font-size: 22px; color: #ffe14a; text-shadow: 4px 4px 0 #b8860b, 0 0 30px #ffe14a; animation: acBlink 0.5s steps(1) infinite; }
+.lvup b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 64px; color: #fff; text-shadow: 6px 6px 0 var(--accent), 0 0 40px var(--accent); }
+.lvup span { font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--accent-2); letter-spacing: 3px; }
+.lvup img { width: 128px; height: 128px; image-rendering: pixelated; margin-top: 8px; animation: lkBoing 0.6s 0.3s; filter: drop-shadow(0 0 20px var(--accent)); }
+.lvup em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 12px; color: #ffd84d; }
+
+/* --- Novedades ------------------------------------------------------------------------- */
+.wn-wrap { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; opacity: 0; transition: opacity 0.25s; }
+.wn-wrap.show { opacity: 1; }
+.wn-bg { position: absolute; inset: 0; background: rgba(3, 3, 8, 0.7); backdrop-filter: blur(8px); }
+.wn { position: relative; width: min(620px, 92vw); padding: 26px 28px 22px; background: color-mix(in srgb, var(--bg) 94%, #000); border: 3px solid var(--accent); box-shadow: 0 0 0 4px #000, 0 0 50px color-mix(in srgb, var(--accent) 45%, transparent), 10px 10px 0 rgba(0, 0, 0, 0.6); transform: scale(0.94); transition: transform 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.wn-wrap.show .wn { transform: none; }
+.wn-head small { font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--accent-2); letter-spacing: 2px; }
+.wn-head b { display: block; margin: 8px 0 18px; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 22px; color: #fff; text-shadow: 3px 3px 0 var(--accent); }
+.wn-list { display: grid; gap: 8px; }
+.wn-item { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.3); opacity: 0; animation: wnIn 0.35s calc(0.15s + var(--i) * 0.08s) forwards; }
+@keyframes wnIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.wn-item > span { font-size: 24px; }
+.wn-item b { display: block; color: #fff; }
+.wn-item small { color: var(--text-2); }
+.wn-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.wn-btns button { padding: 12px 16px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.35); font-family: 'Press Start 2P', monospace; font-size: 9px; }
+.wn-btns button:hover { border-color: var(--accent); color: var(--accent); }
+.wn-btns .wn-ok { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wn-btns .wn-ok:hover { color: #fff; filter: brightness(1.15); }
+
+/* --- Consejos y temporada --------------------------------------------------------------- */
+.hm-tip { margin: 6px 0 0; max-width: 560px; font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bat { position: fixed; left: -60px; z-index: 60; pointer-events: none; animation: batFly 6s linear forwards; }
+.bat i { display: block; width: 48px; height: 32px; background-size: 96px 32px; image-rendering: pixelated; animation: batFlap 0.25s steps(2) infinite; }
+@keyframes batFlap { to { background-position: -96px 0; } }
+@keyframes batFly { 0% { transform: translate(0, 0); } 25% { transform: translate(28vw, -40px); } 50% { transform: translate(55vw, 30px); } 75% { transform: translate(80vw, -20px); } 100% { transform: translate(calc(100vw + 120px), 10px); } }
+body.season-halloween #page-home::before { content: ''; position: fixed; bottom: 0; right: 0; z-index: 1; width: 130px; height: 130px; pointer-events: none; opacity: 0.22; background:
+  linear-gradient(135deg, transparent 49.5%, #fff 49.5% 50.5%, transparent 50.5%),
+  linear-gradient(113deg, transparent 49.6%, #fff 49.6% 50.4%, transparent 50.4%),
+  linear-gradient(158deg, transparent 49.6%, #fff 49.6% 50.4%, transparent 50.4%),
+  radial-gradient(circle at 100% 100%, transparent 30px, #fff 30px 31px, transparent 31px 58px, #fff 58px 59px, transparent 59px 88px, #fff 88px 89px, transparent 89px); }
+body.season-halloween #titlebar .brand .logo { filter: drop-shadow(0 0 6px #ff8a1f); }
+body.season-halloween #titlebar .brand span::after { content: ' 🎃'; font-size: 13px; }
+body.season-xmas #titlebar .brand span::after { content: ' 🎄'; font-size: 13px; }

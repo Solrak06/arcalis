@@ -85,7 +85,7 @@ const home = {
     ];
     return `<header class="hm-greet">
       <img class="hm-greet-av" src="${avatarUrl(undefined, 5)}" alt="" data-locker title="Abrir la taquilla">
-      <div class="hm-greet-hi"><small>${hello},</small><h2>${playerNameHtml()}</h2>${playerTitle() ? `<em class="hm-title">«${esc(playerTitle())}»</em>` : ''}</div>
+      <div class="hm-greet-hi"><small>${hello},</small><h2>${playerNameHtml()}</h2>${playerTitle() ? `<em class="hm-title">«${esc(playerTitle())}»</em>` : ''}<p class="hm-tip">💡 ${esc(homeTip())}</p></div>
       <div class="hm-greet-chips">${chips.map(([ic, n, l]) => `<div><span>${ic}</span><b>${n}</b><small>${l}</small></div>`).join('')}</div>
     </header>`;
   },

@@ -174,16 +174,19 @@ const stars = {
         accentAt = now;
       }
       ctx.clearRect(0, 0, c.width, c.height);
+      // En Navidad las estrellas caen como nieve, despacio y de lado.
+      const snow = document.body.classList.contains('season-xmas');
       for (const p of this.pts) {
-        p.y += p.z * 0.35;
+        p.y += p.z * (snow ? 0.5 : 0.35);
+        if (snow) p.x += Math.sin(p.t * 0.5) * 0.25;
         p.t += 0.08;
         if (p.y > c.height) {
           p.y = 0;
           p.x = Math.random() * c.width;
         }
         const tw = Math.sin(p.t) > 0.3;
-        ctx.fillStyle = p.z > 0.85 ? accent : tw ? '#ffffff' : 'rgba(255,255,255,0.45)';
-        const sz = p.z > 0.7 ? 2 : 1;
+        ctx.fillStyle = snow ? (p.z > 0.6 ? '#ffffff' : 'rgba(255,255,255,0.6)') : p.z > 0.85 ? accent : tw ? '#ffffff' : 'rgba(255,255,255,0.45)';
+        const sz = snow ? (p.z > 0.6 ? 3 : 2) : p.z > 0.7 ? 2 : 1;
         ctx.fillRect(Math.round(p.x), Math.round(p.y), sz, sz);
       }
     };

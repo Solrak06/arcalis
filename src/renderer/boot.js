@@ -30,7 +30,7 @@ const boot = {
         <h1 class="boot-title" data-text="ARCADIA">ARCADIA</h1>
         <p class="boot-sub">GAME LIBRARY SYSTEM · ${new Date().getFullYear()}</p>
         <div class="boot-bar"><i></i></div>
-        <p class="boot-lines"><span>CHECKING CARTRIDGES ......... ${String(state.games.length).padStart(3, '0')} OK</span><span>LOADING NEON .................. OK</span><span>INSERT COIN TO CONTINUE</span></p>
+        <p class="boot-lines"><span>CHECKING CARTRIDGES ......... ${String(state.games.length).padStart(3, '0')} OK</span><span>LOADING NEON .................. OK</span><span>${esc(pixelUpper(playerName()))} · LV ${String(playerProfile().level).padStart(2, '0')} ......... READY</span><span>CREDITS ...................... ${String(coinBalance()).padStart(4, '0')}</span>${seasonNow() === 'halloween' ? '<span>SPOOKY MODE .................. ON</span>' : seasonNow() === 'xmas' ? '<span>SNOW MODE .................... ON</span>' : ''}<span>INSERT COIN TO CONTINUE</span></p>
       </div>
       <div class="boot-scan"></div>`;
     el.classList.remove('hidden');
