@@ -123,6 +123,7 @@ function renderStats() {
     </div>
     ${achievementsHtml()}
     ${gameAchStatsHtml()}
+    ${collectionStatsHtml()}
     <div class="card-box full"><h3>Actividad del último año <small>${sessions.length ? `${sessions.length} sesiones registradas` : 'se llena a medida que juegas desde Arcadia'}</small></h3>${heatmapHtml(sessions)}</div>
     <div class="stats-grid">
       <div class="card-box"><h3>Más jugados</h3>${hbarChart(top, { clickable: true })}</div>

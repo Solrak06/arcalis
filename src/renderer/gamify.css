@@ -398,3 +398,27 @@ body.no-coins .pc-streak { display: none; }
 body.matrix-mode .page, body.matrix-mode #titlebar { filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(0.85); transition: filter 0.6s; }
 body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 @keyframes partyHue { to { filter: hue-rotate(360deg) saturate(1.6); } }
+
+/* --- Estadísticas: colección ------------------------------------------------------------- */
+.lk-stats h3 small a { color: var(--accent); }
+.lks-row { display: grid; grid-template-columns: 150px 1fr 1.1fr; gap: 26px; align-items: center; }
+.lks-av { width: 150px; height: 150px; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.5)); transition: transform 0.15s; }
+.lks-av:hover { transform: scale(1.04) rotate(-2deg); }
+.lks-rar { display: grid; gap: 7px; }
+.lks-rar div { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 10px; }
+.lks-rar span { font-family: 'Press Start 2P', monospace; font-size: 7px; color: var(--rc); }
+.lks-rar i { height: 8px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line-2); }
+.lks-rar em { display: block; height: 100%; background: var(--rc); }
+.lks-rar b { font-size: 12px; text-align: right; color: var(--text-2); }
+.lks-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.lks-nums div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.lks-nums b { display: block; font-size: 18px; color: #fff; }
+.lks-nums small { color: var(--text-3); font-size: 11.5px; }
+.lks-last { margin-top: 18px; }
+.lks-last small { display: block; margin-bottom: 8px; font-family: 'VT323', monospace; font-size: 16px; letter-spacing: 1px; color: var(--text-3); }
+.lks-last > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.lks-it { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid var(--rc); background: rgba(0, 0, 0, 0.35); overflow: hidden; }
+.lks-it img { width: 56px; height: 56px; image-rendering: pixelated; }
+.lks-it .lk-tt { font-size: 11px; line-height: 1; text-align: center; padding: 2px; }
+.lks-it .lk-nfx { font-size: 6px; }
+@media (max-width: 1400px) { .lks-row { grid-template-columns: 120px 1fr; } .lks-av { width: 120px; height: 120px; } .lks-nums { grid-column: 1 / -1; grid-template-columns: repeat(6, 1fr); } }

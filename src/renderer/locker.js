@@ -295,6 +295,38 @@ function collectionCount() {
   return { owned, total: keys.length };
 }
 
+// Tarjeta de estadísticas: colección por rareza, lo último conseguido y récords.
+function collectionStatsHtml() {
+  const owned = state.settings.owned || {};
+  const byR = ['common', 'rare', 'epic', 'legendary', 'reward', 'season', 'secret'].map((r) => {
+    const all = Object.entries(LK_ITEMS).filter(([, it]) => it.r === r);
+    return { r, have: all.filter(([k]) => owned[k]).length, total: all.length };
+  });
+  const last = Object.entries(owned).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 8);
+  const { owned: n, total } = collectionCount();
+  const s = state.settings;
+  return `<div class="card-box full lk-stats">
+    <h3>Colección de la taquilla <small>${n} de ${total} objetos · <a href="#" data-locker>abrir la taquilla</a></small></h3>
+    <div class="lks-row">
+      <img class="lks-av" src="${avatarUrl()}" alt="" data-locker>
+      <div class="lks-rar">${byR.map(({ r, have, total: t }) => `<div style="--rc:${RARITY[r].color}"><span>${pixelUpper(RARITY[r].label)}</span><i><em style="width:${t ? (have / t) * 100 : 0}%"></em></i><b>${have}/${t}</b></div>`).join('')}</div>
+      <div class="lks-nums">
+        <div><b>${fmtCoins(coinBalance())}</b><small>🪙 fichas</small></div>
+        <div><b>${s.gachaPulls || 0}</b><small>🎰 cápsulas abiertas</small></div>
+        <div><b>${s.questsDone || 0}</b><small>📜 misiones</small></div>
+        <div><b>${Object.keys(s.secrets || {}).length}/${Object.keys(SECRETS).length}</b><small>🤫 secretos</small></div>
+        <div><b>${s.visitBest || 0}</b><small>🔥 mejor racha</small></div>
+        ${s.snakeHi ? `<div><b>${s.snakeHi}</b><small>🐍 récord serpiente</small></div>` : ''}
+      </div>
+    </div>
+    ${last.length ? `<div class="lks-last"><small>LO ÚLTIMO QUE HAS CONSEGUIDO</small><div>${last.map(([k]) => {
+      const [sl, id] = k.split(':');
+      const it = LK_ITEMS[k];
+      return `<span class="lks-it" style="--rc:${RARITY[it?.r || 'common'].color}" data-tip="${esc(itemLabel(sl, id))} · ${RARITY[it?.r || 'common'].label}">${itemPreview(sl, id)}</span>`;
+    }).join('')}</div></div>` : ''}
+  </div>`;
+}
+
 // --- Máquina de cápsulas ---------------------------------------------------------
 const GACHA5_PRICE = 450;
 function gachaRoll(exclude = new Set()) {
