@@ -332,13 +332,19 @@ function heroAvatarUrl(cfg, cell = 8) {
 
   // Sombreado automático.
   const SHADE = new Set(['S', 'B', 'H', 'Y', 'G', 'O', 'W', 'L', 'N', 'T', 'P', 'C']);
-  const edge = (x, y) => y < 0 || y > 15 || x < 0 || x > 15 || !grid[y][x] || grid[y][x] === 'K';
+  // Solo cuenta como borde el contorno exterior: los ojos y la boca (también
+  // negros) no deben manchar la piel de alrededor.
+  const empty = (x, y) => y < 0 || y > 15 || x < 0 || x > 15 || !grid[y][x];
+  const outer = (x, y) => empty(x, y) || (grid[y][x] === 'K' && (empty(x + 1, y) || empty(x - 1, y) || empty(x, y + 1) || empty(x, y - 1)));
+  const edge = outer;
   for (let y = 0; y < 16; y++)
     for (let x = 0; x < 16; x++) {
       const ch = grid[y][x];
       if (!ch) continue;
       let col = pal[ch];
-      if (SHADE.has(ch)) {
+      // Los ojos y dientes (blanco o cian junto a la piel) no se sombrean.
+      const inFace = (ch === 'W' || ch === 'C') && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid[y + dy]?.[x + dx] === 'S');
+      if (SHADE.has(ch) && !inFace) {
         const dark = edge(x + 1, y) || edge(x, y + 1);
         const lit = edge(x - 1, y) || edge(x, y - 1);
         if (dark && !lit) col = shade(col, 0.8);
