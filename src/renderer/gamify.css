@@ -451,3 +451,5 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 .hm-who img[data-locker] { cursor: pointer; }
 .lk-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .achv-rw { display: block; margin-top: 4px; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7.5px; color: #ffd84d; }
+.lk-png { align-self: stretch; padding: 8px; border: 2px dashed var(--line-2); font-family: 'Press Start 2P', monospace; font-size: 7px; color: var(--text-2); }
+.lk-png:hover { border-color: var(--accent); color: var(--accent); }

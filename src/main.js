@@ -2313,6 +2313,12 @@ function createWindow() {
       offscreen: !!TEST_FILE,
     },
   });
+  // Descargas desde la interfaz (p. ej. la imagen de tu personaje): se
+  // proponen en la carpeta Imágenes. En modo de prueba se guardan sin preguntar.
+  win.webContents.session.on('will-download', (_e, item) => {
+    if (TEST_FILE) return item.setSavePath(path.join(app.getPath('userData'), item.getFilename()));
+    item.setSaveDialogOptions({ title: 'Guardar imagen', defaultPath: path.join(app.getPath('pictures'), item.getFilename()) });
+  });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   if (TEST_FILE) {
     win.webContents.once('did-finish-load', () => runTestSteps().finally(() => app.quit()));

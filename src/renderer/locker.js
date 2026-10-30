@@ -666,7 +666,8 @@ const locker = {
         const o = (state.settings.outfits || [])[i];
         return `<div class="lk-of">${o ? `<button class="lk-of-img" data-lk-outfit="${i}" title="Ponerte este conjunto"><img src="${heroAvatarUrl(o.avatar, 4)}" alt=""></button>` : `<span class="lk-of-img blank">${i + 1}</span>`}<button class="lk-of-save" data-lk-save="${i}" title="Guardar aquí lo que llevas puesto">💾</button></div>`;
       }).join('')}</div></div>
-      <div class="lk-btns"><button data-lk-random>🎲 AL AZAR</button><button data-lk-reset>↺ POR DEFECTO</button></div>`;
+      <div class="lk-btns"><button data-lk-random>🎲 AL AZAR</button><button data-lk-reset>↺ POR DEFECTO</button></div>
+      <button class="lk-png" data-lk-png title="Guarda tu personaje en grande, por ejemplo para usarlo de foto de perfil">📷 GUARDAR IMAGEN</button>`;
   },
 
   itemsHtml() {
@@ -806,6 +807,14 @@ const locker = {
       await saveSettings({ avatar: cfg, avatarMode: 'hero' });
       renderProfileChip();
       return this.render();
+    }
+    if (t.closest('[data-lk-png]')) {
+      const a = document.createElement('a');
+      a.href = state.settings.avatarMode === 'invader' ? avatarUrl(state.settings.avatarSeed || 'arcadia', 32) : heroAvatarUrl(state.settings.avatar, 32);
+      a.download = `${playerName().replace(/[^\w-]+/g, '_') || 'jugador'}-arcadia.png`;
+      a.click();
+      sfx.coin();
+      return;
     }
     const sv = t.closest('[data-lk-save]');
     if (sv) {
