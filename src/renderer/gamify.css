@@ -310,3 +310,24 @@ body.season-halloween #page-home::before { content: ''; position: fixed; bottom:
 body.season-halloween #titlebar .brand .logo { filter: drop-shadow(0 0 6px #ff8a1f); }
 body.season-halloween #titlebar .brand span::after { content: ' 🎃'; font-size: 13px; }
 body.season-xmas #titlebar .brand span::after { content: ' 🎄'; font-size: 13px; }
+
+/* --- Misiones diarias --------------------------------------------------------------------- */
+.hm-cards { grid-template-columns: 1fr 1.1fr 1.1fr 0.9fr; }
+@media (max-width: 1300px) { .hm-cards { grid-template-columns: 1fr 1fr; } .hm-cards > :first-child { grid-column: auto; } }
+.hq { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.hq .ic { font-size: 18px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: rgba(0, 0, 0, 0.3); flex-shrink: 0; }
+.hq > div { flex: 1; min-width: 0; }
+.hq b { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq i { display: block; height: 5px; margin: 4px 0 2px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.hq em { display: block; height: 100%; background: linear-gradient(90deg, #ffb547, #ffd84d); }
+.hq small { font-size: 10.5px; color: var(--text-3); }
+.hq.claimed { opacity: 0.55; }
+.hq.claimed b { text-decoration: line-through; }
+.hq-rw { font-family: 'Press Start 2P', monospace; font-size: 7.5px; color: #c9a227; white-space: nowrap; }
+.hq-ok { font-size: 16px; color: #3ddc97; }
+.hq-claim { padding: 7px 8px; border: 2px solid #000; background: #ffd84d; color: #000; font-family: 'Press Start 2P', monospace; font-size: 7.5px; white-space: nowrap; box-shadow: 0 3px 0 #b8860b; animation: hqPulse 1s ease-in-out infinite; }
+.hq-claim:hover { background: #ffe98a; }
+.hq-claim:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8860b; }
+@keyframes hqPulse { 50% { box-shadow: 0 3px 0 #b8860b, 0 0 16px rgba(255, 216, 77, 0.7); } }
+.hq-bonus { margin-top: 4px; font-size: 11px; color: var(--text-3); }
+.hm-quests.all { border-color: rgba(255, 216, 77, 0.45); box-shadow: inset 0 0 40px rgba(255, 216, 77, 0.08); }

@@ -47,6 +47,7 @@ const arcadeMode = {
   open({ fullscreen = true } = {}) {
     if (this.active) return;
     this.active = true;
+    markDay('arcade');
     document.body.classList.add('console-on');
     pauseBackground();
     if (fullscreen) api.win('fullscreen-on');

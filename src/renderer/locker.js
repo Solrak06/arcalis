@@ -594,6 +594,7 @@ const locker = {
 
   async equip(slot, id) {
     if (!cosmeticOwned(slot, id)) return;
+    markDay('dress');
     if (slot === 'title') await saveSettings({ playerTitle: id });
     else if (slot === 'nfx') await saveSettings({ nameFx: id });
     else {

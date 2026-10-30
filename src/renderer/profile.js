@@ -46,6 +46,7 @@ function playerStats() {
     secrets: Object.keys(state.settings.secrets || {}).length,
     items: Object.keys(state.settings.owned || {}).length,
     pulls: state.settings.gachaPulls || 0,
+    quests: state.settings.questsDone || 0,
   };
 }
 
@@ -89,6 +90,8 @@ const ACHIEVEMENTS = [
   { id: 'perfect1', tier: 'gold', icon: '🌟', name: 'Platino', desc: 'Consigue todos los logros de un juego', test: (s) => s.perfect >= 1 },
   { id: 'perfect5', tier: 'plat', icon: '🎖️', name: 'Vitrina de platinos', desc: 'Consigue todos los logros de 5 juegos', test: (s) => s.perfect >= 5 },
   { id: 'sessions500', tier: 'gold', icon: '🎰', name: 'Inquilino de la sala', desc: 'Juega 500 partidas desde Arcadia', test: (s) => s.sessions >= 500 },
+  { id: 'quests10', tier: 'silver', icon: '📜', name: 'Mercenario', desc: 'Completa 10 misiones diarias', test: (s) => s.quests >= 10 },
+  { id: 'quests50', tier: 'gold', icon: '🗡️', name: 'Héroe del tablón', desc: 'Completa 50 misiones diarias', test: (s) => s.quests >= 50 },
   { id: 'gacha1', tier: 'bronze', icon: '🥚', name: 'Primera cápsula', desc: 'Abre una cápsula en la máquina de la taquilla', test: (s) => s.pulls >= 1 },
   { id: 'gacha10', tier: 'silver', icon: '🎰', name: 'Manivela caliente', desc: 'Abre 10 cápsulas', test: (s) => s.pulls >= 10 },
   { id: 'items25', tier: 'silver', icon: '🧥', name: 'Armario lleno', desc: 'Consigue 25 objetos para tu personaje', test: (s) => s.items >= 25 },
@@ -147,6 +150,8 @@ const PROGRESS = {
   hunter250: [(s) => [s.gameAch, 250]],
   perfect1: [(s) => [s.perfect, 1]],
   perfect5: [(s) => [s.perfect, 5]],
+  quests10: [(s) => [s.quests, 10]],
+  quests50: [(s) => [s.quests, 50]],
   gacha1: [(s) => [s.pulls, 1]],
   gacha10: [(s) => [s.pulls, 10]],
   items25: [(s) => [s.items, 25]],

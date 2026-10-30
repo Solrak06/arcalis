@@ -497,8 +497,11 @@ const musicChip = {
     const b = e.target.closest('[data-mp], [data-mp-track]');
     if (!b) return;
     if (b.dataset.mp === 'toggle') music.toggle();
-    else if (b.dataset.mp === 'next') music.next();
-    else {
+    else if (b.dataset.mp === 'next') {
+      music.next();
+      markDay('music');
+    } else {
+      markDay('music');
       const id = b.dataset.mpTrack;
       await saveSettings({ musicTrack: id, launcherMusic: true });
       if (id === 'auto') music.start(true);

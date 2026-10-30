@@ -115,7 +115,7 @@ const home = {
 
   cardsHtml() {
     const p = playerProfile();
-    return `${this.profileCard(p)}${this.goalsCard(p)}${this.weekCard()}`;
+    return `${this.profileCard(p)}${questsCardHtml()}${this.goalsCard(p)}${this.weekCard()}`;
   },
 
   // Últimos logros conseguidos en tus juegos (los detecta el proceso principal).
