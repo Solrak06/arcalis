@@ -865,6 +865,11 @@ const locker = {
   for (const ev of ['pointermove', 'keydown', 'wheel', 'pointerdown']) document.addEventListener(ev, resetIdle, { passive: true });
   resetIdle();
 
+  // Madrugada: también si Arcadia ya estaba abierta al pasar la medianoche.
+  setInterval(() => {
+    if (new Date().getHours() < 5 && !document.hidden && !document.body.classList.contains('gaming')) unlockSecret('night');
+  }, 600000);
+
   // Escuchar todas las pistas.
   music.on(() => {
     if (!music.playing) return;
