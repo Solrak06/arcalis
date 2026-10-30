@@ -62,11 +62,12 @@ const music = (() => {
   let melody = [];
   let track = MUSIC_TRACKS[0];
   let sectionsOnTrack = 0;
+  let analyzing = false;
   const listeners = new Set();
 
   const freq = (m) => 440 * 2 ** ((m - 69) / 12);
   const stepLen = () => 60 / track.bpm / 4;
-  const vol = () => 0.5 * ((state.settings.musicVolume ?? 0.6) / 0.6);
+  const vol = () => 0.7 * ((state.settings.musicVolume ?? 0.6) / 0.6);
 
   function out(node, send = 0) {
     node.connect(bus);
@@ -211,7 +212,7 @@ const music = (() => {
     const prog = tr.progs[section % tr.progs.length];
     if (step % 64 === 0) {
       newMelody(prog);
-      if (step > 0) onSection();
+      if (step > 0 && !analyzing) onSection();
     }
     if (track !== tr) return;
     const chord = prog[bar];
@@ -419,8 +420,52 @@ const music = (() => {
       const i = list.findIndex((t) => t.id === track.id);
       this.play(list[(i + 1) % list.length].id);
     },
+    // Diagnóstico: renderiza una pista sin sonar y mide pico y volumen medio.
+    async analyze(id, secs = 30) {
+      const saved = { ctx, master, bus, delayIn, track, step, melody, noiseBuf };
+      analyzing = true;
+      try {
+        ctx = new OfflineAudioContext(1, 44100 * secs, 44100);
+        noiseBuf = ctx.createBuffer(1, 44100, 44100);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        master = ctx.createGain();
+        master.gain.value = 0.5;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 4;
+        master.connect(comp).connect(ctx.destination);
+        bus = ctx.createGain();
+        bus.connect(master);
+        delayIn = ctx.createGain();
+        const dl = ctx.createDelay(2);
+        const fb = ctx.createGain();
+        const tone = ctx.createBiquadFilter();
+        tone.frequency.value = 2400;
+        track = MUSIC_TRACK[id];
+        dl.delayTime.value = Math.min(1.5, (60 / track.bpm / 4) * 3);
+        fb.gain.value = 0.38;
+        delayIn.connect(dl).connect(tone).connect(fb).connect(dl);
+        tone.connect(master);
+        step = 0;
+        for (let t = 0.05; t < secs - 1; t += stepLen(), step++) schedule(t);
+        const buf = await ctx.startRendering();
+        const x = buf.getChannelData(0);
+        let peak = 0;
+        let sum = 0;
+        for (let i = 0; i < x.length; i++) {
+          const a = Math.abs(x[i]);
+          if (a > peak) peak = a;
+          sum += x[i] * x[i];
+        }
+        return { id, peak: +peak.toFixed(3), rms: +Math.sqrt(sum / x.length).toFixed(4) };
+      } finally {
+        ({ ctx, master, bus, delayIn, track, step, melody, noiseBuf } = saved);
+        analyzing = false;
+      }
+    },
     setVolume(v) {
-      if (playing && master) master.gain.setTargetAtTime(0.5 * (v / 0.6), ctx.currentTime, 0.1);
+      if (playing && master) master.gain.setTargetAtTime(0.7 * (v / 0.6), ctx.currentTime, 0.1);
     },
     // Botón de música: en la sala arcade cambia su ajuste; fuera, el del launcher.
     toggle() {
