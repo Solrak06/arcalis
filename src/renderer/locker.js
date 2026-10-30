@@ -340,8 +340,13 @@ function collectionStatsHtml() {
 
 // --- Máquina de cápsulas ---------------------------------------------------------
 const GACHA5_PRICE = 450;
-function gachaRoll(exclude = new Set()) {
-  const pool = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k] && !exclude.has(k));
+// Épico asegurado: tras 9 cápsulas seguidas sin épico ni legendario, la
+// siguiente solo puede traer uno de los dos (si quedan).
+const GACHA_PITY = 10;
+const isHighRarity = (k) => ['epic', 'legendary'].includes(LK_ITEMS[k]?.r);
+function gachaRoll(exclude = new Set(), high = false) {
+  let pool = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k] && !exclude.has(k));
+  if (high && pool.some(([k]) => isHighRarity(k))) pool = pool.filter(([k]) => isHighRarity(k));
   if (!pool.length) return null;
   const weights = pool.map(([, it]) => RARITY[it.r].w);
   let x = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -398,7 +403,8 @@ const gacha = {
   update() {
     $('.gc-bal b', this.el).textContent = fmtCoins(coinBalance());
     const left = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k]).length;
-    $('.gc-left', this.el).textContent = left ? `Quedan ${left} objetos dentro de la máquina` : '¡Has vaciado la máquina! Lo tienes todo.';
+    const pity = GACHA_PITY - (state.settings.gachaPity || 0);
+    $('.gc-left', this.el).innerHTML = left ? `Quedan ${left} objetos dentro de la máquina<br><b>${pity <= 1 ? '¡La próxima es épica o legendaria seguro!' : `Épico asegurado como mucho en ${pity} cápsulas`}</b>` : '¡Has vaciado la máquina! Lo tienes todo.';
     $('.gc-go', this.el).disabled = !left;
     $('.gc-go5', this.el).disabled = left < 5;
     if (locker.el) locker.renderSide();
@@ -446,14 +452,18 @@ const gacha = {
       return toast(`Te faltan ${price - coinBalance()} fichas. Juega, desbloquea logros o vuelve mañana.`, 'info', 4500);
     }
     const keys = [];
+    let pity = state.settings.gachaPity || 0;
     for (let i = 0; i < n; i++) {
-      const k = gachaRoll(new Set(keys));
-      if (k) keys.push(k);
+      const k = gachaRoll(new Set(keys), pity >= GACHA_PITY - 1);
+      if (!k) continue;
+      keys.push(k);
+      pity = isHighRarity(k) ? 0 : pity + 1;
     }
     if (keys.length < n) {
       sfx.error();
       return toast(keys.length ? `Solo quedan ${keys.length} objetos en la máquina: abre las cápsulas de una en una.` : '¡Has vaciado la máquina! Ya lo tienes todo.', 'info', 4000);
     }
+    await saveSettings({ gachaPity: pity });
     this.busy = true;
     try {
       await this.spin(keys, n, price);

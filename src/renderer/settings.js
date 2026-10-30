@@ -284,7 +284,7 @@ const GUIDE = [
     body: [
       'Las fichas salen de lo que haces: <b>1 cada 5 minutos jugados</b>, 2 por partida, 5 por estrenar un juego, 30 por pasarlo, 60 por completarlo, 2 por logro de un juego, 20 por logro de jugador y 25 por cada nivel que subes.',
       '<b>Visita diaria:</b> 20 fichas cada día que abres Arcadia, hasta 50 si llevas una racha de días seguidos. Cada secreto encontrado da 50 más.',
-      'Cada cápsula cuesta 100 y trae un objeto que <b>todavía no tienes</b> (nunca repite): común 55 %, raro 30 %, épico 12 % y legendario 3 %.',
+      'Cada cápsula cuesta 100 y trae un objeto que <b>todavía no tienes</b> (nunca repite): común 55 %, raro 30 %, épico 12 % y legendario 3 %. Y si llevas 10 seguidas sin épico ni legendario, la siguiente te lo asegura.',
       'Hay objetos que no salen de la máquina: recompensas por nivel o logros, regalos de temporada (Halloween, Navidad) y secretos.',
     ],
   },
