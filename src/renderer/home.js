@@ -186,7 +186,8 @@ const home = {
     return `<div class="hm-card hm-profile" data-page-go="stats">
       <div class="hm-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" class="bg"/><circle cx="40" cy="40" r="${r}" class="fg" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - p.pct / 100)}"/></svg><b>${p.level}</b><small>NIVEL</small></div>
       <div class="hm-pinfo">
-        <div class="hm-who"><img src="${avatarUrl(undefined, 5)}" alt=""><b>${esc(playerName())}</b></div>
+        <div class="hm-who"><img src="${avatarUrl(undefined, 5)}" alt=""><b>${playerNameHtml()}</b></div>
+        ${playerTitle() ? `<em class="hm-ptitle">«${esc(playerTitle())}»</em>` : ''}
         <h3>${esc(p.rank)}</h3>
         <span>${(p.next - p.xp).toLocaleString('es-ES')} XP para subir</span>
         <div class="hm-pstats"><div><b>${fmtHours(s.totalTime)}</b><small>jugadas</small></div><div><b>🏆 ${p.unlocked}</b><small>de ${p.total}</small></div><div><b>${s.played}</b><small>estrenados</small></div></div>
@@ -210,7 +211,7 @@ const home = {
   goalsCard() {
     const have = state.settings.achievements || {};
     const s = playerStats();
-    const next = ACHIEVEMENTS.filter((a) => !have[a.id] && a.prog)
+    const next = ACHIEVEMENTS.filter((a) => !have[a.id] && a.prog && !a.secret)
       .map((a) => {
         const [cur, max] = a.prog(s);
         return { a, cur, max, pct: Math.min(100, (cur / max) * 100) };
