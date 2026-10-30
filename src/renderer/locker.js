@@ -468,11 +468,25 @@ const locker = {
     };
     document.addEventListener('keydown', this._key, true);
     sfx.select();
+    // Parpadeo: cada pocos segundos se cambia un instante por el mismo personaje con los ojos cerrados.
+    this._blink = setInterval(() => this.blink(), 3600);
+  },
+
+  blink() {
+    const img = this.el && $('.lk-hero', this.el);
+    const cfg = avConfig(state.settings.avatar);
+    if (!img || state.settings.avatarMode === 'invader' || (cfg.suit !== 'none' && !AV_SUITS[cfg.suit]?.hole) || ['sleepy', 'visor', 'shades'].includes(cfg.eyes) || document.hidden) return;
+    const open = img.src;
+    img.src = heroAvatarUrl({ ...cfg, eyes: 'sleepy' });
+    setTimeout(() => {
+      if (img.isConnected && img.src !== open) img.src = avatarUrl();
+    }, 150);
   },
 
   close() {
     if (!this.el) return;
     document.removeEventListener('keydown', this._key, true);
+    clearInterval(this._blink);
     const el = this.el;
     this.el = null;
     el.classList.remove('show');
@@ -605,7 +619,25 @@ const locker = {
       await saveSettings({ avatar: cfg, avatarMode: 'hero' });
     }
     renderProfileChip();
-    if (this.el) this.render();
+    if (this.el) {
+      this.render();
+      this.react();
+    }
+  },
+
+  // Al ponerse algo, el personaje da un saltito y opina.
+  react() {
+    const img = $('.lk-hero', this.el);
+    const bubble = $('.lk-bubble', this.el);
+    if (!img || !bubble) return;
+    img.classList.remove('boing');
+    void img.offsetWidth;
+    img.classList.add('boing');
+    const lines = ['¡Me encanta!', '¡Qué estilo!', 'Mmm… ¿seguro?', '¡Así sí!', '¡Guapísimo!', 'Me queda bien, ¿no?', '¡A la moda!', '¡Nivel de fachero: 100!'];
+    bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
+    bubble.classList.remove('hidden');
+    clearTimeout(this._bub);
+    this._bub = setTimeout(() => bubble.classList.add('hidden'), 1300);
   },
 
   poke() {

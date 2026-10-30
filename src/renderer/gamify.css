@@ -331,3 +331,11 @@ body.season-xmas #titlebar .brand span::after { content: ' 🎄'; font-size: 13p
 @keyframes hqPulse { 50% { box-shadow: 0 3px 0 #b8860b, 0 0 16px rgba(255, 216, 77, 0.7); } }
 .hq-bonus { margin-top: 4px; font-size: 11px; color: var(--text-3); }
 .hm-quests.all { border-color: rgba(255, 216, 77, 0.45); box-shadow: inset 0 0 40px rgba(255, 216, 77, 0.08); }
+
+/* Barra superior en ventanas estrechas: el buscador no se queda sin sitio. */
+.search { min-width: 200px; }
+@media (max-width: 1640px) { .console-btn span { display: none; } .console-btn { padding: 0 9px; } }
+@media (max-width: 1420px) { .tb-clock { display: none !important; } .pc-txt { display: none; } }
+.hm-greet-av { animation: lkBob 2.6s steps(6) infinite; }
+body.gaming .hm-greet-av { animation: none; }
+@media (max-width: 1600px) { .hm-cards { grid-template-columns: 1fr 1fr; } .hm-cards > :first-child { grid-column: auto; } }
