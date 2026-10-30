@@ -522,6 +522,7 @@ const locker = {
         return;
       }
       if (e.key === 'Escape') this.close();
+      else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) this.moveFocus(e.key);
       else if (e.key === 'Tab') {
         const i = LK_SLOTS.findIndex((s) => s.id === this.slot);
         this.slot = LK_SLOTS[(i + (e.shiftKey ? -1 : 1) + LK_SLOTS.length) % LK_SLOTS.length].id;
@@ -535,6 +536,33 @@ const locker = {
     sfx.select();
     // Parpadeo: cada pocos segundos se cambia un instante por el mismo personaje con los ojos cerrados.
     this._blink = setInterval(() => this.blink(), 3600);
+  },
+
+  // Flechas: se mueve entre los objetos de la pestaña; Enter los equipa.
+  moveFocus(key) {
+    const items = $$('.lk-item, .lk-crow .op-sw', this.el);
+    if (!items.length) return;
+    const cur = items.indexOf(document.activeElement);
+    if (cur < 0) return items[0].focus();
+    const r = items[cur].getBoundingClientRect();
+    const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+    let best = null;
+    let score = Infinity;
+    for (const it of items) {
+      if (it === items[cur]) continue;
+      const b = it.getBoundingClientRect();
+      const x = b.left + b.width / 2 - (r.left + r.width / 2);
+      const y = b.top + b.height / 2 - (r.top + r.height / 2);
+      const along = x * dx + y * dy;
+      if (along <= 2) continue;
+      const s = along + Math.abs(dx ? y : x) * 3;
+      if (s < score) (score = s), (best = it);
+    }
+    if (best) {
+      best.focus();
+      best.scrollIntoView({ block: 'nearest' });
+      sfx.move();
+    }
   },
 
   blink() {
