@@ -18,6 +18,7 @@ const palette = {
       { kind: 'action', icon: '🧥', name: 'Taquilla: personaliza tu personaje', run: () => locker.open() },
       { kind: 'action', icon: '🎰', name: 'Máquina de cápsulas', run: () => { locker.open(); gacha.open(); } },
       { kind: 'action', icon: '🎵', name: 'Siguiente canción', run: () => music.next() },
+      ...((state.settings.secrets || {}).snake ? [{ kind: 'action', icon: '🐍', name: 'Minijuego: serpiente de neón', run: () => snakeGame.open() }] : []),
       {
         kind: 'action', icon: '🏆', name: 'Detectar logros conseguidos',
         run: async () => {

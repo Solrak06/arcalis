@@ -43,6 +43,7 @@ const TITLES = {
   credits: { label: 'Se lee los créditos', text: 'Se lee los créditos' },
   ghost: { label: 'Alma en pena', text: 'Alma en pena' },
   elf: { label: 'Elfo de Navidad', text: 'Elfo de Navidad' },
+  snake: { label: 'Domador de serpientes', text: 'Domador de serpientes' },
 };
 
 const NAME_FX = {
@@ -99,6 +100,7 @@ const LK_ITEMS = {
   'title:credits': { r: 'secret', secret: 'credits', hint: 'Los créditos están donde pone la versión de Arcadia.' },
   'title:ghost': { r: 'season', season: 'halloween' }, 'title:elf': { r: 'season', season: 'xmas' },
   'nfx:neon': { r: 'common' }, 'nfx:gold': { r: 'rare' }, 'nfx:rainbow': { r: 'epic' }, 'nfx:fire': { r: 'legendary' },
+  'title:snake': { r: 'secret', secret: 'snake', hint: 'Las recreativas esconden un minijuego: escribe en el buscador el nombre de un bicho que se arrastra.' },
   'nfx:glitch': { r: 'secret', secret: 'coin', hint: 'Escribe en el buscador lo que pone en todas las recreativas.' },
 };
 
@@ -112,6 +114,7 @@ const SECRETS = {
   roll: 'Tonel',
   credits: 'Créditos',
   coin: 'Insert coin',
+  snake: 'Serpiente de neón',
 };
 
 const SEASONS = {
@@ -725,6 +728,13 @@ const locker = {
     if (q === 'insert coin') {
       sfx.coin();
       unlockSecret('coin');
+    }
+    if (q === 'serpiente' || q === 'snake') {
+      e.target.value = '';
+      e.target.dispatchEvent(new Event('input', { bubbles: true }));
+      e.target.blur();
+      unlockSecret('snake');
+      return snakeGame.open();
     }
     if (q === 'do a barrel roll' || q === 'haz un tonel' || q === 'barrel roll') {
       document.body.classList.remove('barrel');

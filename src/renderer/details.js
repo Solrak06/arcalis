@@ -38,7 +38,7 @@ const WHATS_NEW = [
   ['🎰', 'Máquina de cápsulas', 'Gasta las fichas que ganas jugando en objetos al azar. Hay comunes, raros, épicos y legendarios.'],
   ['🪙', 'Fichas', 'Las ganas jugando, desbloqueando logros, subiendo de nivel y cada día que abres Arcadia.'],
   ['📖', 'Guía en Opciones', 'Cómo se reconocen los logros, cómo funciona el analizador de virus y todos los números.'],
-  ['🤫', 'Secretos', 'Hay 9 escondidos por la app. Cada uno da fichas y algo exclusivo.'],
+  ['🤫', 'Secretos', `Hay ${Object.keys(SECRETS).length} escondidos por la app (uno es un minijuego). Cada uno da fichas y algo exclusivo.`],
 ];
 
 function whatsNew() {

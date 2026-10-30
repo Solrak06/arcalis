@@ -339,3 +339,18 @@ body.season-xmas #titlebar .brand span::after { content: ' 🎄'; font-size: 13p
 .hm-greet-av { animation: lkBob 2.6s steps(6) infinite; }
 body.gaming .hm-greet-av { animation: none; }
 @media (max-width: 1600px) { .hm-cards { grid-template-columns: 1fr 1fr; } .hm-cards > :first-child { grid-column: auto; } }
+
+/* --- Minijuego: serpiente de neón ------------------------------------------------------------ */
+.sn-wrap { position: fixed; inset: 0; z-index: 420; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(6px); animation: crFade 0.25s; }
+.sn { position: relative; padding: 18px 18px 14px; background: #0b0716; border: 4px solid var(--accent); box-shadow: 0 0 0 4px #000, 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent), 10px 10px 0 rgba(0, 0, 0, 0.6); }
+.sn canvas { display: block; image-rendering: pixelated; border: 2px solid #000; }
+.sn::after { content: ''; position: absolute; inset: 18px 18px 40px; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px); }
+.sn-top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; font-family: 'Press Start 2P', monospace; font-size: 10px; }
+.sn-top b { flex: 1; font-weight: 400; color: #fff; text-shadow: 2px 2px 0 var(--accent); }
+.sn-score { color: #ffd84d; font-size: 14px; }
+.sn-hi { color: var(--text-3); }
+.sn-msg { position: absolute; left: 18px; right: 18px; top: 46%; z-index: 1; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 14px; line-height: 2; color: #fff; text-shadow: 3px 3px 0 #000; }
+.sn-msg small { font-size: 9px; color: var(--text-2); }
+.sn-msg em { font-style: normal; font-size: 11px; color: #ffd84d; }
+.sn-help { margin-top: 10px; text-align: center; font-family: 'VT323', monospace; font-size: 16px; color: var(--text-3); }
+.sn-msg:not(:empty) { padding: 14px 8px; background: rgba(5, 3, 13, 0.82); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-50%); }
