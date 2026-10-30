@@ -227,7 +227,6 @@ function seasonNow() {
 
 // Recompensas por nivel, logros, racha de visitas, cápsulas y temporada.
 async function checkRewards() {
-  if (!state.games.length && !state.settings.owned) return;
   watchLevel();
   const p = playerProfile();
   const have = state.settings.achievements || {};

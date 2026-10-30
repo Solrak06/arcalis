@@ -10,10 +10,15 @@ Launcher y gestor de biblioteca de juegos para Windows, hecho con Electron. Reú
 - **Cinco vistas de biblioteca**: escaparate, cuadrícula, detalles, cartuchos y lista, con filtros, grupos, colecciones y búsqueda (Ctrl+F, Ctrl+K).
 - **Tiempo de juego** registrado automáticamente, con estadísticas, rachas y un resumen al terminar cada sesión (con los logros conseguidos en ella).
 - **Logros de cada juego** con la lista oficial de Steam (icono, descripción y % de jugadores). Se detectan solos leyendo los archivos que guardan los emuladores de Steam (Goldberg / GSE, CODEX, RUNE, OnlineFix, EMPRESS) y avisa con una notificación de Windows en cuanto consigues uno. También se pueden marcar a mano.
-- **Perfil de jugador** con nivel, experiencia, rangos, logros propios y un avatar pixel editable.
+- **Perfil de jugador** con nivel, experiencia, rangos y logros propios (algunos secretos).
+- **Personaje pixel y taquilla.** Tu avatar se compone por piezas y se sombrea solo: cabezas, ojos, bocas, gorros, accesorios, mascotas, trajes completos (plátano, dino, tiburón, astronauta…), fondos, marcos, títulos y efectos para el nombre. Más de 100 coleccionables con rareza, tres conjuntos guardados y un personaje que parpadea y reacciona.
+- **Fichas y máquina de cápsulas.** Ganas fichas jugando, subiendo de nivel, con logros, cada día que abres Arcadia y con las **misiones diarias**; las gastas en cápsulas (de una en una o de cinco en cinco) que nunca repiten objeto.
+- **Secretos.** Diez easter eggs escondidos por la app, uno de ellos un minijuego, con premios exclusivos. Y adornos de temporada en Halloween y Navidad.
 - **Analizador de virus** con Microsoft Defender: analiza un juego, toda la biblioteca o cualquier carpeta. Por defecto hace un análisis semanal en segundo plano, que avanza por partes y se pausa mientras juegas. Solo informa, no borra nada.
-- **Modo arcade y modo consola** a pantalla completa, manejables con mando, con música chiptune generada al momento.
+- **Música** compuesta en directo con WebAudio (sin archivos): cinco estilos (synthwave, lo-fi, chiptune, ambient y terror 8 bits), suena al abrir Arcadia, tiene reproductor en la barra superior y se calla sola mientras juegas.
+- **Modo arcade y modo consola** a pantalla completa, manejables con mando.
 - **Temas** (neón, Game Boy, ámbar, fósforo verde…), efecto CRT, fuentes pixel y fondos de iconos.
+- **Opciones** por secciones (apariencia, pantalla, sonido, jugador, progreso, arcade, inicio, datos, controles) y una **guía** que explica cómo se reconocen los logros, cómo funciona el analizador de virus, la experiencia, las fichas y la privacidad.
 
 ## Rendimiento
 
