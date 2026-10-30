@@ -421,15 +421,17 @@ const gacha = {
     const it = LK_ITEMS[best];
     const rar = RARITY[it.r];
     sfx.coin();
-    root.classList.add('turning');
-    [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => sfx.blip(300 + i * 60, 0.05), 250 + i * 120));
-    await new Promise((r) => setTimeout(r, 1200));
-    root.classList.remove('turning');
-    const cap = $('.gc-cap', root);
-    cap.style.setProperty('--cc', rar.color);
-    cap.className = 'gc-cap drop';
-    sfx.blip(220, 0.12);
-    await new Promise((r) => setTimeout(r, 750));
+    if (state.settings.gachaAnim !== false) {
+      root.classList.add('turning');
+      [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => sfx.blip(300 + i * 60, 0.05), 250 + i * 120));
+      await new Promise((r) => setTimeout(r, 1200));
+      root.classList.remove('turning');
+      const cap = $('.gc-cap', root);
+      cap.style.setProperty('--cc', rar.color);
+      cap.className = 'gc-cap drop';
+      sfx.blip(220, 0.12);
+      await new Promise((r) => setTimeout(r, 750));
+    }
     const [slot, id] = key.split(':');
     const slotLabel = LK_SLOTS.find((s) => s.id === slot)?.label || '';
     const rev = $('.gc-reveal', root);
@@ -779,6 +781,24 @@ const locker = {
     if (q === 'insert coin') {
       sfx.coin();
       unlockSecret('coin');
+    }
+    // Palabras divertidas sin premio: solo por el detalle.
+    const fun = {
+      '42': ['info', 'La respuesta a la vida, el universo y todo lo demás. Ahora solo falta la pregunta.'],
+      xyzzy: ['info', 'Nada ocurre.'],
+      hola: ['success', `¡Hola, ${playerName()}! 👋 ¿A qué jugamos hoy?`],
+      gg: ['success', 'GG WP 🤝'],
+      'game over': ['info', '¿Continue? 10… 9… 8…'],
+    }[q];
+    if (fun) toast(fun[1], fun[0], 4000);
+    if (q === 'matrix' || q === 'fiesta' || q === 'party') {
+      const cls = q === 'matrix' ? 'matrix-mode' : 'party-mode';
+      document.body.classList.add(cls);
+      if (cls === 'party-mode') {
+        sfx.start8();
+        [0, 400, 800, 1200].forEach((t) => setTimeout(() => pixelBurst(Math.random() * innerWidth, Math.random() * innerHeight * 0.6, 60), t));
+      }
+      setTimeout(() => document.body.classList.remove(cls), 6000);
     }
     if (q === 'serpiente' || q === 'snake') {
       e.target.value = '';

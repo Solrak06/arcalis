@@ -85,7 +85,7 @@ const home = {
     ];
     return `<header class="hm-greet">
       <img class="hm-greet-av" src="${avatarUrl(undefined, 5)}" alt="" data-locker title="Abrir la taquilla">
-      <div class="hm-greet-hi"><small>${hello},</small><h2>${playerNameHtml()}</h2>${playerTitle() ? `<em class="hm-title">«${esc(playerTitle())}»</em>` : ''}<p class="hm-tip">💡 ${esc(homeTip())}</p></div>
+      <div class="hm-greet-hi"><small>${hello},</small><h2>${playerNameHtml()}</h2>${playerTitle() ? `<em class="hm-title">«${esc(playerTitle())}»</em>` : ''}${state.settings.homeTips !== false ? `<p class="hm-tip">💡 ${esc(homeTip())}</p>` : ''}</div>
       <div class="hm-greet-chips">${chips.map(([ic, n, l]) => `<div><span>${ic}</span><b>${n}</b><small>${l}</small></div>`).join('')}</div>
     </header>`;
   },
@@ -115,7 +115,7 @@ const home = {
 
   cardsHtml() {
     const p = playerProfile();
-    return `${this.profileCard(p)}${questsCardHtml()}${this.goalsCard(p)}${this.weekCard()}`;
+    return `${this.profileCard(p)}${state.settings.dailyQuests !== false ? questsCardHtml() : ''}${this.goalsCard(p)}${this.weekCard()}`;
   },
 
   // Últimos logros conseguidos en tus juegos (los detecta el proceso principal).

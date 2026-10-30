@@ -72,6 +72,9 @@ const OPTION_GROUPS = [
     options: [
       { key: 'achSound', type: 'toggle', def: true, label: 'Fanfarria al desbloquear un logro', desc: 'La musiquilla de 8 bits que suena con cada medalla.' },
       { key: 'coinFloatOn', type: 'toggle', def: true, label: 'Animación al ganar fichas', desc: 'Un «+N 🪙» que sale del contador de la barra.' },
+      { key: 'dailyQuests', type: 'toggle', def: true, label: 'Misiones diarias en el inicio', desc: 'Tres retos al día que dan fichas. Si lo apagas, la tarjeta desaparece del inicio.' },
+      { key: 'gachaAnim', type: 'toggle', def: true, label: 'Animación de la máquina de cápsulas', desc: 'La manivela, el temblor y la cápsula cayendo. Apágalo para abrirlas al instante.' },
+      { key: 'secretHints', type: 'toggle', def: true, label: 'Pistas de los secretos en la guía', desc: 'Para los que prefieren encontrarlos sin ayuda.' },
       { key: 'rewardToasts', type: 'toggle', def: true, label: 'Avisos de objetos nuevos', desc: 'Cuando una recompensa o un regalo de temporada llega a tu taquilla.' },
     ],
   },
@@ -87,6 +90,7 @@ const OPTION_GROUPS = [
   {
     id: 'start', icon: '🚀', label: 'INICIO', title: 'Arranque y comportamiento',
     options: [
+      { key: 'homeTips', type: 'toggle', def: true, label: 'Consejos en el inicio', desc: 'Una frase con un truco de Arcadia bajo tu nombre. Cambia cada día.' },
       { key: 'startPage', type: 'choice', label: 'Al abrir Arcadia', desc: 'La primera pantalla que ves.', values: [['home', 'INICIO'], ['library', 'BIBLIOTECA'], ['bigscreen', 'PANTALLA GRANDE']] },
       { key: 'fullscreen', type: 'toggle', label: 'Pantalla completa', desc: 'Arcadia ocupa toda la pantalla siempre. Desactívalo para usar ventana.' },
       { key: 'bootIntro', type: 'toggle', label: 'Intro de arranque', desc: 'La pantalla retro con el logo al abrir.' },
@@ -321,7 +325,7 @@ function guidePanel() {
   return `<div class="op-guide">${GUIDE.map((g, i) => `<details class="og-card deco" ${i < 2 ? 'open' : ''}><summary><span class="og-ic">${g.icon}</span><div><small>${g.tag}</small><b>${g.title}</b></div><i class="og-chev">▼</i></summary>${g.body.map((p) => `<p>${p}</p>`).join('')}</details>`).join('')}
     <details class="og-card deco secret"><summary><span class="og-ic">🤫</span><div><small>${Object.keys(found).length} DE ${Object.keys(SECRETS).length} ENCONTRADOS</small><b>Secretos</b></div><i class="og-chev">▼</i></summary>
       <p>Arcadia tiene secretos escondidos. Cada uno da 50 fichas y algún objeto exclusivo para la taquilla.</p>
-      ${left.length ? `<ul>${left.map((k) => `<li>❓ ${esc(hints[k] || '???')}</li>`).join('')}</ul>` : '<p><b>¡Los has encontrado todos!</b> Eres un auténtico detective.</p>'}
+      ${!left.length ? '<p><b>¡Los has encontrado todos!</b> Eres un auténtico detective.</p>' : state.settings.secretHints === false ? `<p>Te quedan ${left.length}. Las pistas están apagadas en Progreso.</p>` : `<ul>${left.map((k) => `<li>❓ ${esc(hints[k] || '???')}</li>`).join('')}</ul>`}
     </details>
   </div>`;
 }

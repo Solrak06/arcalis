@@ -393,3 +393,8 @@ body.no-coins .pc-streak { display: none; }
 .lk-outfits > div { grid-auto-rows: 76px; align-items: start; }
 .lk-of { height: 76px; }
 .lk-of-img { height: 76px; aspect-ratio: auto; }
+
+/* Palabras mágicas del buscador */
+body.matrix-mode .page, body.matrix-mode #titlebar { filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(0.85); transition: filter 0.6s; }
+body.party-mode .page { animation: partyHue 0.8s linear infinite; }
+@keyframes partyHue { to { filter: hue-rotate(360deg) saturate(1.6); } }
