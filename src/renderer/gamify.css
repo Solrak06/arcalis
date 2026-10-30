@@ -354,3 +354,10 @@ body.gaming .hm-greet-av { animation: none; }
 .sn-msg em { font-style: normal; font-size: 11px; color: #ffd84d; }
 .sn-help { margin-top: 10px; text-align: center; font-family: 'VT323', monospace; font-size: 16px; color: var(--text-3); }
 .sn-msg:not(:empty) { padding: 14px 8px; background: rgba(5, 3, 13, 0.82); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-50%); }
+
+/* Avisos con retrato, racha y fichas de la sesión */
+body.rpg-toasts .toast.has-av { display: flex; align-items: center; gap: 12px; }
+.tw-av { width: 46px; height: 46px; flex-shrink: 0; image-rendering: pixelated; border: 2px solid #fff; box-shadow: 2px 2px 0 #000; }
+.pc-streak { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #ff8a1f; white-space: nowrap; }
+body.no-coins .pc-streak { display: none; }
+.ses-coins b { color: #ffd84d; }

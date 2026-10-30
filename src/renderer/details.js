@@ -11,7 +11,8 @@ function watchLevel() {
   if (last == null) return saveSettings({ lastLevel: lv });
   if (lv <= last) return;
   saveSettings({ lastLevel: lv });
-  if (document.body.classList.contains('gaming')) return;
+  // El resumen de la partida ya celebra la subida: no se repite encima.
+  if (document.body.classList.contains('gaming') || $('#session-ov')) return;
   const p = playerProfile();
   const el = h(`<div class="lvup"><div class="lvup-in">
       <small>¡LEVEL UP!</small>

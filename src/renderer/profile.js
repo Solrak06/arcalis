@@ -235,7 +235,7 @@ function renderProfileChip() {
   const el = $('#profile-chip');
   if (!el) return;
   const p = playerProfile();
-  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span><span class="pc-coin">🪙 ${fmtCoins(coinBalance())}</span>`;
+  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span><span class="pc-coin">🪙 ${fmtCoins(coinBalance())}</span>${(state.settings.visitStreak || 0) >= 2 && state.settings.lastVisit === new Date().toDateString() ? `<span class="pc-streak" title="${state.settings.visitStreak} días seguidos abriendo Arcadia">🔥${state.settings.visitStreak}</span>` : ''}`;
   el.title = `${p.xp - p.base} / ${p.next - p.base} XP para el nivel ${p.level + 1} · ${p.unlocked} de ${p.total} logros · ${fmtCoins(coinBalance())} fichas · clic para abrir la taquilla`;
   coinFloat();
 }

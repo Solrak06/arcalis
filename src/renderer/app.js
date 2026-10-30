@@ -298,7 +298,9 @@ function replaceGame(game) {
 
 function toast(text, type = 'info', ms = 3500) {
   const rpg = document.body.classList.contains('rpg-toasts');
-  const el = h(`<div class="toast ${type}">${rpg ? '<span class="tw"></span><i class="tw-arrow">▼</i>' : esc(text)}</div>`);
+  // En los diálogos de RPG, los avisos buenos los «dice» tu personaje.
+  const face = rpg && type === 'success' && typeof avatarUrl === 'function' ? `<img class="tw-av" src="${avatarUrl()}" alt="">` : '';
+  const el = h(`<div class="toast ${type} ${face ? 'has-av' : ''}">${rpg ? `${face}<span class="tw"></span><i class="tw-arrow">▼</i>` : esc(text)}</div>`);
   $('#toasts').append(el);
   requestAnimationFrame(() => el.classList.add('show'));
   // Estilo cuadro de diálogo de RPG: el texto aparece letra a letra.

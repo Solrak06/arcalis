@@ -29,6 +29,7 @@ const sessionSummary = {
             <div><b>${playedLabel(g)}</b><small>en total</small></div>
             <div><b>${g.playCount || 1}</b><small>${(g.playCount || 1) === 1 ? 'partida' : 'partidas'}</small></div>
             <div><b>+${gained} XP</b><small>${firstTime ? 'incluye estreno' : 'experiencia'}</small></div>
+            <div class="ses-coins"><b>+${Math.floor(seconds / 300) + 2 + (firstTime ? 5 : 0)} 🪙</b><small>fichas</small></div>
           </div>
           <div class="ses-xp"><span>NV ${before.level}</span><i><em style="width:${before.pct}%"></em></i><span>NV ${before.level + 1}</span></div>
           ${levelUp ? `<div class="ses-lvup">¡SUBES AL NIVEL ${p.level}! · ${esc(p.rank)}</div>` : ''}
