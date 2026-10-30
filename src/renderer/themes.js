@@ -76,6 +76,11 @@ function applyTheme() {
   root.classList.toggle('rainbow', theme.id === 'rainbow');
   for (const t of THEMES) b.toggle(`theme-${t.id}`, t.id === theme.id);
   b.toggle('rpg-toasts', s.toastStyle === 'rpg');
+  b.toggle('square-covers', !!s.squareCovers);
+  b.toggle('reduce-motion', !!s.reduceMotion);
+  b.toggle('no-coins', s.showCoins === false);
+  root.style.setProperty('--amb-b', { dim: 0.22, normal: 0.38, vivid: 0.56 }[s.ambientLevel] || 0.38);
+  titleClock.toggle(!!s.clock);
   api.setZoom?.(s.uiScale || 1);
   stars.toggle(!!s.stars && !document.body.classList.contains('gaming'));
   applyDeco();
@@ -189,6 +194,26 @@ const stars = {
     window.removeEventListener('resize', this._resize);
     this.canvas.remove();
     this.canvas = null;
+  },
+};
+
+// --- Reloj de la barra superior ------------------------------------------------
+const titleClock = {
+  timer: null,
+  toggle(on) {
+    const el = $('#tb-clock');
+    if (!el) return;
+    el.classList.toggle('hidden', !on);
+    clearInterval(this.timer);
+    if (!on) return;
+    const tick = () => {
+      const d = new Date();
+      el.textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      el.title = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+      el.classList.toggle('late', d.getHours() >= 1 && d.getHours() < 6);
+    };
+    tick();
+    this.timer = setInterval(tick, 15000);
   },
 };
 

@@ -19,6 +19,8 @@ const OPTION_GROUPS = [
       { key: 'decoSize', type: 'tiles', label: 'Tamaño de los iconos', desc: 'Más pequeños = más iconos.',
         values: [['s', 'CHICOS', () => decoPrev({ size: '80px', o: 0.4 })], ['m', 'MEDIANOS', () => decoPrev({ size: '120px', o: 0.4 })], ['l', 'GRANDES', () => decoPrev({ size: '170px', o: 0.4 })]] },
       { key: 'tintImages', type: 'toggle', label: 'Teñir portadas con el tema', desc: 'En Game Boy, ámbar y fósforo verde las imágenes toman la paleta del tema.' },
+      { key: 'squareCovers', type: 'toggle', label: 'Portadas con esquinas rectas', desc: 'Más pixel, menos móvil. Afecta a portadas, tarjetas y cartuchos.' },
+      { key: 'coverTilt', type: 'toggle', def: true, label: 'Inclinación 3D de las portadas', desc: 'Las portadas se inclinan siguiendo al ratón, con un brillo de holograma.' },
     ],
   },
   {
@@ -34,22 +36,43 @@ const OPTION_GROUPS = [
       { key: 'uiScale', type: 'choice', label: 'Tamaño de la interfaz', desc: 'Útil en pantallas grandes o en la tele.', values: [[0.85, '85%'], [0.9, '90%'], [1, '100%'], [1.1, '110%'], [1.25, '125%']] },
       { key: 'showTitles', type: 'toggle', label: 'Títulos bajo las portadas', desc: 'En la cuadrícula y los cartuchos.' },
       { key: 'toastStyle', type: 'choice', label: 'Avisos', desc: 'Cómo aparecen las notificaciones.', values: [['rpg', 'DIÁLOGO RPG'], ['modern', 'MODERNOS']] },
+      { key: 'ambientLevel', type: 'choice', label: 'Brillo del fondo ambiental', desc: 'Cuánto se ve la imagen del juego elegido detrás de todo.', values: [['dim', 'TENUE'], ['normal', 'NORMAL'], ['vivid', 'VIVO']] },
+      { key: 'clock', type: 'toggle', label: 'Reloj en la barra superior', desc: 'Para saber cuánto llevas jugando… o cuánto deberías dormir.' },
+      { key: 'reduceMotion', type: 'toggle', label: 'Menos animaciones', desc: 'Quita casi todos los movimientos de la interfaz. Útil en equipos lentos o si te marean.' },
     ],
   },
   {
     id: 'sound', icon: '🔊', label: 'SONIDO', title: 'Sonido y música',
     options: [
+      { key: 'launcherMusic', type: 'toggle', def: true, label: 'Música al abrir Arcadia', desc: 'Suena en el inicio, la biblioteca y las estadísticas. Se calla sola mientras juegas y vuelve al cerrar el juego.' },
+      { key: 'musicTrack', type: 'choice', label: 'Canción del launcher', desc: '«Todas» va cambiando de canción cada pocos minutos.', get values() { return [['auto', 'TODAS'], ...MUSIC_TRACKS.map((t) => [t.id, t.name.toUpperCase()])]; } },
+      { key: 'music', type: 'toggle', label: 'Música en la sala arcade', desc: 'Chiptune generado al momento. Tecla M para cortarla.' },
+      { key: 'arcadeTrack', type: 'choice', label: 'Canción de la sala arcade', desc: 'La que suena con la máquina recreativa.', get values() { return [['auto', 'TODAS'], ...MUSIC_TRACKS.map((t) => [t.id, t.name.toUpperCase()])]; } },
+      { key: 'musicVolume', type: 'slider', label: 'Volumen de la música', min: 0, max: 1, step: 0.1 },
+      { key: 'musicToast', type: 'toggle', def: true, label: 'Avisar al cambiar de canción', desc: 'Un aviso pequeño con el nombre de la canción nueva.' },
+      { key: 'musicChip', type: 'toggle', def: true, label: 'Reproductor en la barra superior', desc: 'El ecualizador junto a tu perfil: pausa, siguiente y lista de canciones.' },
       { key: 'soundStyle', type: 'choice', label: 'Efectos de sonido', desc: 'Pitidos al moverte por los menús y la sala arcade.', values: [['retro', '8 BITS'], ['soft', 'SUAVES'], ['off', 'SIN SONIDO']] },
       { key: 'sfxVolume', type: 'slider', label: 'Volumen de efectos', min: 0, max: 1, step: 0.1 },
-      { key: 'music', type: 'toggle', label: 'Música en la sala arcade', desc: 'Chiptune generado al momento. Tecla M para cortarla.' },
-      { key: 'musicVolume', type: 'slider', label: 'Volumen de la música', min: 0, max: 1, step: 0.1 },
       { key: 'uiSounds', type: 'toggle', label: 'Sonido al pulsar en toda la app', desc: 'Un «blip» en cada botón, portada o filtro.' },
     ],
   },
   {
     id: 'player', icon: '👾', label: 'JUGADOR', title: 'Tu perfil de jugador',
     custom: () => playerEditor(),
-    options: [],
+    options: [
+      { key: 'avatarAnim', type: 'toggle', def: true, label: 'Personaje animado en la taquilla', desc: 'Respira y bota sobre su foco. Pulsa encima para darle un toque.' },
+      { key: 'showCoins', type: 'toggle', def: true, label: 'Fichas en la barra superior', desc: 'El contador 🪙 junto a tu nivel.' },
+    ],
+  },
+  {
+    id: 'progress', icon: '🏆', label: 'PROGRESO', title: 'Logros, experiencia y recompensas',
+    info: '🏆 Subes de nivel con la experiencia (XP): jugando, estrenando juegos, puntuándolos, pasándotelos y desbloqueando logros. Además ganas 🪙 fichas para la máquina de cápsulas de la taquilla. En «Guía» tienes todos los números.',
+    custom: () => progressPanel(),
+    options: [
+      { key: 'achSound', type: 'toggle', def: true, label: 'Fanfarria al desbloquear un logro', desc: 'La musiquilla de 8 bits que suena con cada medalla.' },
+      { key: 'coinFloatOn', type: 'toggle', def: true, label: 'Animación al ganar fichas', desc: 'Un «+N 🪙» que sale del contador de la barra.' },
+      { key: 'rewardToasts', type: 'toggle', def: true, label: 'Avisos de objetos nuevos', desc: 'Cuando una recompensa o un regalo de temporada llega a tu taquilla.' },
+    ],
   },
   {
     id: 'arcade', icon: '🕹️', label: 'ARCADE', title: 'Sala arcade y pantalla grande',
@@ -75,6 +98,7 @@ const OPTION_GROUPS = [
   },
   {
     id: 'data', icon: '💾', label: 'DATOS', title: 'Biblioteca y datos',
+    info: '💾 Todo se guarda solo en tu PC (%APPDATA%\\Arcadia). Cada vez que guardas se hace una copia de seguridad automática de la biblioteca.',
     custom: () => dataPanel(),
     options: [
       { key: 'autoScan', type: 'toggle', label: 'Análisis de virus semanal', desc: 'Una vez por semana, Microsoft Defender revisa las carpetas de tus juegos en segundo plano. Se pausa mientras juegas.' },
@@ -83,6 +107,11 @@ const OPTION_GROUPS = [
   {
     id: 'keys', icon: '⌨️', label: 'CONTROLES', title: 'Atajos y mando',
     custom: () => keysPanel(),
+    options: [],
+  },
+  {
+    id: 'guide', icon: '📖', label: 'GUIA', title: 'Cómo funciona Arcadia',
+    custom: () => guidePanel(),
     options: [],
   },
 ];
@@ -199,6 +228,103 @@ function dataPanel() {
     <p class="op-muted">Tus datos se guardan en %APPDATA%\\Arcadia. Biblioteca: ${state.games.length} juegos · ${state.sessions.length} sesiones registradas.</p>`;
 }
 
+// Resumen de progreso dentro de las opciones: nivel, fichas, colección y secretos.
+function progressPanel() {
+  const p = playerProfile();
+  const { owned, total } = collectionCount();
+  const found = Object.keys(state.settings.secrets || {}).length;
+  const box = (ic, big, small, pct) => `<div class="op-stat"><span>${ic}</span><b>${big}</b><small>${small}</small>${pct != null ? `<i><em style="width:${pct}%"></em></i>` : ''}</div>`;
+  return `<div class="op-stats">
+    ${box('⭐', `NV ${p.level}`, `${esc(p.rank)} · faltan ${(p.next - p.xp).toLocaleString('es-ES')} XP`, p.pct)}
+    ${box('🏆', `${p.unlocked}/${p.total}`, 'logros de jugador', (p.unlocked / p.total) * 100)}
+    ${box('🪙', fmtCoins(coinBalance()), `fichas · ${state.settings.gachaPulls || 0} cápsulas abiertas`)}
+    ${box('🧥', `${owned}/${total}`, 'coleccionables', (owned / total) * 100)}
+    ${box('🔥', state.settings.visitStreak || 0, `días seguidos (récord ${state.settings.visitBest || 0})`)}
+    ${box('🤫', `${found}/${Object.keys(SECRETS).length}`, 'secretos encontrados', (found / Object.keys(SECRETS).length) * 100)}
+  </div>
+  <div class="op-btns"><button class="op-btn" data-op-locker>🧥 ABRIR LA TAQUILLA</button><button class="op-btn" data-op="stats">📊 VER ESTADISTICAS</button></div>`;
+}
+
+// Guía: cuadros que explican cómo funciona cada cosa por dentro.
+const GUIDE = [
+  {
+    icon: '🏆', title: 'Logros de tus juegos', tag: 'COMO SE RECONOCEN',
+    body: [
+      'Arcadia descarga de Steam la <b>lista oficial de logros</b> de cada juego que tiene ficha en Steam: nombre, descripción, icono y el % de jugadores que lo tiene (de ahí sale la rareza: común, poco común, raro y ultra raro).',
+      '<b>Detección automática:</b> algunos juegos guardan en tu PC un archivo con los logros que consigues (carpetas de GSE/Goldberg, CODEX, RUNE, OnlineFix o EMPRESS). Arcadia lee esos archivos al abrirse, los vigila mientras juegas y te avisa con una notificación de Windows en cuanto desbloqueas uno.',
+      '<b>A mano:</b> si un juego no deja ese archivo (por ejemplo, los de Steam normales), pulsa un logro en la pestaña «Logros» de su ficha para marcarlo. Al 100 % hay confeti.',
+      'La lista se guarda una semana y funciona sin conexión. Desde Datos → «Detectar logros» lo puedes forzar.',
+    ],
+  },
+  {
+    icon: '🛡️', title: 'Analizador de virus', tag: 'MICROSOFT DEFENDER',
+    body: [
+      'Arcadia no trae antivirus propio: usa el <b>Microsoft Defender</b> que ya tiene Windows (MpCmdRun.exe) para analizar la carpeta de cada juego.',
+      '<b>Solo informa.</b> No borra ni mueve nada a cuarentena por su cuenta: si encuentra algo te lo enseña y decides tú.',
+      '<b>Análisis semanal:</b> una vez por semana revisa tus juegos en segundo plano, poco a poco. Si abres un juego, se pausa y sigue en otro rato libre. Lo que ya se analizó esa semana no se repite.',
+      'Si usas otro antivirus, Defender puede estar desactivado y el análisis no estará disponible.',
+    ],
+  },
+  {
+    icon: '⭐', title: 'Experiencia, nivel y rango', tag: 'XP',
+    body: [
+      'Ganas XP con: <b>1 por minuto jugado</b>, 25 por cada juego que estrenas, 15 por puntuar uno, 120 por pasártelo, 200 por completarlo al 100 %, 10 por cada logro de un juego y 50 por cada logro de jugador.',
+      'Cada nivel pide algo más que el anterior. Los rangos van de NOVATO a DIOS ARCADE (nivel 30).',
+      'Los logros de jugador tienen rango: bronce, plata, oro y platino. Hay algunos secretos que no se ven hasta que los consigues.',
+    ],
+  },
+  {
+    icon: '🪙', title: 'Fichas y máquina de cápsulas', tag: 'TAQUILLA',
+    body: [
+      'Las fichas salen de lo que haces: <b>1 cada 5 minutos jugados</b>, 2 por partida, 5 por estrenar un juego, 30 por pasarlo, 60 por completarlo, 2 por logro de un juego, 20 por logro de jugador y 25 por cada nivel que subes.',
+      '<b>Visita diaria:</b> 20 fichas cada día que abres Arcadia, hasta 50 si llevas una racha de días seguidos. Cada secreto encontrado da 50 más.',
+      'Cada cápsula cuesta 100 y trae un objeto que <b>todavía no tienes</b> (nunca repite): común 55 %, raro 30 %, épico 12 % y legendario 3 %.',
+      'Hay objetos que no salen de la máquina: recompensas por nivel o logros, regalos de temporada (Halloween, Navidad) y secretos.',
+    ],
+  },
+  {
+    icon: '⏱️', title: 'Tiempo jugado', tag: 'SESIONES',
+    body: [
+      'Al pulsar Jugar, Arcadia vigila el proceso del juego cada pocos segundos (también si se ejecuta como administrador). Cuando se cierra, guarda la sesión.',
+      'Las partidas de menos de 5 segundos no cuentan. Si juegas más de un minuto, al volver ves un resumen con el tiempo, la experiencia y los logros de esa sesión.',
+      'Mientras juegas, Arcadia se queda quieta (sin animaciones ni música) para no quitarle rendimiento al juego.',
+    ],
+  },
+  {
+    icon: '☁️', title: 'Portadas e información', tag: 'METADATOS',
+    body: [
+      'Portadas, logos, fondos, capturas, tráileres, géneros y notas se buscan en la tienda de Steam por el nombre del juego (o su número de Steam si lo tiene).',
+      'Todo se guarda en tu PC: una vez descargado, se ve sin conexión. Si algo sale mal, edita el juego (F2) y cambia la imagen.',
+    ],
+  },
+  {
+    icon: '🎵', title: 'Música', tag: 'SIN ARCHIVOS',
+    body: [
+      'La música no son canciones grabadas: se <b>compone en directo</b> con osciladores, así que nunca suena exactamente igual. Hay cinco estilos: synthwave, lo-fi, chiptune, ambient y uno de terror que solo entra en la rotación por Halloween.',
+      'El ecualizador de la barra superior abre el reproductor. En la sala arcade, la tecla M la corta.',
+    ],
+  },
+  {
+    icon: '🔒', title: 'Privacidad', tag: 'TUS DATOS',
+    body: [
+      'Tu biblioteca, sesiones, ajustes y personaje se guardan solo en tu PC, en %APPDATA%\\Arcadia. No hay cuentas ni nada se sube a internet.',
+      'Lo único que sale de tu equipo son las consultas a Steam para descargar portadas y listas de logros.',
+    ],
+  },
+];
+
+function guidePanel() {
+  const found = state.settings.secrets || {};
+  const left = Object.keys(SECRETS).filter((k) => !found[k]);
+  const hints = { logo: 'El logo de arriba a la izquierda no aguanta tantos clics.', poke: 'Al personaje de la taquilla no le gusta que le den toques.', idle: 'Si te quedas muy quieto, alguien se esconde.', night: 'Hay cosas que solo pasan de madrugada.', dj: 'Un buen DJ se sabe todas las canciones.', roll: 'Pídele al buscador una maniobra de piloto.', credits: 'Todo juego que se precie tiene créditos. ¿Dónde pone la versión?', coin: 'Escribe lo que dicen todas las recreativas.', konami: 'Arriba, arriba, abajo, abajo…' };
+  return `<div class="op-guide">${GUIDE.map((g, i) => `<details class="og-card deco" ${i < 2 ? 'open' : ''}><summary><span class="og-ic">${g.icon}</span><div><small>${g.tag}</small><b>${g.title}</b></div><i class="og-chev">▼</i></summary>${g.body.map((p) => `<p>${p}</p>`).join('')}</details>`).join('')}
+    <details class="og-card deco secret"><summary><span class="og-ic">🤫</span><div><small>${Object.keys(found).length} DE ${Object.keys(SECRETS).length} ENCONTRADOS</small><b>Secretos</b></div><i class="og-chev">▼</i></summary>
+      <p>Arcadia tiene secretos escondidos. Cada uno da 50 fichas y algún objeto exclusivo para la taquilla.</p>
+      ${left.length ? `<ul>${left.map((k) => `<li>❓ ${esc(hints[k] || '???')}</li>`).join('')}</ul>` : '<p><b>¡Los has encontrado todos!</b> Eres un auténtico detective.</p>'}
+    </details>
+  </div>`;
+}
+
 function keysPanel() {
   const rows = [
     ['Ctrl + K', 'Lanzador rápido'], ['Ctrl + F', 'Buscar'], ['Ctrl + R', 'Juego aleatorio'], ['F11', 'Pantalla grande'],
@@ -214,7 +340,7 @@ function optionRowHtml(o, i) {
   const v = state.settings[o.key];
   let ctl = '';
   if (o.type === 'toggle') {
-    const on = o.key === 'music' ? v !== false : !!v;
+    const on = o.def || o.key === 'music' ? v !== false : !!v;
     ctl = `<button class="op-toggle ${on ? 'on' : ''}" data-act="toggle"><span>ON</span><span>OFF</span></button>`;
   } else if (o.type === 'choice') {
     const idx = Math.max(0, o.values.findIndex(([val]) => String(val) === String(v ?? o.values[0][0])));
@@ -277,6 +403,7 @@ const optionsMenu = {
     const g = OPTION_GROUPS[this.group];
     $('.op-cats', this.el).innerHTML = OPTION_GROUPS.map((c, i) => `<button class="${i === this.group ? 'on' : ''}" data-group="${i}"><span class="op-arrow">▶</span><span class="op-ic">${c.icon}</span>${c.label}</button>`).join('');
     $('.op-main', this.el).innerHTML = `<h2>${g.title}</h2>
+      ${g.info ? `<div class="op-info">${esc(g.info)}</div>` : ''}
       ${g.custom ? g.custom() : ''}
       ${g.options.map((o, i) => optionRowHtml(o, i)).join('')}`;
     this.highlightRow();
@@ -300,7 +427,11 @@ const optionsMenu = {
     applyTheme();
     if (key === 'musicVolume') music.setVolume(value);
     if (key === 'autoScan') await refreshScanStatus();
-    if (key === 'music' && !value) music.stop();
+    if (['music', 'launcherMusic', 'musicTrack', 'arcadeTrack'].includes(key)) {
+      if (key === 'musicTrack' && MUSIC_TRACK[value] && music.playing) music.play(value);
+      else music.sync();
+    }
+    if (key === 'musicChip') musicChip.render();
     if (key === 'font' || key === 'theme') document.body.style.transition = 'none';
     sfx.blip(880, 0.04);
   },
@@ -309,7 +440,7 @@ const optionsMenu = {
     const o = OPTION_GROUPS[this.group].options[i];
     if (!o) return;
     const v = state.settings[o.key];
-    if (o.type === 'toggle') await this.set(o.key, o.key === 'music' ? v === false : !v);
+    if (o.type === 'toggle') await this.set(o.key, o.def || o.key === 'music' ? v === false : !v);
     else if (o.type === 'choice' || o.type === 'tiles') {
       const idx = Math.max(0, o.values.findIndex(([val]) => String(val) === String(v ?? o.values[0][0])));
       const next = explicit != null ? explicit : (idx + dir + o.values.length) % o.values.length;
@@ -412,6 +543,10 @@ const optionsMenu = {
         return p && toast(`Exportado a ${p}`, 'success');
       }
       if (a === 'dir') return api.openDataDir();
+      if (a === 'stats') {
+        this.close();
+        return switchPage('stats');
+      }
       if (a === 'scan') {
         this.close();
         return virusScan.open();

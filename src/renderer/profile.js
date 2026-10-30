@@ -213,7 +213,7 @@ function showNextAchievement() {
   const head = a.game ? `${esc(a.game)} · LOGRO` : `¡LOGRO DESBLOQUEADO!${a.tier ? ` · ${t.label}` : ''}`;
   const el = h(`<div class="achv deco ${a.img ? 'game' : ''}" style="--tc:${a.color || t.color}"><div class="achv-ic">${ic}</div><div><small>${head}</small><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div></div>`);
   document.body.append(el);
-  sfx.fanfare();
+  if (state.settings.achSound !== false) sfx.fanfare();
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => {
     el.classList.remove('show');

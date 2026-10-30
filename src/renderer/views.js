@@ -295,7 +295,7 @@ function bindTilt(root) {
   };
   root.addEventListener('mousemove', (e) => {
     const cover = e.target.closest('.card .cover');
-    if (!cover) return;
+    if (!cover || state.settings.coverTilt === false) return;
     pending = { cover, cx: e.clientX, cy: e.clientY };
     if (!raf) raf = requestAnimationFrame(apply);
   });

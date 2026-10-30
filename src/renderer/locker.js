@@ -173,7 +173,7 @@ async function addBonusCoins(n) {
 let coinSeen = null;
 function coinFloat() {
   const now = coinBalance();
-  if (coinSeen != null && now > coinSeen) {
+  if (coinSeen != null && now > coinSeen && state.settings.coinFloatOn !== false) {
     const chip = $('#profile-chip .pc-coin');
     if (chip) {
       const r = chip.getBoundingClientRect();
@@ -210,7 +210,7 @@ function showRewards() {
     return itemLabel(slot, id);
   });
   const why = [...new Set(list.map((x) => x.why))].join(' · ');
-  toast(`🎁 ${why}: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` y ${names.length - 4} más` : ''}. Míralo en la taquilla.`, 'success', 6500);
+  if (state.settings.rewardToasts !== false) toast(`🎁 ${why}: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` y ${names.length - 4} más` : ''}. Míralo en la taquilla.`, 'success', 6500);
   setTimeout(() => {
     showRewards.busy = false;
     showRewards();
