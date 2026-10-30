@@ -134,6 +134,11 @@ const AV_SUITS = {
   knight: { label: 'CABALLERO', rows: ['.......RRR......', '......RRK.......', '.....KKKKKK.....', '....KLLLLLLK....', '...KLLLLLLLLK...', '...KLLLLLLLLK...', '...KLKKKKKKLK...', '...KLLLLLLLLK...', '...KLLKLLKLLK...', '...KLLLLLLLLK...', '....KLLLLLLK....', '.....KKKKKK.....', '...KKKKKKKKKK...', '..KLLLLRRLLLLK..', '..KLLLRRRRLLLK..', '..KLLLLRRLLLLK..'] },
   skeleton: { label: 'ESQUELETO', rows: ['', '', '.....KKKKKK.....', '....KWWWWWWK....', '...KWWWWWWWWK...', '...KWWWWWWWWK...', '...KWKKWWKKWK...', '...KWKKWWKKWK...', '...KWWWKKWWWK...', '....KWWWWWWK....', '....KWKWKWWK....', '.....KKKKKK.....', '......KWWK......', '...KWWWWWWWWK...', '...KKKKWWKKKK...', '...KWWWWWWWWK...'] },
   box: { label: 'CAJA', rows: ['', '', '', '..KKKKKKKKKKKK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNKKKKKKKKNK..', '..KNKWKKKKWKNK..', '..KNKKKKKKKKNK..', '..KNNNNNNNNNNK..', '..KnnnnnnnnnnK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KKKKKKKKKKKK..'] },
+  pizza: { label: 'PIZZA', face: true, rows: ['', '..KKKKKKKKKKKK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KYYRYYYYRYYK..', '..KYYYYYYYYYYK..', '..KRYYYYYYYYRK..', '..KYYYYYYYYYYK..', '..KYYYYYYYYYYK..', '...KRYYYYYYRK...', '...KYYYYYYYYK...', '....KYYYYYYK....', '....KYYRYYYK....', '.....KYYYYK.....', '......KYYK......', '.......KK.......'] },
+  avocado: { label: 'AGUACATE', hole: true, rows: suitRows(['.....KKKKKK.....', '....KGGGGGGK....', '...KGGYYYYGGK...', '..KGGYYYYYYGGK..'], '..KGYYYYYYYYGK..', ['..KGGYYYYYYGGK..', '...KGGNNNNGGK...', '....KKKKKKKK....']) },
+  hotdog: { label: 'PERRITO', hole: true, rows: suitRows(['................', '...KKKKKKKKKK...', '..KRRRRRRRRRRK..', '..KRYRRYRRYRRK..'], '..KNNNNNNNNNNK..', ['..KNNNNNNNNNNK..', '...KNNNNNNNNK...', '....KKKKKKKK....']) },
+  chicken: { label: 'POLLO DE GOMA', rows: ['.......RR.......', '......RRRR......', '.....KKKKKK.....', '....KYYYYYYK....', '...KYYYYYYYYK...', '...KYKYYYYKYK...', '...KYYYOOYYYK...', '...KYYYOOYYYK...', '...KYYYRRYYYK...', '....KYYYYYYK....', '.....KYYYYK.....', '....KYYYYYYK....', '...KYYYYYYYYK...', '..KYYYYYYYYYYK..', '..KYYYYYYYYYYK..', '...KOK....KOK...'] },
+  ninja: { label: 'NINJA', rows: ['', '', '.....KKKKKK.....', '....KRRRRRRK....', '...KBBBBBBBBKRR.', '...KBBBBBBBBK.R.', '...KSSSSSSSSK...', '...KSKSSSSKSK...', '...KBBBBBBBBK...', '...KBBBBBBBBK...', '....KBBBBBBK....', '.....KBBBBK.....', '....KBBBBBBK....', '...KBBBBBBBBK...', '...KBRRRRRRBK...', '...KbBBBBBBbK...'] },
   jack: { label: 'CALABAZA', body: true, rows: ['.......GG.......', '......GG........', '....KKKKKKKK....', '...KOOOOOOOOK...', '..KOOoOOOOoOOK..', '..KOoYOOOOYoOK..', '..KOYYYOOYYYOK..', '..KOoOOYYOOoOK..', '..KOYOYYYYOYOK..', '..KOoYYYYYYoOK..', '...KOOOOOOOOK...', '....KKKKKKKK....'] },
 };
 
@@ -274,6 +279,11 @@ function heroAvatarUrl(cfg, cell = 8) {
   if (suit && suit.rows.length) {
     if (suit.body) draw(AV_BODY);
     draw(suit.rows);
+    if (suit.face) {
+      // Cara pintada encima del traje (sin hueco).
+      draw(eyes.rows, eyes.y);
+      draw(mouth.rows, mouth.y);
+    }
     if (suit.hole) {
       // Hueco ovalado para la cara, con su borde negro.
       const fill = suit.hole === true ? 'S' : suit.hole;

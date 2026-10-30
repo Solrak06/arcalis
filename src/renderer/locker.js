@@ -81,6 +81,7 @@ const LK_ITEMS = {
   'suit:banana': { r: 'legendary' }, 'suit:dino': { r: 'epic' }, 'suit:duck': { r: 'epic' }, 'suit:shark': { r: 'epic' }, 'suit:frog': { r: 'rare' },
   'suit:toast': { r: 'rare' }, 'suit:ghost': { r: 'season', season: 'halloween' }, 'suit:astro': { r: 'legendary' }, 'suit:robot': { r: 'reward', level: 15 },
   'suit:knight': { r: 'reward', ach: 'beaten10' }, 'suit:skeleton': { r: 'season', season: 'halloween' }, 'suit:jack': { r: 'season', season: 'halloween' },
+  'suit:pizza': { r: 'epic' }, 'suit:avocado': { r: 'rare' }, 'suit:hotdog': { r: 'rare' }, 'suit:chicken': { r: 'legendary' }, 'suit:ninja': { r: 'epic' },
   'suit:box': { r: 'secret', secret: 'idle', hint: 'Quédate muy, muy quieto en la sala principal.' },
   'bgfx:sunset': { r: 'rare' }, 'bgfx:galaxy': { r: 'epic' }, 'bgfx:matrix': { r: 'rare' }, 'bgfx:hearts': { r: 'common' }, 'bgfx:clouds': { r: 'common' },
   'bgfx:pumpkins': { r: 'season', season: 'halloween' }, 'bgfx:snow': { r: 'season', season: 'xmas' },
