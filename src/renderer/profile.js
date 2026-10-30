@@ -216,7 +216,7 @@ function showNextAchievement() {
   // Los logros de un juego traen la imagen de Steam y el nombre del juego.
   const ic = a.img ? `<img src="${esc(a.img)}" alt="">` : a.icon;
   const head = a.game ? `${esc(a.game)} · LOGRO` : `¡LOGRO DESBLOQUEADO!${a.tier ? ` · ${t.label}` : ''}`;
-  const el = h(`<div class="achv deco ${a.img ? 'game' : ''}" style="--tc:${a.color || t.color}"><div class="achv-ic">${ic}</div><div><small>${head}</small><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div></div>`);
+  const el = h(`<div class="achv deco ${a.img ? 'game' : ''}" style="--tc:${a.color || t.color}"><div class="achv-ic">${ic}</div><div><small>${head}</small><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${a.tier ? '<em class="achv-rw">+50 XP · +20 🪙</em>' : ''}</div></div>`);
   document.body.append(el);
   if (state.settings.achSound !== false) sfx.fanfare();
   requestAnimationFrame(() => el.classList.add('show'));

@@ -450,3 +450,4 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 .hm-ptitle { display: block; margin: -4px 0 6px; font-style: normal; font-family: 'VT323', monospace; font-size: 16px; color: var(--accent-2); }
 .hm-who img[data-locker] { cursor: pointer; }
 .lk-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.achv-rw { display: block; margin-top: 4px; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7.5px; color: #ffd84d; }
