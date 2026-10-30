@@ -163,17 +163,12 @@ function playerEditor() {
     <div class="op-row"><div class="op-lbl"><b>Tipo de avatar</b><small>Un personaje hecho a tu gusto o un invasor generado al azar.</small></div>
       <div class="op-seg"><button class="${hero ? 'on' : ''}" data-avmode="hero">PERSONAJE</button><button class="${hero ? '' : 'on'}" data-avmode="invader">INVASOR</button></div></div>
     ${hero ? `
-    <div class="op-btns"><button class="op-btn" data-av-random>🎲 PERSONAJE AL AZAR</button><button class="op-btn" data-av-reset>↺ POR DEFECTO</button></div>
-    ${avPartRow('Cabeza', 'head', AV_HEADS)}
-    ${avPartRow('Ojos', 'eyes', AV_EYES)}
-    ${avPartRow('Boca', 'mouth', AV_MOUTHS)}
-    ${avPartRow('Pelo y sombrero', 'hat', AV_HATS)}
-    ${avColorRow('Piel', 'skin', AV_SKINS)}
-    ${avColorRow('Ropa', 'shirt', AV_CLOTH)}
-    ${avColorRow('Pelo / sombrero', 'hatc', AV_CLOTH)}
-    ${avColorRow('Fondo', 'bg', AV_BGS)}
-    ${avPartRow('Dibujo del fondo', 'bgfx', AV_BGFX)}
-    ${avPartRow('Marco', 'frame', AV_FRAMES)}` : `
+    <button class="op-locker deco" data-op-locker>
+      <span class="op-locker-ic">🧥</span>
+      <div><b>ABRIR LA TAQUILLA</b><small>Trajes, gorros, mascotas, marcos, títulos y la máquina de cápsulas. Tienes ${collectionCount().owned} de ${collectionCount().total} coleccionables y 🪙 ${fmtCoins(coinBalance())} fichas.</small></div>
+      <span class="op-locker-go">▶</span>
+    </button>
+    <div class="op-btns"><button class="op-btn" data-av-random>🎲 PERSONAJE AL AZAR</button><button class="op-btn" data-av-reset>↺ POR DEFECTO</button></div>` : `
     <div class="op-row"><div class="op-lbl"><b>Invasor pixelado</b><small>Generado al azar. Pulsa hasta que te guste.</small></div>
       <div class="op-avatars">${[0, 1, 2, 3, 4, 5].map((i) => {
         const seed = i === 0 ? state.settings.avatarSeed || 'arcadia' : `${AVATAR_WORDS[Math.floor(Math.random() * AVATAR_WORDS.length)]}-${Math.random().toString(36).slice(2, 7)}`;
@@ -356,6 +351,20 @@ const optionsMenu = {
       $$('.op-av', this.el).forEach((x) => x.classList.toggle('on', x === av));
       $('.op-avatar', this.el).src = avatarUrl();
       renderProfileChip();
+      return;
+    }
+    if (t.closest('[data-op-locker]')) {
+      this.close();
+      return locker.open();
+    }
+    if (t.closest('.op-ver')) {
+      this._verClicks = (this._verClicks || 0) + 1;
+      sfx.blip(400 + this._verClicks * 120, 0.04);
+      if (this._verClicks >= 5) {
+        this._verClicks = 0;
+        this.close();
+        return showCredits();
+      }
       return;
     }
     const avm = t.closest('[data-avmode]');

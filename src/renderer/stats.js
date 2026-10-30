@@ -109,8 +109,8 @@ function renderStats() {
 
   el.innerHTML = `<div class="stats">
     <div class="st-banner">
-      <img class="st-av" src="${avatarUrl(undefined, 10)}" alt="">
-      <div class="st-who"><small>ESTADISTICAS DE</small><h1>${esc(playerName())}</h1>
+      <img class="st-av" src="${avatarUrl(undefined, 10)}" alt="" data-locker title="Abrir la taquilla">
+      <div class="st-who"><small>ESTADISTICAS DE${playerTitle() ? ` · «${esc(playerTitle().toUpperCase())}»` : ''}</small><h1>${playerNameHtml()}</h1>
         <div class="st-lv"><b>NV ${prof.level}</b><span>${esc(prof.rank)}</span><i><em style="width:${prof.pct}%"></em></i><span>${prof.xp.toLocaleString('es-ES')} XP · faltan ${(prof.next - prof.xp).toLocaleString('es-ES')} para el nivel ${prof.level + 1}</span></div></div>
       <div class="st-hi"><small>HI-SCORE</small><b data-countup="${Math.floor(prof.xp * 10)}" data-unit="">${String(Math.floor(prof.xp * 10)).padStart(7, '0')}</b></div>
     </div>

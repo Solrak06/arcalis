@@ -208,6 +208,7 @@ function konamiUnlocked() {
   pixelBurst(innerWidth / 2, innerHeight / 2, 140);
   sfx.start8();
   const first = !state.settings.konami;
+  setTimeout(() => unlockSecret('konami'), 2500);
   saveSettings({ konami: true, theme: 'rainbow', accent: null }).then(() => {
     applyTheme();
     refresh();

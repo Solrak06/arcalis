@@ -72,6 +72,7 @@ function refresh() {
   setAmbient(gameById(state.selectedId));
   updateConsole();
   checkAchievementsSoon();
+  checkRewardsSoon();
   renderProfileChip();
 }
 
@@ -267,7 +268,7 @@ function bindEvents() {
   $('#btn-add').onclick = importDialog;
   $('#btn-settings').onclick = settingsDialog;
   $('#btn-random').onclick = randomDialog;
-  $('#profile-chip').onclick = () => switchPage('stats');
+  $('#profile-chip').onclick = () => locker.open();
   $('#music-chip').onclick = () => musicChip.toggle();
   $('#btn-console').onclick = () => openBigScreen();
 
@@ -280,6 +281,7 @@ function bindEvents() {
   // Clics delegados en toda la app.
   document.body.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('[data-locker]')) return locker.open();
     const playBtn = t.closest('[data-play]');
     if (playBtn) {
       e.stopPropagation();
@@ -550,6 +552,8 @@ function syncToolbar() {
   bindEvents();
   refresh();
   await boot.run();
+  dailyVisit().then(checkRewards).catch(() => {});
+  { const hr = new Date().getHours(); if (hr < 5) setTimeout(() => unlockSecret('night'), 4000); }
   music.sync();
   musicChip.render();
   welcome.bind();

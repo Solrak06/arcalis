@@ -43,6 +43,9 @@ function playerStats() {
     streak,
     gameAch: games.reduce((n, g) => n + Object.keys(g.achUnlocked || {}).length, 0),
     perfect: games.filter((g) => g.achTotal && Object.keys(g.achUnlocked || {}).length >= g.achTotal).length,
+    secrets: Object.keys(state.settings.secrets || {}).length,
+    items: Object.keys(state.settings.owned || {}).length,
+    pulls: state.settings.gachaPulls || 0,
   };
 }
 
@@ -86,6 +89,13 @@ const ACHIEVEMENTS = [
   { id: 'perfect1', tier: 'gold', icon: '🌟', name: 'Platino', desc: 'Consigue todos los logros de un juego', test: (s) => s.perfect >= 1 },
   { id: 'perfect5', tier: 'plat', icon: '🎖️', name: 'Vitrina de platinos', desc: 'Consigue todos los logros de 5 juegos', test: (s) => s.perfect >= 5 },
   { id: 'sessions500', tier: 'gold', icon: '🎰', name: 'Inquilino de la sala', desc: 'Juega 500 partidas desde Arcadia', test: (s) => s.sessions >= 500 },
+  { id: 'gacha1', tier: 'bronze', icon: '🥚', name: 'Primera cápsula', desc: 'Abre una cápsula en la máquina de la taquilla', test: (s) => s.pulls >= 1 },
+  { id: 'gacha10', tier: 'silver', icon: '🎰', name: 'Manivela caliente', desc: 'Abre 10 cápsulas', test: (s) => s.pulls >= 10 },
+  { id: 'items25', tier: 'silver', icon: '🧥', name: 'Armario lleno', desc: 'Consigue 25 objetos para tu personaje', test: (s) => s.items >= 25 },
+  { id: 'items60', tier: 'gold', icon: '👑', name: 'Fondo de armario', desc: 'Consigue 60 objetos para tu personaje', test: (s) => s.items >= 60 },
+  { id: 'secret1', tier: 'bronze', icon: '🤫', name: 'Curioso', desc: 'Encuentra un secreto escondido en Arcadia', secret: true, test: (s) => s.secrets >= 1 },
+  { id: 'secret5', tier: 'gold', icon: '🕵️', name: 'Detective', desc: 'Encuentra 5 secretos', secret: true, test: (s) => s.secrets >= 5 },
+  { id: 'secretAll', tier: 'plat', icon: '🗝️', name: 'Nada se te escapa', desc: 'Encuentra todos los secretos', secret: true, test: (s) => s.secrets >= Object.keys(SECRETS).length },
 ];
 
 // Rangos de los logros: color del marco de la medalla y nombre.
@@ -137,6 +147,13 @@ const PROGRESS = {
   hunter250: [(s) => [s.gameAch, 250]],
   perfect1: [(s) => [s.perfect, 1]],
   perfect5: [(s) => [s.perfect, 5]],
+  gacha1: [(s) => [s.pulls, 1]],
+  gacha10: [(s) => [s.pulls, 10]],
+  items25: [(s) => [s.items, 25]],
+  items60: [(s) => [s.items, 60]],
+  secret1: [(s) => [s.secrets, 1]],
+  secret5: [(s) => [s.secrets, 5]],
+  secretAll: [(s) => [s.secrets, Object.keys(SECRETS).length]],
 };
 for (const a of ACHIEVEMENTS) if (PROGRESS[a.id]) [a.prog, a.fmt] = PROGRESS[a.id];
 
@@ -213,8 +230,9 @@ function renderProfileChip() {
   const el = $('#profile-chip');
   if (!el) return;
   const p = playerProfile();
-  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span>`;
-  el.title = `${p.xp - p.base} / ${p.next - p.base} XP para el nivel ${p.level + 1} · ${p.unlocked} de ${p.total} logros`;
+  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span><span class="pc-coin">🪙 ${fmtCoins(coinBalance())}</span>`;
+  el.title = `${p.xp - p.base} / ${p.next - p.base} XP para el nivel ${p.level + 1} · ${p.unlocked} de ${p.total} logros · ${fmtCoins(coinBalance())} fichas · clic para abrir la taquilla`;
+  coinFloat();
 }
 
 function achievementsHtml() {
@@ -239,11 +257,11 @@ function achievementsHtml() {
     <div class="ach-grid">${items
       .map(({ a, when, cur, max, pct }, k) => {
         const t = TIERS[a.tier] || TIERS.bronze;
-        const secret = a.id === 'konami' && !when;
+        const secret = (a.id === 'konami' || a.secret) && !when;
         const fmt = (v) => (a.fmt ? a.fmt(v) : v.toLocaleString('es-ES'));
         return `<div class="ach deco ${when ? 'on' : ''}" style="--tc:${t.color};--i:${Math.min(k, 24)}" data-tip="${when ? `Desbloqueado el ${new Date(when).toLocaleDateString('es-ES')}` : 'Bloqueado'}">
         <span class="ach-medal"><span class="ach-ic">${secret ? '❓' : a.icon}</span>${when ? '' : '<i class="ach-lock">🔒</i>'}</span>
-        <div class="ach-body"><b>${secret ? '???' : esc(a.name)}</b><small>${secret ? 'Un truco muy antiguo…' : esc(a.desc)}</small>
+        <div class="ach-body"><b>${secret ? '???' : esc(a.name)}</b><small>${secret ? (a.id === 'konami' ? 'Un truco muy antiguo…' : 'Logro secreto: sigue explorando Arcadia') : esc(a.desc)}</small>
           ${when ? `<em class="ach-date">✔ ${new Date(when).toLocaleDateString('es-ES')}</em>` : a.prog ? `<div class="ach-prog"><i style="width:${pct}%"></i></div><em>${fmt(Math.min(cur, max))} / ${fmt(max)}</em>` : ''}
         </div>
         <span class="ach-tier">${t.label}</span>
