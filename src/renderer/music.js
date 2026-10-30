@@ -338,6 +338,13 @@ const music = (() => {
     get track() {
       return track;
     },
+    get audioState() {
+      return ctx ? ctx.state : 'none';
+    },
+    // Por si Windows deja el audio en pausa hasta la primera interacción.
+    wake() {
+      if (playing && ctx && ctx.state === 'suspended') ctx.resume();
+    },
     on(fn) {
       listeners.add(fn);
     },
@@ -487,6 +494,7 @@ const music = (() => {
 // La música se pausa si la ventana se oculta (p. ej. al lanzar un juego) y
 // vuelve sola al regresar.
 document.addEventListener('visibilitychange', () => music.sync());
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => music.wake(), true);
 
 // Mini reproductor de la barra superior: ecualizador animado y menú de pistas.
 const musicChip = {
