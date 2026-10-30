@@ -74,6 +74,12 @@ const AV_HATS = {
   mohawk: { label: 'CRESTA', rows: ['.......HH.......', '.......HH.......', '......HHHH......', '......HHHH......'] },
   pirate: { label: 'PIRATA', rows: ['', '', '', '...RRRRRRRRRR...', '...RRWRRRRWRRRR.', '.............RR.'] },
   pumpkin: { label: 'CALABAZA', rows: ['.......GG.......', '.....OOOOOO.....', '....OoOOOOoO....', '...OOoOOOOoOO...', '...OoOOOOOOoO...'] },
+  bob: { label: 'MEDIA MELENA', rows: ['', '', '.....HHHHHH.....', '....HHHHHHHH....', '...HHHHHHHHHH...', '..HHHH....HHHH..', '..HH........HH..', '..HH........HH..', '..HH........HH..', '..HHH......HHH..'] },
+  ponytail: { label: 'COLETA', rows: ['', '', '.....HHHHHH.....', '....HHHHHHHH.HH.', '...HHHHHHHHHHHH.', '...HH......HHH..', '.............HH.', '.............HH.', '..............H.'] },
+  bun: { label: 'MOÑO', rows: ['......HHHH......', '......HHHH......', '.....HHHHHH.....', '....HHHHHHHH....', '...HHHHHHHHHH...', '...HH......HH...'] },
+  curly: { label: 'RIZOS', rows: ['', '....H.H.H.H.....', '...HHHHHHHHHH...', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HH.H....H.HH..', '..H..........H..'] },
+  pigtails: { label: 'COLETAS', rows: ['', '', '.....HHHHHH.....', '....HHHHHHHH....', '.HH.HHHHHHHH.HH.', 'HHH.HH....HH.HHH', 'HH............HH', 'HH............HH', '.H............H.'] },
+  fringe: { label: 'FLEQUILLO', rows: ['', '', '.....HHHHHH.....', '....HHHHHHHH....', '...HHHHHHHHHH...', '...HHHHHH...H...', '...HHH..........'] },
   santa: { label: 'PAPÁ NOEL', rows: ['...........WW...', '........RRRWW...', '......RRRRR.....', '.....RRRRRRR....', '...WWWWWWWWWW...'] },
 };
 
@@ -303,6 +309,15 @@ function heroAvatarUrl(cfg, cell = 8) {
       if (!inside(y, x) && [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inside(y + dy, x + dx))) grid[y][x] = 'K';
     }
     draw(pet.rows, y0, x0);
+  }
+
+  // Contorno automático: pelo, gorros y accesorios que asoman fuera de la
+  // cabeza reciben su borde negro, como el resto del personaje.
+  if (c.outline !== false) {
+    const solid = (x, y) => y >= 0 && y < 16 && x >= 0 && x < 16 && grid[y][x] && grid[y][x] !== 'K';
+    const ring = [];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!grid[y][x] && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) ring.push([x, y]);
+    for (const [x, y] of ring) grid[y][x] = 'K';
   }
 
   // Sombreado automático.

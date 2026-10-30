@@ -58,7 +58,7 @@ const NAME_FX = {
 // Lo que tiene todo el mundo desde el principio (las piezas de siempre).
 const LK_BASE = {
   head: ['round', 'square', 'alien', 'slime'], eyes: ['dots', 'big', 'happy', 'angry', 'shades', 'visor', 'cyclops', 'sleepy'],
-  mouth: ['smile', 'flat', 'open', 'grin', 'tongue', 'mustache', 'none'], hat: ['none', 'cap', 'spiky', 'long', 'crown', 'wizard', 'phones', 'antenna', 'band', 'horns'],
+  mouth: ['smile', 'flat', 'open', 'grin', 'tongue', 'mustache', 'none'], hat: ['none', 'cap', 'spiky', 'long', 'crown', 'wizard', 'phones', 'antenna', 'band', 'horns', 'bob', 'ponytail', 'bun', 'curly', 'pigtails', 'fringe'],
   acc: ['none'], pet: ['none'], suit: ['none'], bgfx: ['plain', 'checker', 'stars', 'rays', 'grid'], frame: ['none', 'pixel', 'gold', 'neon', 'rainbow'],
   title: ['none', 'rookie'], nfx: ['none'],
 };
