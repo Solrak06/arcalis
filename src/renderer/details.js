@@ -109,6 +109,44 @@ function batSprite() {
   return batUrl;
 }
 
+// --- La mascota se da un paseo -----------------------------------------------------------
+// De vez en cuando la mascota que llevas cruza por abajo. Si la acaricias
+// (clic), suelta un corazón y, una vez al día, unas fichas.
+const petWalk = {
+  timer: null,
+  start() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.walk(), 150000);
+    setTimeout(() => this.walk(), 20000);
+  },
+  walk() {
+    const id = avConfig(state.settings.avatar).pet;
+    const b = document.body.classList;
+    if (!id || id === 'none' || state.settings.avatarMode === 'invader' || state.settings.petWalks === false || document.hidden || b.contains('gaming') || b.contains('console-on') || b.contains('reduce-motion') || $('.pet-walk')) return;
+    const url = petSpriteUrl(id, 6);
+    if (!url) return;
+    const rtl = Math.random() < 0.5;
+    const el = h(`<button class="pet-walk ${rtl ? 'rtl' : ''}" title="¡Acaríciame!"><img src="${url}" alt=""></button>`);
+    document.body.append(el);
+    el.addEventListener('click', () => this.pet(el));
+    setTimeout(() => el.remove(), 16500);
+  },
+  async pet(el) {
+    sfx.blip(1200, 0.05);
+    sfx.blip(1600, 0.08);
+    const r = el.getBoundingClientRect();
+    const heart = h(`<div class="pet-heart" style="left:${r.left + r.width / 2}px;top:${r.top}px">❤</div>`);
+    document.body.append(heart);
+    setTimeout(() => heart.remove(), 1200);
+    el.classList.add('happy');
+    const today = new Date().toDateString();
+    if (state.settings.petDay === today) return;
+    await saveSettings({ petDay: today, coinBonus: (state.settings.coinBonus || 0) + 10 });
+    renderProfileChip();
+    toast(`🐾 ¡A tu ${itemLabel('pet', avConfig(state.settings.avatar).pet).toLowerCase()} le encanta! +10 🪙 (una vez al día)`, 'success', 3500);
+  },
+};
+
 // --- Consejos del inicio -----------------------------------------------------------------
 const TIPS = [
   'Pulsa Ctrl+K para abrir el lanzador: busca juegos, acciones y ajustes escribiendo.',

@@ -422,3 +422,15 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 .lks-it .lk-tt { font-size: 11px; line-height: 1; text-align: center; padding: 2px; }
 .lks-it .lk-nfx { font-size: 6px; }
 @media (max-width: 1400px) { .lks-row { grid-template-columns: 120px 1fr; } .lks-av { width: 120px; height: 120px; } .lks-nums { grid-column: 1 / -1; grid-template-columns: repeat(6, 1fr); } }
+
+/* --- Paseo de la mascota ------------------------------------------------------------------ */
+.pet-walk { position: fixed; bottom: 6px; left: -60px; z-index: 70; padding: 0; animation: petWalk 16s linear forwards; }
+.pet-walk.rtl { left: auto; right: -60px; animation-name: petWalkR; }
+.pet-walk img { display: block; width: 42px; height: 42px; image-rendering: pixelated; animation: petHop 0.45s steps(2) infinite; filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.5)); }
+.pet-walk.rtl img { transform: scaleX(-1); }
+.pet-walk.happy img { animation: petHappy 0.35s 3; }
+@keyframes petWalk { to { transform: translateX(calc(100vw + 120px)); } }
+@keyframes petWalkR { to { transform: translateX(calc(-100vw - 120px)); } }
+@keyframes petHop { 50% { margin-top: -5px; } }
+@keyframes petHappy { 50% { transform: translateY(-14px) scale(1.15); } }
+.pet-heart { position: fixed; z-index: 500; transform: translateX(-50%); color: #ff4d8d; font-size: 22px; pointer-events: none; text-shadow: 2px 2px 0 #000; animation: coinUp 1.2s ease-out reverse forwards; }

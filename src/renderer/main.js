@@ -554,6 +554,7 @@ function syncToolbar() {
   await boot.run();
   dailyVisit().then(checkRewards).catch(() => {});
   seasonFx.start();
+  petWalk.start();
   setTimeout(() => whatsNew(), 2600);
   { const hr = new Date().getHours(); if (hr < 5) setTimeout(() => unlockSecret('night'), 4000); }
   music.sync();

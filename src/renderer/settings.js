@@ -62,6 +62,7 @@ const OPTION_GROUPS = [
     custom: () => playerEditor(),
     options: [
       { key: 'avatarAnim', type: 'toggle', def: true, label: 'Personaje animado en la taquilla', desc: 'Respira y bota sobre su foco. Pulsa encima para darle un toque.' },
+      { key: 'petWalks', type: 'toggle', def: true, label: 'Tu mascota se pasea', desc: 'De vez en cuando la mascota que llevas cruza por abajo. Acaríciala con un clic.' },
       { key: 'showCoins', type: 'toggle', def: true, label: 'Fichas en la barra superior', desc: 'El contador 🪙 junto a tu nivel.' },
     ],
   },

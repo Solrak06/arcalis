@@ -352,6 +352,27 @@ function heroAvatarUrl(cfg, cell = 8) {
   return url;
 }
 
+// Solo la mascota, con su contorno (para que se pasee por la pantalla).
+function petSpriteUrl(id, cell = 6) {
+  const pet = AV_PETS[id];
+  if (!pet || !pet.rows.length) return null;
+  const pal = { K: '#0b0b12', W: '#ffffff', R: '#ff4d5a', Y: '#ffd84d', C: '#6ff3ff', P: '#ff8ad8', O: '#ff8a1f', G: '#4cd964', N: '#a0682e', n: '#6e4520', L: '#9aa7bd' };
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 7 * cell;
+  const ctx = cv.getContext('2d');
+  const at = (x, y) => pet.rows[y - 1]?.[x - 1] && pet.rows[y - 1][x - 1] !== '.';
+  for (let y = 0; y < 7; y++)
+    for (let x = 0; x < 7; x++) {
+      let col = null;
+      if (at(x, y)) col = pal[pet.rows[y - 1][x - 1]];
+      else if (at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1)) col = pal.K;
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  return cv.toDataURL();
+}
+
 // Personaje al azar (solo con piezas que tengas).
 function randomHero() {
   const own = (slot) => (id) => typeof cosmeticOwned !== 'function' || cosmeticOwned(slot, id);
