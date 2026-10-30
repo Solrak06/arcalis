@@ -306,7 +306,7 @@ const GUIDE = [
   {
     icon: '🎵', title: 'Música', tag: 'SIN ARCHIVOS',
     body: [
-      'La música no son canciones grabadas: se <b>compone en directo</b> con osciladores, así que nunca suena exactamente igual. Hay cinco estilos: synthwave, lo-fi, chiptune, ambient y uno de terror que solo entra en la rotación por Halloween.',
+      'La música no son canciones grabadas: se <b>compone en directo</b> con osciladores, así que nunca suena exactamente igual. Hay seis estilos: synthwave, lo-fi, chiptune, ambient, batalla de jefe final y uno de terror que solo entra en la rotación por Halloween.',
       'El ecualizador de la barra superior abre el reproductor. En la sala arcade, la tecla M la corta.',
     ],
   },

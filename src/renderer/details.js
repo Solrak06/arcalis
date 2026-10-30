@@ -34,7 +34,7 @@ function watchLevel() {
 
 // --- Novedades ----------------------------------------------------------------------
 const WHATS_NEW = [
-  ['🎵', 'Música al abrir Arcadia', 'Cinco estilos compuestos en directo. El ecualizador de arriba abre el reproductor.'],
+  ['🎵', 'Música al abrir Arcadia', 'Seis estilos compuestos en directo. El ecualizador de arriba abre el reproductor.'],
   ['🧥', 'La taquilla', 'Pulsa tu perfil (arriba a la derecha) para vestir a tu personaje: trajes, gorros, mascotas, marcos, títulos…'],
   ['🎰', 'Máquina de cápsulas', 'Gasta las fichas que ganas jugando en objetos al azar. Hay comunes, raros, épicos y legendarios.'],
   ['🪙', 'Fichas', 'Las ganas jugando, desbloqueando logros, subiendo de nivel y cada día que abres Arcadia.'],

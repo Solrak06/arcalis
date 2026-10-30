@@ -25,6 +25,11 @@ const MUSIC_TRACKS = [
     bass: 'sub', pad: 'soft', bells: true, drums: null, delay: 0.5,
   },
   {
+    id: 'boss', name: 'Jefe final', style: 'BATALLA 8 BITS', icon: '⚔️', bpm: 152, root: 52, scale: 'harmonic',
+    progs: [[[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-1, 2, 5]], [[5, 8, 12], [3, 7, 10], [-4, 0, 3], [-1, 2, 5]]],
+    bass: 'pulse', arp: 'square', lead: 'square', drums: 'chip', delay: 0.1,
+  },
+  {
     id: 'mansion', name: 'Mansión de píxeles', style: 'TERROR 8 BITS', icon: '🎃', bpm: 96, root: 52, scale: 'harmonic',
     progs: [[[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-1, 2, 5]], [[0, 3, 7], [1, 5, 8], [-4, 0, 3], [-1, 2, 5]]],
     bass: 'octave', arp: 'square', organ: true, lead: 'vibrato', drums: 'synth', delay: 0.3,
