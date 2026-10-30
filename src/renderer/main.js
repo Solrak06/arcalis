@@ -84,6 +84,7 @@ function setGaming(on) {
   document.body.classList.toggle('gaming', on);
   if (on) pauseBackground();
   stars.toggle(!on && !!state.settings.stars);
+  music.sync();
 }
 
 // Un juego actualizado (p. ej. al llegar su portada) se repinta solo, sin
@@ -267,6 +268,7 @@ function bindEvents() {
   $('#btn-settings').onclick = settingsDialog;
   $('#btn-random').onclick = randomDialog;
   $('#profile-chip').onclick = () => switchPage('stats');
+  $('#music-chip').onclick = () => musicChip.toggle();
   $('#btn-console').onclick = () => openBigScreen();
 
   bindSidebar();
@@ -548,6 +550,8 @@ function syncToolbar() {
   bindEvents();
   refresh();
   await boot.run();
+  music.sync();
+  musicChip.render();
   welcome.bind();
   if (!state.games.length) welcome.open();
   else if (state.settings.startPage === 'bigscreen' || state.settings.startInConsole) openBigScreen();

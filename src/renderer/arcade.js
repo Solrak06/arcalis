@@ -114,7 +114,7 @@ const arcadeMode = {
     if (!Object.keys(state.running).length) {
       setTimeout(() => {
         if (!this.active) return;
-        music.start();
+        music.sync();
         this.renderMusic();
       }, 600);
     }
@@ -130,7 +130,7 @@ const arcadeMode = {
     clearTimeout(this.trailerTimer);
     clearTimeout(this.idleTimer);
     clearInterval(this.attractTimer);
-    music.stop();
+    music.sync();
     const root = $('#arcade');
     trailer.stop($('.ac-video', root));
     root.classList.remove('show');
