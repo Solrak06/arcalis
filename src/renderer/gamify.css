@@ -454,3 +454,11 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 .lk-png { align-self: stretch; padding: 8px; border: 2px dashed var(--line-2); font-family: 'Press Start 2P', monospace; font-size: 7px; color: var(--text-2); }
 .lk-png:hover { border-color: var(--accent); color: var(--accent); }
 .gc-left b { font-weight: 400; color: #c86bff; }
+
+/* Insignia de nivel con el color del rango */
+.pc-lv.rank-1 { background: linear-gradient(135deg, #3ddc97, #1f9e6a); }
+.pc-lv.rank-2 { background: linear-gradient(135deg, #3dc8ff, #2a7bd6); }
+.pc-lv.rank-3 { background: linear-gradient(135deg, #e09a5c, #a8612b); }
+.pc-lv.rank-4 { background: linear-gradient(135deg, #e6ecf5, #9aa7bd); color: #1a1a2a; }
+.pc-lv.rank-5 { background: linear-gradient(135deg, #ffe98a, #c9a227); color: #2a1a00; box-shadow: 0 0 10px rgba(255, 216, 77, 0.5); }
+.pc-lv.rank-6 { background: linear-gradient(90deg, #ff4d5a, #ffb547, #ffe14a, #3ddc97, #3dc8ff, #c86bff, #ff4d5a); background-size: 200% 100%; animation: nfxRain 3s linear infinite; }
