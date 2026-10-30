@@ -112,6 +112,9 @@ const AV_PETS = {
   poop: { label: 'CAQUITA', rows: ['..N..', '.NNN.', 'NWNWN', 'NNNNN', 'nnnnn'] },
   pumpkin: { label: 'CALABACÍN', rows: ['..G..', 'OOOOO', 'OYOYO', 'OOOOO', '.OOO.'] },
   bat: { label: 'MURCIÉLAGO', rows: ['K...K', 'KK.KK', 'KRKRK', '.KKK.', '..K..'] },
+  crab: { label: 'CANGREJO', rows: ['R...R', 'RR.RR', '.RRR.', 'RKRKR', 'R.R.R'] },
+  penguin: { label: 'PINGÜINO', rows: ['.KKK.', 'KWKWK', 'KWOWK', 'KWWWK', '.O.O.'] },
+  shroom: { label: 'CHAMPI', rows: ['.RRR.', 'RWRWR', 'RRRRR', '.WKW.', '.WWW.'] },
   heart: { label: 'CORAZÓN', rows: ['RR.RR', 'RRRRR', 'RRRRR', '.RRR.', '..R..'] },
 };
 

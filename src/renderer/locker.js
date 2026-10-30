@@ -44,6 +44,14 @@ const TITLES = {
   ghost: { label: 'Alma en pena', text: 'Alma en pena' },
   elf: { label: 'Elfo de Navidad', text: 'Elfo de Navidad' },
   snake: { label: 'Domador de serpientes', text: 'Domador de serpientes' },
+  pause: { label: 'Pausa para merendar', text: 'Pausa para merendar' },
+  pro: { label: 'Casi pro', text: 'Casi pro' },
+  kb: { label: 'Teclado y ratón o nada', text: 'Teclado y ratón o nada' },
+  sidequest: { label: 'Adicto a las secundarias', text: 'Adicto a las secundarias' },
+  checkpoint: { label: 'Vive en el último checkpoint', text: 'Vive en el último checkpoint' },
+  loading: { label: 'Cargando… 99 %', text: 'Cargando… 99 %' },
+  achgod: { label: 'El 0,1 % de los jugadores', text: 'El 0,1 % de los jugadores' },
+  potato: { label: 'Juega en una patata', text: 'Juega en una patata' },
 };
 
 const NAME_FX = {
@@ -77,7 +85,7 @@ const LK_ITEMS = {
   'acc:sweat': { r: 'rare' }, 'acc:scar': { r: 'epic' },
   'pet:cat': { r: 'rare' }, 'pet:slime': { r: 'common' }, 'pet:ghost': { r: 'rare' }, 'pet:duck': { r: 'common' }, 'pet:bot': { r: 'epic' },
   'pet:dragon': { r: 'legendary' }, 'pet:chick': { r: 'common' }, 'pet:invader': { r: 'secret', secret: 'konami', hint: 'Un código muy antiguo, de los de mando con cruceta.' },
-  'pet:poop': { r: 'legendary' }, 'pet:pumpkin': { r: 'season', season: 'halloween' }, 'pet:bat': { r: 'season', season: 'halloween' }, 'pet:heart': { r: 'epic' },
+  'pet:poop': { r: 'legendary' }, 'pet:pumpkin': { r: 'season', season: 'halloween' }, 'pet:bat': { r: 'season', season: 'halloween' }, 'pet:heart': { r: 'epic' }, 'pet:crab': { r: 'common' }, 'pet:penguin': { r: 'rare' }, 'pet:shroom': { r: 'rare' },
   'suit:banana': { r: 'legendary' }, 'suit:dino': { r: 'epic' }, 'suit:duck': { r: 'epic' }, 'suit:shark': { r: 'epic' }, 'suit:frog': { r: 'rare' },
   'suit:toast': { r: 'rare' }, 'suit:ghost': { r: 'season', season: 'halloween' }, 'suit:astro': { r: 'legendary' }, 'suit:robot': { r: 'reward', level: 15 },
   'suit:knight': { r: 'reward', ach: 'beaten10' }, 'suit:skeleton': { r: 'season', season: 'halloween' }, 'suit:jack': { r: 'season', season: 'halloween' },
@@ -89,7 +97,7 @@ const LK_ITEMS = {
   'frame:glitch': { r: 'secret', secret: 'logo', hint: 'El logo de arriba a la izquierda esconde algo si insistes.' },
   'title:backlog': { r: 'common' }, 'title:nofinish': { r: 'common' }, 'title:menu': { r: 'rare' }, 'title:npc': { r: 'common' }, 'title:boss': { r: 'epic' },
   'title:insert': { r: 'common' }, 'title:pixel': { r: 'rare' }, 'title:toaster': { r: 'rare' }, 'title:lag': { r: 'common' }, 'title:rage': { r: 'rare' },
-  'title:onemore': { r: 'epic' }, 'title:save': { r: 'common' }, 'title:tutorial': { r: 'common' }, 'title:easy': { r: 'rare' },
+  'title:onemore': { r: 'epic' }, 'title:pause': { r: 'common' }, 'title:pro': { r: 'common' }, 'title:kb': { r: 'rare' }, 'title:sidequest': { r: 'rare' }, 'title:checkpoint': { r: 'common' }, 'title:loading': { r: 'rare' }, 'title:achgod': { r: 'legendary' }, 'title:potato': { r: 'epic' }, 'title:save': { r: 'common' }, 'title:tutorial': { r: 'common' }, 'title:easy': { r: 'rare' },
   'title:owl': { r: 'secret', secret: 'night', hint: 'Abre Arcadia de madrugada, entre las 0 y las 5.' },
   'title:collector': { r: 'reward', ach: 'col50' }, 'title:critic': { r: 'reward', ach: 'critic' }, 'title:hunter': { r: 'reward', ach: 'hunter50' },
   'title:legend': { r: 'reward', level: 20 }, 'title:loyal': { r: 'reward', streak: 7 },
