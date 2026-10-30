@@ -328,6 +328,7 @@ const music = (() => {
   function wanted() {
     if (document.hidden || document.body.classList.contains('gaming') || Object.keys(state.running || {}).length) return false;
     if (arcadeMode.active) return state.settings.music !== false;
+    if (consoleMode.active && !consoleMode.muted) return false;
     return state.settings.launcherMusic !== false;
   }
 

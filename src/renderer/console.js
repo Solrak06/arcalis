@@ -68,7 +68,7 @@ const consoleMode = {
       <header class="cx-top">
         <div class="cx-brand"><svg viewBox="0 0 32 32"><path d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="19" r="3.2" fill="currentColor"/></svg></div>
         <nav class="cx-tabs"></nav>
-        <div class="cx-right"><span class="cx-np"></span><span class="cx-clock"></span><button class="cx-exit" title="Salir del modo consola (Esc)">✕</button></div>
+        <div class="cx-right"><span class="cx-np"></span><span class="cx-me"><img src="${avatarUrl()}" alt=""><b>${esc(playerName())}</b><small>NV ${playerProfile().level} · 🪙 ${fmtCoins(coinBalance())}</small></span><span class="cx-clock"></span><button class="cx-exit" title="Salir del modo consola (Esc)">✕</button></div>
       </header>
       <section class="cx-row-wrap"><div class="cx-row"></div></section>
       <section class="cx-hub"></section>
@@ -533,6 +533,8 @@ const consoleMode = {
       this.muted = !this.muted;
       const v = $('#console .cx-video');
       if (v) v.muted = this.muted;
+      // Con el sonido del tráiler puesto, la música se aparta.
+      music.sync();
       this.renderHints();
       return true;
     }

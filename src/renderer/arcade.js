@@ -170,7 +170,7 @@ const arcadeMode = {
     const el = $('#arcade .ac-player');
     if (!el) return;
     const p = playerProfile();
-    el.innerHTML = `<img class="av" src="${avatarUrl(undefined, 4)}" alt=""><span class="lv">NV ${p.level}</span><div><small>${esc(playerName().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}</small><b>${esc(p.rank.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}</b><i><em style="width:${p.pct}%"></em></i></div><span class="tr">🏆${p.unlocked}</span>`;
+    el.innerHTML = `<img class="av" src="${avatarUrl(undefined, 4)}" alt=""><span class="lv">NV ${p.level}</span><div><small>${esc(playerName().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}</small><b>${esc(p.rank.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}</b><i><em style="width:${p.pct}%"></em></i></div><span class="tr">🏆${p.unlocked}</span><span class="tr coin">🪙${coinBalance()}</span>`;
   },
 
   renderMusic() {
