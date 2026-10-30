@@ -297,8 +297,9 @@ function collectionCount() {
 }
 
 // --- Máquina de cápsulas ---------------------------------------------------------
-function gachaRoll() {
-  const pool = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k]);
+const GACHA5_PRICE = 450;
+function gachaRoll(exclude = new Set()) {
+  const pool = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k] && !exclude.has(k));
   if (!pool.length) return null;
   const weights = pool.map(([, it]) => RARITY[it.r].w);
   let x = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -341,6 +342,7 @@ const gacha = {
         <div class="gc-odds">${['common', 'rare', 'epic', 'legendary'].map((r) => `<span style="--rc:${RARITY[r].color}"><i></i>${pixelUpper(RARITY[r].label)}<b>${RARITY[r].w}%</b></span>`).join('')}</div>
         <div class="gc-left"></div>
         <button class="gc-go">🎰 GIRAR · ${GACHA_PRICE} 🪙</button>
+        <button class="gc-go5">×5 CAPSULAS · ${GACHA5_PRICE} 🪙 <small>-10%</small></button>
         <button class="gc-close">VOLVER</button>
       </div>
       <div class="gc-reveal hidden"></div>
@@ -356,6 +358,8 @@ const gacha = {
     const left = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k]).length;
     $('.gc-left', this.el).textContent = left ? `Quedan ${left} objetos dentro de la máquina` : '¡Has vaciado la máquina! Lo tienes todo.';
     $('.gc-go', this.el).disabled = !left;
+    $('.gc-go5', this.el).disabled = left < 5;
+    if (locker.el) locker.renderSide();
   },
   close() {
     if (!this.el || this.busy) return;
@@ -369,11 +373,16 @@ const gacha = {
   async onClick(e) {
     const t = e.target;
     if (t.closest('.gc-close') || t.classList.contains('gc-bg')) return this.close();
+    if (t.closest('.gc-go5') || t.closest('[data-gc-again5]')) return this.pull(5);
     if (t.closest('.gc-go') || t.closest('.gc-crank') || t.closest('[data-gc-again]')) return this.pull();
     const eq = t.closest('[data-gc-equip]');
     if (eq) {
       await locker.equip(...eq.dataset.gcEquip.split(':'));
       sfx.select();
+      if (eq.classList.contains('gc-mini')) {
+        $$('.gc-mini', this.el).forEach((m) => m.classList.toggle('on', m === eq));
+        return;
+      }
       eq.textContent = '✔ EQUIPADO';
       eq.disabled = true;
       return;
@@ -383,25 +392,34 @@ const gacha = {
       $('.gc-cap', this.el).className = 'gc-cap';
     }
   },
-  async pull() {
+  async pull(n = 1) {
     if (this.busy) return;
     const root = this.el;
-    if (coinBalance() < GACHA_PRICE) {
+    const price = n === 5 ? GACHA5_PRICE : GACHA_PRICE;
+    if (coinBalance() < price) {
       root.querySelector('.gc').classList.remove('nope');
       void root.offsetWidth;
       root.querySelector('.gc').classList.add('nope');
       sfx.error();
-      return toast(`Te faltan ${GACHA_PRICE - coinBalance()} fichas. Juega, desbloquea logros o vuelve mañana.`, 'info', 4500);
+      return toast(`Te faltan ${price - coinBalance()} fichas. Juega, desbloquea logros o vuelve mañana.`, 'info', 4500);
     }
-    const key = gachaRoll();
-    if (!key) return;
+    const keys = [];
+    for (let i = 0; i < n; i++) {
+      const k = gachaRoll(new Set(keys));
+      if (k) keys.push(k);
+    }
+    if (keys.length < n) return;
+    const key = keys[0];
     this.busy = true;
     $('.gc-reveal', root).classList.add('hidden');
-    await saveSettings({ coinSpent: (state.settings.coinSpent || 0) + GACHA_PRICE, gachaPulls: (state.settings.gachaPulls || 0) + 1 });
-    await grantItems([key]);
+    await saveSettings({ coinSpent: (state.settings.coinSpent || 0) + price, gachaPulls: (state.settings.gachaPulls || 0) + n });
+    await grantItems(keys);
     this.update();
     renderProfileChip();
-    const it = LK_ITEMS[key];
+    // En la tirada múltiple manda la mejor rareza.
+    const order = ['common', 'rare', 'epic', 'legendary'];
+    const best = keys.reduce((a, k) => (order.indexOf(LK_ITEMS[k].r) > order.indexOf(LK_ITEMS[a].r) ? k : a), key);
+    const it = LK_ITEMS[best];
     const rar = RARITY[it.r];
     sfx.coin();
     root.classList.add('turning');
@@ -417,7 +435,18 @@ const gacha = {
     const slotLabel = LK_SLOTS.find((s) => s.id === slot)?.label || '';
     const rev = $('.gc-reveal', root);
     rev.style.setProperty('--rc', rar.color);
-    rev.innerHTML = `<div class="gc-card ${it.r}">
+    if (n > 1) {
+      rev.innerHTML = `<div class="gc-card multi ${it.r}">
+        <small>¡${n} OBJETOS NUEVOS!</small>
+        <div class="gc-multi">${keys.map((k, i) => {
+          const [s, d] = k.split(':');
+          const rr = RARITY[LK_ITEMS[k].r];
+          return `<button class="gc-mini" data-gc-equip="${k}" style="--rc:${rr.color};--i:${i}" title="Pulsa para equipar"><span>${itemPreview(s, d, 4)}</span><b>${esc(pixelUpper(itemLabel(s, d)))}</b><em>${pixelUpper(rr.label)}</em></button>`;
+        }).join('')}</div>
+        <span>Pulsa uno para ponértelo</span>
+        <div class="gc-btns"><button data-gc-again5>OTRAS 5 · ${GACHA5_PRICE} 🪙</button><button data-gc-ok>VALE</button></div>
+      </div>`;
+    } else rev.innerHTML = `<div class="gc-card ${it.r}">
         <div class="gc-halves"><i></i><i></i></div>
         <small>¡NUEVO! · ${pixelUpper(rar.label)}</small>
         <div class="gc-prev">${itemPreview(slot, id, 8)}</div>
@@ -545,6 +574,10 @@ const locker = {
       <button class="lk-gacha">🎰 MAQUINA DE CAPSULAS<small>${GACHA_PRICE} fichas por tirada</small></button>
       <div class="lk-col"><div><small>COLECCION</small><b>${owned}/${total}</b></div><i><em style="width:${(owned / total) * 100}%"></em></i></div>
       <div class="lk-sec">🤫 Secretos: <b>${found}/${Object.keys(SECRETS).length}</b></div>
+      <div class="lk-outfits"><small>CONJUNTOS GUARDADOS</small><div>${[0, 1, 2].map((i) => {
+        const o = (state.settings.outfits || [])[i];
+        return `<div class="lk-of">${o ? `<button class="lk-of-img" data-lk-outfit="${i}" title="Ponerte este conjunto"><img src="${heroAvatarUrl(o.avatar, 4)}" alt=""></button>` : `<span class="lk-of-img blank">${i + 1}</span>`}<button class="lk-of-save" data-lk-save="${i}" title="Guardar aquí lo que llevas puesto">💾</button></div>`;
+      }).join('')}</div></div>
       <div class="lk-btns"><button data-lk-random>🎲 AL AZAR</button><button data-lk-reset>↺ POR DEFECTO</button></div>`;
   },
 
@@ -685,6 +718,25 @@ const locker = {
       await saveSettings({ avatar: cfg, avatarMode: 'hero' });
       renderProfileChip();
       return this.render();
+    }
+    const sv = t.closest('[data-lk-save]');
+    if (sv) {
+      const list = [...(state.settings.outfits || [null, null, null])];
+      list[+sv.dataset.lkSave] = { avatar: avConfig(state.settings.avatar), title: state.settings.playerTitle || 'none', nfx: state.settings.nameFx || 'none' };
+      await saveSettings({ outfits: list });
+      sfx.coin();
+      toast('💾 Conjunto guardado', 'success', 1800);
+      return this.renderSide();
+    }
+    const of = t.closest('[data-lk-outfit]');
+    if (of) {
+      const o = (state.settings.outfits || [])[+of.dataset.lkOutfit];
+      if (!o) return;
+      await saveSettings({ avatar: { ...o.avatar }, avatarMode: 'hero', playerTitle: o.title, nameFx: o.nfx });
+      markDay('dress');
+      renderProfileChip();
+      this.render();
+      return this.react();
     }
     if (t.closest('[data-lk-random]')) {
       sfx.blip(520, 0.05);
