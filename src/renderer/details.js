@@ -74,12 +74,13 @@ const seasonFx = {
     document.body.classList.toggle('season-halloween', s === 'halloween' && state.settings.seasonFx !== false);
     document.body.classList.toggle('season-xmas', s === 'xmas' && state.settings.seasonFx !== false);
     clearInterval(this.timer);
+    clearTimeout(this.first);
     if (s !== 'halloween' || state.settings.seasonFx === false) return;
     this.timer = setInterval(() => this.bat(), 75000);
-    setTimeout(() => this.bat(), 9000);
+    this.first = setTimeout(() => this.bat(), 9000);
   },
   bat() {
-    if (document.hidden || document.body.classList.contains('gaming') || document.body.classList.contains('console-on') || document.body.classList.contains('reduce-motion')) return;
+    if (state.settings.seasonFx === false || document.hidden || document.body.classList.contains('gaming') || document.body.classList.contains('console-on') || document.body.classList.contains('reduce-motion')) return;
     const y = 80 + Math.random() * (innerHeight * 0.5);
     const b = h(`<div class="bat" style="top:${y}px"><i></i></div>`);
     b.querySelector('i').style.backgroundImage = `url('${batSprite()}')`;
@@ -116,8 +117,9 @@ const petWalk = {
   timer: null,
   start() {
     clearInterval(this.timer);
+    clearTimeout(this.first);
     this.timer = setInterval(() => this.walk(), 150000);
-    setTimeout(() => this.walk(), 20000);
+    this.first = setTimeout(() => this.walk(), 20000);
   },
   walk() {
     const id = avConfig(state.settings.avatar).pet;

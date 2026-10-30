@@ -63,6 +63,8 @@ const music = (() => {
   let track = MUSIC_TRACKS[0];
   let sectionsOnTrack = 0;
   let analyzing = false;
+  let startedOnce = false;
+  let chain = [];
   const listeners = new Set();
 
   const freq = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -280,7 +282,11 @@ const music = (() => {
     sectionsOnTrack++;
     if (mode() === 'auto' && sectionsOnTrack >= 10) {
       const list = autoTracks().filter((t) => t.id !== track.id);
-      if (list.length) switchTo(list[Math.floor(Math.random() * list.length)]);
+      if (list.length) {
+        switchTo(list[Math.floor(Math.random() * list.length)]);
+        // tick() suma uno al volver: así la pista nueva empieza en su paso 0.
+        step = -1;
+      }
     }
   }
 
@@ -298,7 +304,7 @@ const music = (() => {
   function pickTrack() {
     const m = mode();
     if (MUSIC_TRACK[m]) return MUSIC_TRACK[m];
-    if (MUSIC_TRACK[track.id] && autoTracks().includes(track) && playing) return track;
+    if (startedOnce && autoTracks().includes(track)) return track;
     const list = autoTracks();
     return list[Math.floor(Math.random() * list.length)];
   }
@@ -328,6 +334,7 @@ const music = (() => {
   function wanted() {
     if (document.hidden || document.body.classList.contains('gaming') || Object.keys(state.running || {}).length) return false;
     if (arcadeMode.active) return state.settings.music !== false;
+    // En el modo consola con el sonido de los tráileres puesto, la música se aparta.
     if (consoleMode.active && !consoleMode.muted) return false;
     return state.settings.launcherMusic !== false;
   }
@@ -383,6 +390,8 @@ const music = (() => {
         delayIn.connect(dl).connect(tone).connect(fb).connect(dl);
         tone.connect(wet).connect(master);
         this._delay = dl;
+        chain = [master, comp, bus, delayIn, dl, fb, wet, tone];
+        startedOnce = true;
         ctx.resume();
         step = 0;
         sectionsOnTrack = 0;
@@ -397,11 +406,13 @@ const music = (() => {
       playing = false;
       clearInterval(timer);
       const m = master;
+      const nodes = chain;
+      chain = [];
       try {
         m.gain.cancelScheduledValues(ctx.currentTime);
         m.gain.setValueAtTime(m.gain.value, ctx.currentTime);
         m.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6);
-        setTimeout(() => m.disconnect(), 800);
+        setTimeout(() => nodes.forEach((n) => n.disconnect()), 800);
       } catch {}
       emit();
     },
@@ -430,7 +441,8 @@ const music = (() => {
     },
     // Diagnóstico: renderiza una pista sin sonar y mide pico y volumen medio.
     async analyze(id, secs = 30) {
-      const saved = { ctx, master, bus, delayIn, track, step, melody, noiseBuf };
+      const saved = { ctx, master, bus, delayIn, track, step, melody, noiseBuf, sectionsOnTrack, nextTime };
+      clearInterval(timer);
       analyzing = true;
       try {
         ctx = new OfflineAudioContext(1, 44100 * secs, 44100);
@@ -468,8 +480,12 @@ const music = (() => {
         }
         return { id, peak: +peak.toFixed(3), rms: +Math.sqrt(sum / x.length).toFixed(4) };
       } finally {
-        ({ ctx, master, bus, delayIn, track, step, melody, noiseBuf } = saved);
+        ({ ctx, master, bus, delayIn, track, step, melody, noiseBuf, sectionsOnTrack, nextTime } = saved);
         analyzing = false;
+        if (playing) {
+          nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
+          timer = setInterval(tick, 40);
+        }
       }
     },
     setVolume(v) {

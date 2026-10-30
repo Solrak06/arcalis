@@ -155,10 +155,18 @@ function cosmeticOwned(slot, id) {
 // --- Fichas -------------------------------------------------------------------
 // Lo ganado sale de tus estadísticas (así nada se cuenta dos veces) más los
 // extras guardados: visitas diarias y secretos. Lo gastado se guarda aparte.
+// Se guarda el máximo alcanzado: si luego quitas juegos o desmarcas logros, lo
+// ya ganado no baja (y el saldo no se queda «en deuda»).
+const saveEarnedMax = debounce(() => saveSettings({ coinEarnedMax: state.settings.coinEarnedMax }), 3000);
 function coinsEarned() {
   const s = playerStats();
   const lv = levelFromXp(playerXp(s)).level;
-  return Math.floor(s.totalTime / 300) + s.sessions * 2 + s.played * 5 + s.beaten * 30 + s.completed * 60 + s.gameAch * 2 + unlockedCount() * 20 + (lv - 1) * 25 + (state.settings.coinBonus || 0);
+  const now = Math.floor(s.totalTime / 300) + s.sessions * 2 + s.played * 5 + s.beaten * 30 + s.completed * 60 + s.gameAch * 2 + unlockedCount() * 20 + (lv - 1) * 25 + (state.settings.coinBonus || 0);
+  if (now > (state.settings.coinEarnedMax || 0)) {
+    state.settings.coinEarnedMax = now;
+    saveEarnedMax();
+  }
+  return state.settings.coinEarnedMax;
 }
 function coinBalance() {
   return Math.max(0, coinsEarned() - (state.settings.coinSpent || 0));
@@ -268,7 +276,9 @@ async function dailyVisit() {
   const today = new Date().toDateString();
   const s = state.settings;
   if (s.lastVisit === today) return;
-  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const yesterday = y.toDateString();
   const streak = s.lastVisit === yesterday ? (s.visitStreak || 0) + 1 : 1;
   const bonus = 20 + Math.min(streak - 1, 6) * 5;
   await saveSettings({ lastVisit: today, visitStreak: streak, visitBest: Math.max(streak, s.visitBest || 0), coinBonus: (s.coinBonus || 0) + bonus });
@@ -439,9 +449,22 @@ const gacha = {
       const k = gachaRoll(new Set(keys));
       if (k) keys.push(k);
     }
-    if (keys.length < n) return;
-    const key = keys[0];
+    if (keys.length < n) {
+      sfx.error();
+      return toast(keys.length ? `Solo quedan ${keys.length} objetos en la máquina: abre las cápsulas de una en una.` : '¡Has vaciado la máquina! Ya lo tienes todo.', 'info', 4000);
+    }
     this.busy = true;
+    try {
+      await this.spin(keys, n, price);
+    } finally {
+      this.busy = false;
+    }
+    checkRewardsSoon();
+  },
+
+  async spin(keys, n, price) {
+    const root = this.el;
+    const key = keys[0];
     $('.gc-reveal', root).classList.add('hidden');
     await saveSettings({ coinSpent: (state.settings.coinSpent || 0) + price, gachaPulls: (state.settings.gachaPulls || 0) + n });
     await grantItems(keys);
@@ -491,8 +514,6 @@ const gacha = {
     pixelBurst(r.left + r.width / 2, r.top + r.height / 2, it.r === 'legendary' ? 160 : it.r === 'epic' ? 110 : 60);
     if (it.r === 'epic' || it.r === 'legendary') sfx.fanfare();
     else sfx.select();
-    this.busy = false;
-    checkRewardsSoon();
   },
 };
 
@@ -519,6 +540,7 @@ const locker = {
     this._key = (e) => {
       if (gacha.el) {
         if (e.key === 'Escape') gacha.close();
+        e.stopPropagation();
         return;
       }
       if (e.key === 'Escape') this.close();
@@ -528,7 +550,11 @@ const locker = {
         this.slot = LK_SLOTS[(i + (e.shiftKey ? -1 : 1) + LK_SLOTS.length) % LK_SLOTS.length].id;
         sfx.tab();
         this.render();
-      } else return;
+      } else {
+        // Enter y Espacio siguen pulsando el botón con el foco.
+        e.stopPropagation();
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
     };

@@ -88,6 +88,7 @@ const consoleMode = {
     this._clock = setInterval(() => this.clock(), 10000);
     this.bind(root);
     sfx.select();
+    music.sync();
   },
 
   close() {
@@ -102,6 +103,7 @@ const consoleMode = {
     root.classList.remove('show');
     document.body.classList.remove('console-on');
     api.win('fullscreen-off');
+    music.sync();
     setTimeout(() => {
       if (!this.active) {
         root.classList.add('hidden');

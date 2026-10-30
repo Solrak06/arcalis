@@ -107,6 +107,7 @@ const snakeGame = {
     const hi = this.score > (s.snakeHi || 0);
     await saveSettings({ snakeHi: Math.max(this.score, s.snakeHi || 0), snakeDay: { date: today, coins: day.coins + earn }, coinBonus: (s.coinBonus || 0) + earn });
     renderProfileChip();
+    if (!this.el) return;
     if (hi) sfx.fanfare();
     this.message(`GAME OVER<br><small>${this.score} PUNTOS${hi ? ' · ¡NUEVO RECORD!' : ''}</small><br><em>+${earn} FICHAS${day.coins + earn >= SNAKE_DAY_CAP ? ' (TOPE DE HOY)' : ''}</em><br><small>ENTER PARA OTRA · ESC PARA SALIR</small>`);
   },
