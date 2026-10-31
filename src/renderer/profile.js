@@ -51,7 +51,7 @@ function playerStats() {
 }
 
 const ACHIEVEMENTS = [
-  { id: 'first', tier: 'bronze', icon: '🪙', name: 'Primera moneda', desc: 'Juega tu primera partida desde Arcadia', test: (s) => s.sessions >= 1 },
+  { id: 'first', tier: 'bronze', icon: '🪙', name: 'Primera moneda', desc: 'Juega tu primera partida desde Arcalis', test: (s) => s.sessions >= 1 },
   { id: 'col10', tier: 'bronze', icon: '📦', name: 'Coleccionista', desc: 'Ten 10 juegos en la biblioteca', test: (s) => s.games >= 10 },
   { id: 'col25', tier: 'silver', icon: '🗃️', name: 'Gran colección', desc: 'Ten 25 juegos en la biblioteca', test: (s) => s.games >= 25 },
   { id: 'col50', tier: 'gold', icon: '🏛️', name: 'Museo del videojuego', desc: 'Ten 50 juegos en la biblioteca', test: (s) => s.games >= 50 },
@@ -83,20 +83,20 @@ const ACHIEVEMENTS = [
   { id: 'beaten25', tier: 'gold', icon: '⚔️', name: 'Exterminador', desc: 'Pasa 25 juegos', test: (s) => s.beaten >= 25 },
   { id: 'completed5', tier: 'gold', icon: '💎', name: 'Perfeccionista', desc: 'Completa 5 juegos al 100%', test: (s) => s.completed >= 5 },
   { id: 'variety10', tier: 'silver', icon: '🌈', name: 'Todoterreno', desc: 'Juega a 10 géneros distintos', test: (s) => s.genres >= 10 },
-  { id: 'sessions100', tier: 'silver', icon: '🎟️', name: 'Cliente habitual', desc: 'Juega 100 partidas desde Arcadia', test: (s) => s.sessions >= 100 },
+  { id: 'sessions100', tier: 'silver', icon: '🎟️', name: 'Cliente habitual', desc: 'Juega 100 partidas desde Arcalis', test: (s) => s.sessions >= 100 },
   { id: 'hunter10', tier: 'bronze', icon: '🎯', name: 'Cazador de logros', desc: 'Consigue 10 logros de tus juegos', test: (s) => s.gameAch >= 10 },
   { id: 'hunter50', tier: 'silver', icon: '🏹', name: 'Coleccionista de trofeos', desc: 'Consigue 50 logros de tus juegos', test: (s) => s.gameAch >= 50 },
   { id: 'hunter250', tier: 'gold', icon: '🐉', name: 'Leyenda de los logros', desc: 'Consigue 250 logros de tus juegos', test: (s) => s.gameAch >= 250 },
   { id: 'perfect1', tier: 'gold', icon: '🌟', name: 'Platino', desc: 'Consigue todos los logros de un juego', test: (s) => s.perfect >= 1 },
   { id: 'perfect5', tier: 'plat', icon: '🎖️', name: 'Vitrina de platinos', desc: 'Consigue todos los logros de 5 juegos', test: (s) => s.perfect >= 5 },
-  { id: 'sessions500', tier: 'gold', icon: '🎰', name: 'Inquilino de la sala', desc: 'Juega 500 partidas desde Arcadia', test: (s) => s.sessions >= 500 },
+  { id: 'sessions500', tier: 'gold', icon: '🎰', name: 'Inquilino de la sala', desc: 'Juega 500 partidas desde Arcalis', test: (s) => s.sessions >= 500 },
   { id: 'quests10', tier: 'silver', icon: '📜', name: 'Mercenario', desc: 'Completa 10 misiones diarias', test: (s) => s.quests >= 10 },
   { id: 'quests50', tier: 'gold', icon: '🗡️', name: 'Héroe del tablón', desc: 'Completa 50 misiones diarias', test: (s) => s.quests >= 50 },
   { id: 'gacha1', tier: 'bronze', icon: '🥚', name: 'Primera tirada', desc: 'Juega una tirada en las tragaperras de la taquilla', test: (s) => s.pulls >= 1 },
   { id: 'gacha10', tier: 'silver', icon: '🎰', name: 'Palanca caliente', desc: 'Juega 10 tiradas en las tragaperras', test: (s) => s.pulls >= 10 },
   { id: 'items25', tier: 'silver', icon: '🧥', name: 'Armario lleno', desc: 'Consigue 25 objetos para tu personaje', test: (s) => s.items >= 25 },
   { id: 'items60', tier: 'gold', icon: '👑', name: 'Fondo de armario', desc: 'Consigue 60 objetos para tu personaje', test: (s) => s.items >= 60 },
-  { id: 'secret1', tier: 'bronze', icon: '🤫', name: 'Curioso', desc: 'Encuentra un secreto escondido en Arcadia', secret: true, test: (s) => s.secrets >= 1 },
+  { id: 'secret1', tier: 'bronze', icon: '🤫', name: 'Curioso', desc: 'Encuentra un secreto escondido en Arcalis', secret: true, test: (s) => s.secrets >= 1 },
   { id: 'secret5', tier: 'gold', icon: '🕵️', name: 'Detective', desc: 'Encuentra 5 secretos', secret: true, test: (s) => s.secrets >= 5 },
   { id: 'secretAll', tier: 'plat', icon: '🗝️', name: 'Nada se te escapa', desc: 'Encuentra todos los secretos', secret: true, test: (s) => s.secrets >= Object.keys(SECRETS).length },
 ];
@@ -235,7 +235,7 @@ function renderProfileChip() {
   const el = $('#profile-chip');
   if (!el) return;
   const p = playerProfile();
-  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv rank-${RANKS.filter(([l]) => p.level >= l).length - 1}">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span><span class="pc-coin">🪙 ${fmtCoins(coinBalance())}</span>${(state.settings.visitStreak || 0) >= 2 && state.settings.lastVisit === new Date().toDateString() ? `<span class="pc-streak" title="${state.settings.visitStreak} días seguidos abriendo Arcadia">🔥${state.settings.visitStreak}</span>` : ''}`;
+  el.innerHTML = `<img class="pc-av" src="${avatarUrl(undefined, 4)}" alt=""><span class="pc-lv rank-${RANKS.filter(([l]) => p.level >= l).length - 1}">NV ${p.level}</span><span class="pc-txt"><b>${esc(playerName())} · ${esc(p.rank)}</b><i><em style="width:${p.pct}%"></em></i></span><span class="pc-tr">🏆 ${p.unlocked}</span><span class="pc-coin">🪙 ${fmtCoins(coinBalance())}</span>${(state.settings.visitStreak || 0) >= 2 && state.settings.lastVisit === new Date().toDateString() ? `<span class="pc-streak" title="${state.settings.visitStreak} días seguidos abriendo Arcalis">🔥${state.settings.visitStreak}</span>` : ''}`;
   el.title = `${p.xp - p.base} / ${p.next - p.base} XP para el nivel ${p.level + 1} · ${p.unlocked} de ${p.total} logros · ${fmtCoins(coinBalance())} fichas · clic para abrir la taquilla`;
   coinFloat();
 }
@@ -266,7 +266,7 @@ function achievementsHtml() {
         const fmt = (v) => (a.fmt ? a.fmt(v) : v.toLocaleString('es-ES'));
         return `<div class="ach deco ${when ? 'on' : ''}" style="--tc:${t.color};--i:${Math.min(k, 24)}" data-tip="${when ? `Desbloqueado el ${new Date(when).toLocaleDateString('es-ES')}` : 'Bloqueado'}">
         <span class="ach-medal"><span class="ach-ic">${secret ? '❓' : a.icon}</span>${when ? '' : '<i class="ach-lock">🔒</i>'}</span>
-        <div class="ach-body"><b>${secret ? '???' : esc(a.name)}</b><small>${secret ? (a.id === 'konami' ? 'Un truco muy antiguo…' : 'Logro secreto: sigue explorando Arcadia') : esc(a.desc)}</small>
+        <div class="ach-body"><b>${secret ? '???' : esc(a.name)}</b><small>${secret ? (a.id === 'konami' ? 'Un truco muy antiguo…' : 'Logro secreto: sigue explorando Arcalis') : esc(a.desc)}</small>
           ${when ? `<em class="ach-date">✔ ${new Date(when).toLocaleDateString('es-ES')}</em>` : a.prog ? `<div class="ach-prog"><i style="width:${pct}%"></i></div><em>${fmt(Math.min(cur, max))} / ${fmt(max)}</em>` : ''}
         </div>
         <span class="ach-tier">${t.label}</span>

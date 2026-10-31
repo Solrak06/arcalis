@@ -426,7 +426,7 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 /* --- Paseo de la mascota ------------------------------------------------------------------ */
 .pet-walk { position: fixed; bottom: 6px; left: -60px; z-index: 70; padding: 0; animation: petWalk 16s linear forwards; }
 .pet-walk.rtl { left: auto; right: -60px; animation-name: petWalkR; }
-.pet-walk img { display: block; width: 42px; height: 42px; image-rendering: pixelated; animation: petHop 0.45s steps(2) infinite; filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.5)); }
+.pet-walk img { display: block; width: 56px; height: 56px; image-rendering: pixelated; animation: petHop 0.45s steps(2) infinite; filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.5)); }
 .pet-walk.rtl img { transform: scaleX(-1); }
 .pet-walk.happy img { animation: petHappy 0.35s 3; }
 @keyframes petWalk { to { transform: translateX(calc(100vw + 120px)); } }
@@ -491,66 +491,6 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 @keyframes emSleep { from { transform: rotate(-4deg) scale(1, 0.98); } to { transform: rotate(3deg) scale(1, 1.02); } }
 
 /* =====================================================================
-   Tragaperras
-   ===================================================================== */
-.cs-wrap { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; opacity: 0; transition: opacity 0.2s; }
-.cs-wrap.show { opacity: 1; }
-.cs-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(255, 77, 141, 0.25), transparent 60%), rgba(0, 0, 0, 0.82); }
-.cs { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; max-height: 96vh; padding: 14px 24px 0; }
-.cs-head { display: flex; align-items: center; gap: 18px; align-self: stretch; }
-.cs-head b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 18px; color: #fff; text-shadow: 3px 3px 0 #ff4d8d, 0 0 20px #ff4d8d; }
-.cs-bal { margin-left: auto; padding: 6px 14px; border: 2px solid #ffd84d; font-family: 'VT323', monospace; font-size: 22px; }
-.cs-bal em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 13px; color: #ffd84d; }
-.cs-x { width: 38px; height: 38px; border: 2px solid var(--line-2); font-size: 15px; color: var(--text-2); }
-.cs-x:hover { border-color: #ff4d8d; color: #ff4d8d; }
-.cs-row { display: flex; gap: 40px; align-items: flex-start; }
-.cs-mach { position: relative; width: 340px; padding: 0 16px 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 35%, #120a20), #0b0716 60%); border: 4px solid #000; border-radius: 18px 18px 6px 6px; box-shadow: 0 0 0 3px var(--mc), 0 0 40px color-mix(in srgb, var(--mc) 45%, transparent), 10px 10px 0 rgba(0, 0, 0, 0.6); }
-.cs-mach.nope { animation: gcNope 0.4s; }
-.cs-top { margin: 0 -16px; padding: 12px 10px 10px; text-align: center; background: var(--mc); border-bottom: 4px solid #000; border-radius: 14px 14px 0 0; }
-.cs-top b { display: block; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 15px; color: #fff; text-shadow: 3px 3px 0 #000; }
-.cs-top small { display: block; margin-top: 6px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #000; }
-.cs-bulbs { display: flex; justify-content: space-between; margin: 8px 0; }
-.cs-bulbs i { width: 10px; height: 10px; border-radius: 50%; background: #ffd84d; box-shadow: 0 0 8px #ffd84d; animation: csBulb 1.4s steps(1) infinite; animation-delay: var(--d); }
-@keyframes csBulb { 50% { background: #5a4a10; box-shadow: none; } }
-.cs-mach.spinning .cs-bulbs i { animation-duration: 0.3s; }
-.cs-mach.win .cs-bulbs i { animation-duration: 0.15s; background: #fff; }
-.cs-pot { margin-bottom: 8px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #ffd84d; animation: acBlink 1.2s steps(1) infinite; }
-.cs-pot b { font-weight: 400; font-size: 13px; }
-.cs-window { position: relative; display: flex; gap: 8px; padding: 8px; background: #000; border: 4px solid #000; box-shadow: inset 0 0 0 2px #444; }
-.cs-reel { width: 92px; height: 84px; overflow: hidden; background: linear-gradient(180deg, #ccc, #fff 30%, #fff 70%, #bbb); border: 2px solid #222; }
-.cs-strip { display: flex; flex-direction: column; will-change: transform; }
-.cs-strip img { width: 72px; height: 72px; margin: 6px 10px; flex-shrink: 0; image-rendering: pixelated; }
-.cs-mach.spinning .cs-strip img { filter: blur(1.4px); }
-.cs-line { position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgba(255, 77, 90, 0.7); pointer-events: none; }
-.cs-led { margin: 10px 0; padding: 8px; text-align: center; background: #120000; border: 2px solid #3a0000; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #ff4d5a; text-shadow: 0 0 8px #ff4d5a; min-height: 34px; }
-.cs-mach.win .cs-led { color: #ffd84d; text-shadow: 0 0 10px #ffd84d; animation: acBlink 0.3s steps(1) infinite; }
-.cs-spin { width: 100%; padding: 13px; border: 3px solid #000; background: var(--mc); color: #fff; font-family: 'Press Start 2P', monospace; font-size: 10px; text-shadow: 2px 2px 0 #000; box-shadow: 0 5px 0 #000; }
-.cs-spin:hover:not(:disabled) { filter: brightness(1.15); }
-.cs-spin:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
-.cs-spin:disabled { opacity: 0.45; cursor: not-allowed; }
-.cs-lever { position: absolute; right: -34px; top: 120px; width: 26px; height: 120px; }
-.cs-lever i { position: absolute; left: 9px; top: 20px; width: 8px; height: 90px; background: linear-gradient(90deg, #888, #eee, #888); border: 2px solid #000; transform-origin: 50% 100%; transition: transform 0.2s; }
-.cs-lever b { position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9aa5, #ff4d5a 50%, #a01828); border: 3px solid #000; transition: transform 0.2s; }
-.cs-lever.pull i, .cs-lever.pull b { animation: csLever 0.6s ease-in-out; }
-@keyframes csLever { 40% { transform: translateY(70px) scaleY(0.4); } }
-.cs-lever.pull i { animation-name: csLeverStick; }
-@keyframes csLeverStick { 40% { transform: scaleY(0.25); } }
-.cs-pay { display: grid; gap: 3px; margin-top: 12px; max-height: 200px; overflow-y: auto; }
-.cs-pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; background: rgba(255, 255, 255, 0.04); }
-.cs-pl span { display: flex; gap: 2px; }
-.cs-pl img { width: 22px; height: 22px; image-rendering: pixelated; }
-.cs-pl b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 7.5px; color: var(--rc, #ffd84d); text-align: right; }
-.cs-stage { position: relative; height: 150px; display: flex; align-items: flex-end; justify-content: center; }
-.cs-me { width: 144px; height: 144px; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.5)); }
-.cs-bubble { position: absolute; bottom: 120px; left: calc(50% + 50px); padding: 8px 12px; background: #fff; color: #000; font-family: 'Press Start 2P', monospace; font-size: 9px; white-space: nowrap; box-shadow: 3px 3px 0 #000; animation: lkPop 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.cs-bubble::after { content: ''; position: absolute; left: 10px; bottom: -8px; border: 4px solid transparent; border-top-color: #fff; border-left-color: #fff; }
-.cs-reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 35%, transparent), rgba(0, 0, 0, 0.85) 70%); }
-.coin-rain { position: fixed; inset: 0; z-index: 390; pointer-events: none; }
-.coin-rain i { position: absolute; font-style: normal; animation: coinFall linear forwards; filter: drop-shadow(2px 2px 0 #000); }
-@keyframes coinFall { to { transform: translateY(var(--fall)) rotate(540deg); opacity: 0.6; } }
-@media (max-width: 860px), (max-height: 760px) { .cs-pay { display: none; } .cs-stage { height: 100px; } .cs-me { width: 96px; height: 96px; } }
-
-/* =====================================================================
    Conga y visitantes
    ===================================================================== */
 .conga { position: fixed; left: 0; bottom: 8px; z-index: 395; display: flex; gap: 6px; pointer-events: none; transform: translateX(-110%); animation: congaGo 8.5s linear forwards; }
@@ -572,4 +512,135 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 @keyframes npcStep { 50% { margin-bottom: 3px; } }
 @keyframes npcHop { 50% { margin-bottom: 18px; } }
 .mp-list { max-height: min(52vh, 460px); overflow-y: auto; }
-@media (max-height: 900px) { .cs { gap: 8px; } .cs-pay { max-height: 96px; } .cs-stage { height: 104px; } .cs-me { width: 100px; height: 100px; } .cs-bubble { bottom: 84px; } .cs-led { margin: 6px 0; } }
+
+/* =====================================================================
+   Casino de la taquilla: dos tragaperras con cartel, cromados y bandeja
+   ===================================================================== */
+.cs-wrap { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; opacity: 0; transition: opacity 0.25s; overflow: hidden; }
+.cs-wrap.show { opacity: 1; }
+.cs-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, #3a0f3a 0%, #12061e 55%, #05020a 100%); }
+.cs-spots { position: absolute; inset: 0; background: radial-gradient(ellipse 22% 60% at 28% -5%, rgba(61, 200, 255, 0.22), transparent 70%), radial-gradient(ellipse 22% 60% at 72% -5%, rgba(255, 77, 141, 0.22), transparent 70%); animation: csSpots 6s ease-in-out infinite alternate; }
+@keyframes csSpots { to { filter: hue-rotate(40deg); opacity: 0.7; } }
+.cs-carpet { position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background:
+  radial-gradient(circle at 25% 25%, rgba(255, 216, 77, 0.18) 2px, transparent 3px) 0 0 / 28px 28px,
+  radial-gradient(circle at 75% 75%, rgba(255, 77, 141, 0.18) 2px, transparent 3px) 0 0 / 28px 28px,
+  linear-gradient(180deg, transparent, #2a0a1e 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
+.cs-sparks i { position: absolute; left: var(--x); bottom: -10px; width: var(--s); height: var(--s); background: #ffd84d; box-shadow: 0 0 8px #ffd84d; animation: csSpark 7s linear infinite; animation-delay: var(--d); opacity: 0; }
+@keyframes csSpark { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 0.8; } 100% { transform: translateY(-105vh) rotate(360deg); opacity: 0; } }
+.cs { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 98vh; padding: 10px 24px 0; }
+.cs-head { display: flex; align-items: center; gap: 18px; align-self: stretch; }
+.cs-sign { flex: 1; text-align: center; }
+.cs-sign b { display: inline-block; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 26px; color: #fff6c2; text-shadow: 0 0 6px #ffd84d, 0 0 18px #ff8a1f, 0 0 36px #ff4d8d, 3px 3px 0 #6a1438; animation: csSign 4s steps(1) infinite; letter-spacing: 4px; }
+@keyframes csSign { 0%, 18%, 22%, 60%, 64%, 100% { opacity: 1; } 20%, 62% { opacity: 0.35; } }
+.cs-sign small { display: block; margin-top: 6px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: #ff8ad8; letter-spacing: 4px; text-shadow: 0 0 8px #ff4d8d; }
+.cs-bal { padding: 7px 14px; border: 3px solid #ffd84d; background: rgba(0, 0, 0, 0.5); font-family: 'VT323', monospace; font-size: 22px; box-shadow: 0 0 14px rgba(255, 216, 77, 0.35); }
+.cs-bal em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 13px; color: #ffd84d; }
+.cs-x { width: 40px; height: 40px; border: 2px solid var(--line-2); font-size: 15px; color: var(--text-2); background: rgba(0, 0, 0, 0.4); }
+.cs-x:hover { border-color: #ff4d8d; color: #ff4d8d; }
+.cs-row { display: flex; gap: 70px; align-items: flex-start; }
+
+/* Máquina */
+.cs-mach { position: relative; width: 330px; filter: drop-shadow(10px 12px 0 rgba(0, 0, 0, 0.55)); }
+.cs-mach.nope { animation: gcNope 0.4s; }
+.cs-crown { position: relative; height: 104px; margin: 0 14px; padding-top: 26px; text-align: center; background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--mc) 70%, #000), #12061e 75%); border: 4px solid #000; border-bottom: 0; border-radius: 120px 120px 0 0 / 60px 60px 0 0; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--mc) 60%, #fff), inset 0 0 30px color-mix(in srgb, var(--mc) 60%, transparent); overflow: hidden; }
+.cs-bulbs i { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fff6c2; box-shadow: 0 0 8px #ffd84d, 0 0 2px #fff; animation: csBulb 0.6s steps(1) infinite; animation-delay: var(--d); }
+@keyframes csBulb { 50% { background: #6a4a10; box-shadow: none; } }
+.cs-mach.spinning .cs-bulbs i { animation-duration: 0.18s; }
+.cs-mach.win .cs-bulbs i { animation-duration: 0.1s; }
+.cs-title { display: block; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 17px; color: #fff; text-shadow: 0 0 8px var(--mc), 0 0 18px var(--mc), 3px 3px 0 #000; }
+.cs-title span { display: inline-block; animation: csLetter 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.08s); }
+@keyframes csLetter { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-4px); color: #fff6c2; } }
+.cs-crown small { display: block; margin-top: 8px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: color-mix(in srgb, var(--mc) 40%, #fff); }
+.cs-body { position: relative; padding: 12px 18px 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 55%, #1a0a2a) 0%, #160a24 18%, #0c0616 100%); border: 4px solid #000; border-radius: 10px 10px 6px 6px; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--mc) 50%, #000), inset 0 -40px 60px rgba(0, 0, 0, 0.5); }
+.cs-chrome { position: absolute; top: 10px; bottom: 10px; width: 8px; background: linear-gradient(90deg, #6e7a8f, #ffffff 40%, #a7b3c8 60%, #4a5466); border: 2px solid #000; border-radius: 4px; }
+.cs-chrome.l { left: -7px; }
+.cs-chrome.r { right: -7px; }
+.cs-pot { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 8px; padding: 6px; background: #000; border: 2px solid #3a2a00; box-shadow: inset 0 0 12px rgba(255, 216, 77, 0.25); }
+.cs-pot small { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #c9a227; }
+.cs-pot b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 14px; color: #ffd84d; text-shadow: 0 0 10px #ffd84d; }
+.cs-pot.free b { color: #6ff3ff; text-shadow: 0 0 10px #6ff3ff; font-size: 11px; }
+
+/* Ventana de rodillos: tres filas, cristal y línea de premio */
+.cs-window { position: relative; display: flex; gap: 6px; padding: 8px 18px; background: linear-gradient(180deg, #b8860b, #ffd84d 50%, #b8860b); border: 3px solid #000; border-radius: 6px; }
+.cs-reel { position: relative; width: 78px; height: 222px; overflow: hidden; background: linear-gradient(180deg, #8a8a8a 0%, #fff 22%, #fff 78%, #8a8a8a 100%); border: 2px solid #000; }
+.cs-reel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 26%, transparent 74%, rgba(0, 0, 0, 0.55)); }
+.cs-reel.stop { animation: csStop 0.25s ease-out; }
+@keyframes csStop { 40% { transform: translateY(4px); } }
+.cs-strip { display: flex; flex-direction: column; will-change: transform; }
+.cs-strip img { width: 62px; height: 62px; margin: 6px 8px; flex-shrink: 0; image-rendering: pixelated; }
+.cs-mach.spinning .cs-strip img { filter: blur(1.6px) brightness(1.05); }
+.cs-line { position: absolute; left: 14px; right: 14px; top: 50%; height: 3px; margin-top: -1px; background: #ff4d5a; box-shadow: 0 0 8px #ff4d5a; pointer-events: none; opacity: 0.75; }
+.cs-mach.win .cs-line { animation: acBlink 0.2s steps(1) infinite; background: #fff6c2; box-shadow: 0 0 14px #ffd84d; }
+.cs-arrow { position: absolute; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: #ff4d5a; text-shadow: 0 0 6px #ff4d5a; }
+.cs-arrow.l { left: 3px; }
+.cs-arrow.r { right: 3px; }
+.cs-mach.win .cs-arrow { animation: acBlink 0.2s steps(1) infinite; }
+.cs-glass { position: absolute; inset: 8px 18px; pointer-events: none; background: linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 12%, transparent 12% 30%, rgba(255, 255, 255, 0.12) 30% 34%, transparent 34%); }
+
+/* Pantalla de puntos con texto que pasa */
+.cs-led { position: relative; margin: 10px 0; height: 34px; overflow: hidden; background: #1a0303; border: 3px solid #000; box-shadow: inset 0 0 0 2px #3a0000; }
+.cs-led::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, transparent 45%, rgba(0, 0, 0, 0.55) 46%) 0 0 / 3px 3px; pointer-events: none; }
+.cs-led span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; white-space: nowrap; font-family: 'Press Start 2P', monospace; font-size: 10px; color: #ff4d5a; text-shadow: 0 0 6px #ff4d5a; }
+.cs-led.idle span { right: auto; animation: csMarquee 9s linear infinite; }
+@keyframes csMarquee { from { transform: translate(310px, -50%); } to { transform: translate(-110%, -50%); } }
+.cs-mach.win .cs-led span { color: #ffd84d; text-shadow: 0 0 10px #ffd84d; animation: acBlink 0.3s steps(1) infinite; }
+
+/* Mandos: botón redondo de arcade, info y ranura */
+.cs-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-info { padding: 8px 6px; border: 2px solid #000; background: #2a2a3a; color: #c9d2e3; font-family: 'Press Start 2P', monospace; font-size: 6.5px; box-shadow: 0 3px 0 #000; }
+.cs-info:hover { background: #3a3a50; }
+.cs-spin { position: relative; width: 92px; height: 92px; border-radius: 50%; border: 4px solid #000; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mc) 40%, #fff), var(--mc) 45%, color-mix(in srgb, var(--mc) 55%, #000)); box-shadow: 0 7px 0 #000, 0 0 24px color-mix(in srgb, var(--mc) 60%, transparent), inset 0 -6px 0 rgba(0, 0, 0, 0.3); font-family: 'Press Start 2P', monospace; font-size: 9px; color: #fff; text-shadow: 2px 2px 0 #000; animation: csPulse 1.6s ease-in-out infinite; }
+.cs-spin span::before { content: 'GIRAR'; display: block; margin-bottom: 6px; font-size: 10px; }
+.cs-mach.big .cs-spin span::after { content: ' 🪙'; }
+@keyframes csPulse { 50% { box-shadow: 0 7px 0 #000, 0 0 40px var(--mc), inset 0 -6px 0 rgba(0, 0, 0, 0.3); } }
+.cs-spin:hover:not(:disabled) { filter: brightness(1.12); }
+.cs-spin:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 1px 0 #000, inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
+.cs-spin:disabled { filter: grayscale(0.8) brightness(0.6); animation: none; cursor: not-allowed; }
+.cs-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 8px; background: #1a1a24; border: 2px solid #000; }
+.cs-slot i { width: 6px; height: 22px; background: #000; border: 2px solid #ffd84d; border-radius: 3px; box-shadow: 0 0 8px rgba(255, 216, 77, 0.5); }
+.cs-slot small { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #ffd84d; }
+
+/* Tabla de premios (se abre con el botón PREMIOS) */
+.cs-pay { display: grid; gap: 3px; margin-top: 10px; max-height: 190px; overflow-y: auto; padding: 6px; background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
+.cs-pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; background: rgba(255, 255, 255, 0.04); }
+.cs-pl span { display: flex; gap: 2px; }
+.cs-pl img { width: 22px; height: 22px; image-rendering: pixelated; }
+.cs-pl b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 7.5px; color: var(--rc, #ffd84d); text-align: right; }
+
+/* Bandeja donde caen las fichas */
+.cs-tray { position: relative; height: 34px; margin-top: 10px; background: linear-gradient(180deg, #000, #2a2a36); border: 3px solid #000; border-radius: 0 0 14px 14px; box-shadow: inset 0 8px 10px rgba(0, 0, 0, 0.8), 0 0 0 2px #6e7a8f; overflow: hidden; }
+.cs-tray i { position: absolute; bottom: 4px; width: 16px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at 40% 35%, #fff6c2, #ffd84d 45%, #b8860b); border: 1px solid #6a4a10; animation: csCoin 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; transform: rotate(var(--r)); }
+@keyframes csCoin { from { transform: translateY(-60px) rotate(0); } }
+
+/* Palanca cromada con su soporte */
+.cs-lever { position: absolute; right: -40px; top: 190px; width: 34px; height: 170px; }
+.cs-lever em { position: absolute; left: 2px; bottom: 0; width: 26px; height: 44px; background: linear-gradient(90deg, #4a5466, #c9d2e3 45%, #6e7a8f); border: 3px solid #000; border-radius: 6px; }
+.cs-lever i { position: absolute; left: 10px; top: 24px; width: 10px; height: 116px; background: linear-gradient(90deg, #6e7a8f, #ffffff 40%, #a7b3c8 60%, #4a5466); border: 2px solid #000; border-radius: 4px; transform-origin: 50% 100%; }
+.cs-lever b { position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd0d6, #ff4d5a 45%, #8a1020); border: 3px solid #000; box-shadow: 0 0 12px rgba(255, 77, 90, 0.6); }
+.cs-lever:hover b { filter: brightness(1.15); }
+.cs-lever.pull i { animation: csLeverStick 0.7s ease-in-out; }
+.cs-lever.pull b { animation: csLeverBall 0.7s ease-in-out; }
+@keyframes csLeverStick { 40% { transform: scaleY(0.3); } }
+@keyframes csLeverBall { 40% { transform: translateY(80px); } }
+
+/* Tu personaje mirando, con su foco */
+.cs-stage { position: relative; height: 130px; display: flex; align-items: flex-end; justify-content: center; }
+.cs-spot { position: absolute; bottom: -10px; width: 260px; height: 160px; background: radial-gradient(ellipse at 50% 100%, rgba(255, 246, 194, 0.22), transparent 70%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+.cs-me { position: relative; width: 128px; height: 128px; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.5)); }
+.cs-bubble { position: absolute; bottom: 104px; left: calc(50% + 46px); padding: 8px 12px; background: #fff; color: #000; font-family: 'Press Start 2P', monospace; font-size: 9px; white-space: nowrap; box-shadow: 3px 3px 0 #000; animation: lkPop 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); z-index: 2; }
+.cs-bubble::after { content: ''; position: absolute; left: 10px; bottom: -8px; border: 4px solid transparent; border-top-color: #fff; border-left-color: #fff; }
+
+/* Objeto ganado y gran premio */
+.cs-reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 35%, transparent), rgba(0, 0, 0, 0.85) 70%); }
+.cs-bigwin { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); cursor: pointer; }
+.cs-bw { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: gcCard 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.cs-rays { position: absolute; left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px 0 0 -350px; z-index: -1; background: repeating-conic-gradient(rgba(255, 216, 77, 0.35) 0 10deg, transparent 10deg 20deg); -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 65%); animation: gcRays 6s linear infinite; }
+.cs-bw small { font-family: 'Press Start 2P', monospace; font-size: 22px; color: #fff; text-shadow: 0 0 12px #ff4d8d, 4px 4px 0 #6a1438; animation: acBlink 0.4s steps(1) infinite; }
+.cs-bw b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 64px; color: #ffd84d; text-shadow: 6px 6px 0 #6a4a10, 0 0 30px #ffd84d; }
+.cs-bw span { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #fff6c2; letter-spacing: 6px; }
+.coin-rain { position: fixed; inset: 0; z-index: 390; pointer-events: none; }
+.coin-rain i { position: absolute; font-style: normal; animation: coinFall linear forwards; filter: drop-shadow(2px 2px 0 #000); }
+@keyframes coinFall { to { transform: translateY(var(--fall)) rotate(540deg); opacity: 0.6; } }
+
+@media (max-height: 1000px) { .cs-row { zoom: 0.84; } .cs-stage { height: 104px; } .cs-me { width: 100px; height: 100px; } .cs-bubble { bottom: 84px; } }
+@media (max-height: 800px) { .cs-row { zoom: 0.7; } .cs-sign b { font-size: 20px; } }

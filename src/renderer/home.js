@@ -96,7 +96,7 @@ const home = {
     const day = gameOfTheDay();
     const tiles = recent.map((g) => this.contTile(g)).join('');
     return `<div class="hm-cont-wrap"><h4 class="hm-sec">Continúa donde lo dejaste</h4>
-        <div class="hm-conts n${recent.length}">${tiles || '<p class="muted hm-none">Aún no has jugado a nada con Arcadia. ¡Elige uno abajo!</p>'}</div></div>
+        <div class="hm-conts n${recent.length}">${tiles || '<p class="muted hm-none">Aún no has jugado a nada con Arcalis. ¡Elige uno abajo!</p>'}</div></div>
       ${day ? this.dayCard(day) : ''}`;
   },
 

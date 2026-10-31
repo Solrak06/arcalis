@@ -3,7 +3,7 @@
 
 const THEMES = [
   {
-    id: 'neon', name: 'Neón', desc: 'Violeta y magenta sobre negro azulado. El clásico de Arcadia.',
+    id: 'neon', name: 'Neón', desc: 'Violeta y magenta sobre negro azulado. El clásico de Arcalis.',
     accent: '#7c5cff', vars: {},
   },
   {

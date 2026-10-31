@@ -1,12 +1,12 @@
 {
-  "name": "arcadia",
-  "productName": "Arcadia",
+  "name": "arcalis",
+  "productName": "Arcalis",
   "version": "2.1.0",
   "description": "Launcher y gestor de biblioteca de juegos para Windows, con sala arcade, logros y antivirus integrados",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "package": "electron-packager . Arcadia --platform=win32 --arch=x64 --out=dist --overwrite --icon=src/renderer/icon.ico --extra-resource=scripts --ignore=^/dist --app-copyright=carlos"
+    "package": "electron-packager . Arcalis --platform=win32 --arch=x64 --out=dist --overwrite --icon=src/renderer/icon.ico --extra-resource=scripts --ignore=^/dist --app-copyright=carlos"
   },
   "author": "carlos",
   "license": "MIT",

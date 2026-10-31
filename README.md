@@ -1,10 +1,10 @@
-# Arcadia
+# Arcalis
 
 Launcher y gestor de biblioteca de juegos para Windows, hecho con Electron. Reúne todos tus juegos en un sitio, les pone portada, logo, tráiler y descripción solo, y los lanza contando el tiempo que juegas.
 
 ## Qué hace
 
-- **Biblioteca automática.** Elige la carpeta donde tienes los accesos directos (`.lnk` / `.url`) o las carpetas de tus juegos y Arcadia los reconoce. También importa desde Playnite y Steam.
+- **Biblioteca automática.** Elige la carpeta donde tienes los accesos directos (`.lnk` / `.url`) o las carpetas de tus juegos y Arcalis los reconoce. También importa desde Playnite y Steam.
 - **Información descargada sola.** Limpia el nombre de cada juego (quita versiones, builds, etiquetas de repack…), lo busca en la tienda de Steam y descarga portada, fondo, logo, capturas, tráiler, descripción, géneros y reseñas. Si no está en Steam, prueba con Wikipedia. El icono sale del propio ejecutable; si este no trae icono propio, se usa el oficial de Steam.
 - **Inicio** con carrusel de destacados, «continúa donde lo dejaste», juego del día, tu semana y tus últimos logros.
 - **Cinco vistas de biblioteca**: escaparate, cuadrícula, detalles, cartuchos y lista, con filtros, grupos, colecciones y búsqueda (Ctrl+F, Ctrl+K).
@@ -12,10 +12,10 @@ Launcher y gestor de biblioteca de juegos para Windows, hecho con Electron. Reú
 - **Logros de cada juego** con la lista oficial de Steam (icono, descripción y % de jugadores). Se detectan solos leyendo los archivos que guardan los emuladores de Steam (Goldberg / GSE, CODEX, RUNE, OnlineFix, EMPRESS) y avisa con una notificación de Windows en cuanto consigues uno. También se pueden marcar a mano.
 - **Perfil de jugador** con nivel, experiencia, rangos y logros propios (algunos secretos).
 - **Personaje pixel y taquilla.** Tu avatar se compone por piezas y se sombrea solo: cabezas, ojos, bocas, gorros, accesorios, mascotas, trajes completos (plátano, dino, tiburón, astronauta…), fondos, marcos, títulos y efectos para el nombre. Más de 100 coleccionables con rareza, tres conjuntos guardados y un personaje que parpadea y reacciona.
-- **Fichas y máquina de cápsulas.** Ganas fichas jugando, subiendo de nivel, con logros, cada día que abres Arcadia y con las **misiones diarias**; las gastas en cápsulas (de una en una o de cinco en cinco) que nunca repiten objeto.
+- **Fichas y máquina de cápsulas.** Ganas fichas jugando, subiendo de nivel, con logros, cada día que abres Arcalis y con las **misiones diarias**; las gastas en cápsulas (de una en una o de cinco en cinco) que nunca repiten objeto.
 - **Secretos.** Diez easter eggs escondidos por la app, uno de ellos un minijuego, con premios exclusivos. Y adornos de temporada en Halloween y Navidad.
 - **Analizador de virus** con Microsoft Defender: analiza un juego, toda la biblioteca o cualquier carpeta. Por defecto hace un análisis semanal en segundo plano, que avanza por partes y se pausa mientras juegas. Solo informa, no borra nada.
-- **Música** compuesta en directo con WebAudio (sin archivos): doce canciones (synthwave, lo-fi, chiptune, ambient, jefe final, lluvia synth, house, tienda RPG, caverna, carreras, bossa y terror 8 bits), suena al abrir Arcadia, tiene reproductor en la barra superior y se calla sola mientras juegas.
+- **Música** compuesta en directo con WebAudio (sin archivos): doce canciones (synthwave, lo-fi, chiptune, ambient, jefe final, lluvia synth, house, tienda RPG, caverna, carreras, bossa y terror 8 bits), suena al abrir Arcalis, tiene reproductor en la barra superior y se calla sola mientras juegas.
 - **Modo arcade y modo consola** a pantalla completa, manejables con mando.
 - **Temas** (neón, Game Boy, ámbar, fósforo verde…), efecto CRT, fuentes pixel y fondos de iconos.
 - **Opciones** por secciones (apariencia, pantalla, sonido, jugador, progreso, arcade, inicio, datos, controles) y una **guía** que explica cómo se reconocen los logros, cómo funciona el analizador de virus, la experiencia, las fichas y la privacidad.
@@ -33,7 +33,7 @@ Pensado para bibliotecas grandes: lo que queda fuera de pantalla no se maqueta n
 
 ```bash
 git clone <url-de-este-repositorio>
-cd arcadia
+cd arcalis
 npm install
 npm start
 ```
@@ -46,11 +46,11 @@ Al abrirlo por primera vez te pide la carpeta de tus juegos; a partir de ahí to
 npm run package
 ```
 
-Genera `dist/Arcadia-win32-x64/Arcadia.exe`. Esa carpeta se puede copiar a cualquier sitio: es la app completa.
+Genera `dist/Arcalis-win32-x64/Arcalis.exe`. Esa carpeta se puede copiar a cualquier sitio: es la app completa.
 
 ## Dónde guarda los datos
 
-Todo lo tuyo (biblioteca, portadas descargadas, tiempos de juego, logros y ajustes) se guarda en `%APPDATA%\Arcadia`, nunca en la carpeta del programa. Desde Ajustes → Datos se puede exportar la biblioteca o abrir esa carpeta.
+Todo lo tuyo (biblioteca, portadas descargadas, tiempos de juego, logros y ajustes) se guarda en `%APPDATA%\Arcalis`, nunca en la carpeta del programa. Desde Ajustes → Datos se puede exportar la biblioteca o abrir esa carpeta.
 
 ## Estructura
 

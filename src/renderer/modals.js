@@ -137,7 +137,7 @@ async function deleteGames(ids) {
   const names = ids.map((id) => gameById(id)?.name).filter(Boolean);
   const ok = await confirmDialog(
     'Eliminar de la biblioteca',
-    `¿Quitar <b>${esc(names.join(', '))}</b> de Arcadia? Los archivos del juego no se borran, pero sí su tiempo de juego e historial.`,
+    `¿Quitar <b>${esc(names.join(', '))}</b> de Arcalis? Los archivos del juego no se borran, pero sí su tiempo de juego e historial.`,
     'Eliminar',
     true
   );
@@ -440,7 +440,7 @@ async function importDialog() {
          ${card('playnite', 'Importar desde Playnite', 'Trae juegos, portadas, tiempo jugado, estados y notas de tu instalación de Playnite.', '<svg viewBox="0 0 24 24"><path d="M5 4v16l15-8Z"/></svg>', avail.playnite)}
          ${card('steam', 'Steam', 'Detecta los juegos instalados en tus bibliotecas de Steam.', '<svg viewBox="0 0 24 24"><circle cx="15" cy="9" r="4"/><circle cx="8" cy="16" r="3"/><path d="m10.5 14.5 2-3"/></svg>')}
          ${card('epic', 'Epic Games', 'Lee los manifiestos de Epic Games Launcher.', '<svg viewBox="0 0 24 24"><path d="M5 3h14v14l-7 4-7-4Z"/></svg>', avail.epic)}
-         ${card('folder', 'Escanear carpeta', 'Elige una carpeta con una subcarpeta por juego y Arcadia encontrará el ejecutable de cada uno.', ICONS.folder)}
+         ${card('folder', 'Escanear carpeta', 'Elige una carpeta con una subcarpeta por juego y Arcalis encontrará el ejecutable de cada uno.', ICONS.folder)}
          ${card('exe', 'Añadir ejecutable', 'Selecciona uno o varios .exe. También puedes arrastrarlos a la ventana.', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>')}
          ${card('manual', 'Juego manual', 'Crea una entrada vacía (juegos de consola, físicos, emulados…).', ICONS.edit)}
          ${card('metadata', 'Completar lo que falta', `Busca en Steam y Wikipedia portadas, logos, capturas y descripciones para los ${state.games.filter((g) => !g.cover || !g.background || !g.description || !g.logo || !g.screenshots?.length).length} juegos a los que les falta algo.`, ICONS.cloud)}

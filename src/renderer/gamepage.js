@@ -52,7 +52,7 @@ function renderGamePage(el, g, info) {
         ${kpi('Primera sesión', first ? fmtDate(first) : '—')}
         ${kpi('Añadido', fmtDate(g.added))}
       </div>
-      ${activityHtml(g) || '<p class="muted">Aún no hay sesiones registradas desde Arcadia. Juega y aquí verás tu actividad semana a semana.</p>'}
+      ${activityHtml(g) || '<p class="muted">Aún no hay sesiones registradas desde Arcalis. Juega y aquí verás tu actividad semana a semana.</p>'}
       <button class="btn sm" data-addtime="${g.id}">+ Añadir tiempo manualmente</button>`,
     notes: `<div class="gp-notes">
       <div class="dsec"><h4>Notas personales</h4><textarea class="notes big" placeholder="Apunta trucos, dónde lo dejaste, opiniones…">${esc(g.notes)}</textarea></div>

@@ -46,7 +46,7 @@ function whatsNew() {
   if (state.settings.seenVersion === APP_VERSION || !state.games.length) return saveSettings({ seenVersion: APP_VERSION });
   saveSettings({ seenVersion: APP_VERSION });
   const el = h(`<div class="wn-wrap"><div class="wn-bg"></div><div class="wn deco">
-      <div class="wn-head"><small>ARCADIA v${APP_VERSION}</small><b>NOVEDADES</b></div>
+      <div class="wn-head"><small>ARCALIS v${APP_VERSION}</small><b>NOVEDADES</b></div>
       <div class="wn-list">${WHATS_NEW.map(([ic, t, d], i) => `<div class="wn-item" style="--i:${i}"><span>${ic}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></div>`).join('')}</div>
       <div class="wn-btns"><button class="wn-go">🧥 ABRIR LA TAQUILLA</button><button class="wn-ok">¡A JUGAR!</button></div>
     </div></div>`);
@@ -155,14 +155,14 @@ const TIPS = [
   'Ctrl+R elige un juego al azar si no sabes a qué jugar.',
   'F11 o el botón Start del mando abren la sala arcade.',
   'Pulsa tu perfil de arriba a la derecha para abrir la taquilla.',
-  'Cada día que abres Arcadia ganas fichas. Si vienes días seguidos, más.',
+  'Cada día que abres Arcalis ganas fichas. Si vienes días seguidos, más.',
   'En la ficha de un juego, la pestaña «Logros» tiene la lista oficial de Steam.',
   'Arrastra un .exe o un acceso directo a la ventana para añadir un juego.',
   'Haz clic derecho en una portada para cambiar su estado, editarla o analizarla.',
   'En la sala arcade, R hace girar la ruleta y M corta la música.',
   'Con F2 editas el juego seleccionado: nombre, portada, argumentos…',
   'En Opciones → Guía se explica cómo funciona todo por dentro.',
-  'Hay secretos escondidos por Arcadia. ¿Ya has probado a hacerle caso a las recreativas?',
+  'Hay secretos escondidos por Arcalis. ¿Ya has probado a hacerle caso a las recreativas?',
   'Puntuar tus juegos da experiencia (y te ayuda a acordarte de cuáles te gustaron).',
   'La música se calla sola mientras juegas y vuelve cuando cierras el juego.',
 ];

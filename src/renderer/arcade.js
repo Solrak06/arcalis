@@ -56,7 +56,7 @@ const arcadeMode = {
       <div class="ac-sky"><div class="ac-stars"></div><div class="ac-sun"></div><div class="ac-mountains"></div></div>
       <div class="ac-floor"><div class="ac-grid"></div></div>
       <header class="ac-top">
-        <div class="ac-brand">ARCADIA</div>
+        <div class="ac-brand">ARCALIS</div>
         <div class="ac-cats"></div>
         <div class="ac-player"></div>
         <div class="ac-score"><span>1UP</span><b class="ac-clock"></b></div>

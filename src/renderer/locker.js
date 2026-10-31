@@ -82,7 +82,9 @@ const LK_ITEMS = {
   'fx:whiskers': { r: 'common' }, 'fx:warpaint': { r: 'rare' }, 'fx:teardrop': { r: 'rare' }, 'fx:glitter': { r: 'epic' }, 'fx:nosebandage': { r: 'common' }, 'fx:heart': { r: 'common' },
   'hair:afro': { r: 'rare' }, 'hair:mohawk': { r: 'common' }, 'hair:wavy': { r: 'common' }, 'hair:braids': { r: 'rare' }, 'hair:manbun': { r: 'rare' },
   'hair:spacebuns': { r: 'common' }, 'hair:emo': { r: 'rare' }, 'hair:mullet': { r: 'epic' }, 'hair:dreads': { r: 'rare' },
-  'hat:tiara': { r: 'rare' }, 'hat:catears': { r: 'rare' }, 'hat:flowercrown': { r: 'epic' }, 'hat:bow': { r: 'common' }, 'hat:helmet': { r: 'legendary' },
+  'hat:tiara': { r: 'rare' }, 'hat:catears': { r: 'rare' }, 'hat:flowercrown': { r: 'epic' }, 'hat:bow': { r: 'common' }, 'hat:helmet': { r: 'legendary' }, 'hat:grad': { r: 'common' }, 'hat:tricorn': { r: 'rare' }, 'hat:mushroom': { r: 'rare' },
+  'top:kimono': { r: 'rare' }, 'top:labcoat': { r: 'common' }, 'suit:unicorn': { r: 'legendary' }, 'suit:bearsuit': { r: 'common' }, 'suit:cactus': { r: 'rare' },
+  'pet:fox': { r: 'rare' }, 'pet:panda': { r: 'epic' }, 'pet:axolotl': { r: 'epic' }, 'pet:ufo': { r: 'legendary' },
   'top:suit': { r: 'rare' }, 'top:tux': { r: 'epic' }, 'top:jersey': { r: 'common' }, 'top:overalls': { r: 'common' }, 'top:armor': { r: 'legendary' },
   'top:hawaiian': { r: 'rare' }, 'top:cape': { r: 'epic' }, 'top:tracksuit': { r: 'common' },
   'acc:nerd': { r: 'common' }, 'acc:sunnies': { r: 'rare' }, 'acc:aviator': { r: 'epic' }, 'acc:glasses3d': { r: 'rare' }, 'acc:monocle': { r: 'epic' },
@@ -112,7 +114,7 @@ const LK_ITEMS = {
   'title:backlog': { r: 'common' }, 'title:nofinish': { r: 'common' }, 'title:menu': { r: 'rare' }, 'title:npc': { r: 'common' }, 'title:boss': { r: 'epic' },
   'title:insert': { r: 'common' }, 'title:pixel': { r: 'rare' }, 'title:toaster': { r: 'rare' }, 'title:lag': { r: 'common' }, 'title:rage': { r: 'rare' },
   'title:onemore': { r: 'epic' }, 'title:pause': { r: 'common' }, 'title:pro': { r: 'common' }, 'title:kb': { r: 'rare' }, 'title:sidequest': { r: 'rare' }, 'title:checkpoint': { r: 'common' }, 'title:loading': { r: 'rare' }, 'title:achgod': { r: 'legendary' }, 'title:potato': { r: 'epic' }, 'title:save': { r: 'common' }, 'title:tutorial': { r: 'common' }, 'title:easy': { r: 'rare' },
-  'title:owl': { r: 'secret', secret: 'night', hint: 'Abre Arcadia de madrugada, entre las 0 y las 5.' },
+  'title:owl': { r: 'secret', secret: 'night', hint: 'Abre Arcalis de madrugada, entre las 0 y las 5.' },
   'title:collector': { r: 'reward', ach: 'col50' }, 'title:critic': { r: 'reward', ach: 'critic' }, 'title:hunter': { r: 'reward', ach: 'hunter50' },
   'title:legend': { r: 'reward', level: 20 }, 'title:loyal': { r: 'reward', streak: 7 },
   'title:konami': { r: 'secret', secret: 'konami', hint: 'Un código muy antiguo, de los de mando con cruceta.' },
@@ -120,7 +122,7 @@ const LK_ITEMS = {
   'title:touch': { r: 'secret', secret: 'poke', hint: 'Al personaje no le gusta que le den tantos toques…' },
   'title:dj': { r: 'secret', secret: 'dj', hint: 'Escucha todas las pistas del reproductor.' },
   'title:roll': { r: 'secret', secret: 'roll', hint: 'Pídele al buscador una maniobra de piloto de nave.' },
-  'title:credits': { r: 'secret', secret: 'credits', hint: 'Los créditos están donde pone la versión de Arcadia.' },
+  'title:credits': { r: 'secret', secret: 'credits', hint: 'Los créditos están donde pone la versión de Arcalis.' },
   'title:ghost': { r: 'season', season: 'halloween' }, 'title:elf': { r: 'season', season: 'xmas' },
   'nfx:neon': { r: 'common' }, 'nfx:gold': { r: 'rare' }, 'nfx:rainbow': { r: 'epic' }, 'nfx:fire': { r: 'legendary' },
   'title:snake': { r: 'secret', secret: 'snake', hint: 'Las recreativas esconden un minijuego: escribe en el buscador el nombre de un bicho que se arrastra.' },
@@ -174,6 +176,8 @@ function itemLabel(slot, id) {
 }
 
 function cosmeticOwned(slot, id) {
+  // Ajuste de revisión: todo desbloqueado.
+  if (state.settings.unlockAll) return true;
   if (LK_BASE[slot]?.includes(id)) return true;
   const key = `${slot}:${id}`;
   if (!LK_ITEMS[key]) return true;
@@ -302,7 +306,7 @@ async function unlockSecret(key) {
   return true;
 }
 
-// Visita diaria: fichas cada día que abres Arcadia, más si llevas racha.
+// Visita diaria: fichas cada día que abres Arcalis, más si llevas racha.
 async function dailyVisit() {
   const today = new Date().toDateString();
   const s = state.settings;
@@ -553,7 +557,7 @@ const locker = {
           if (rar.w) how = 'En la tragaperras';
           else if (it.level) how = `Llega al nivel ${it.level}`;
           else if (it.ach) how = `Logro «${ACHIEVEMENTS.find((a) => a.id === it.ach)?.name || it.ach}»`;
-          else if (it.streak) how = `Abre Arcadia ${it.streak} días seguidos`;
+          else if (it.streak) how = `Abre Arcalis ${it.streak} días seguidos`;
           else if (it.pulls) how = `Juega ${it.pulls} tiradas en las tragaperras`;
           else if (it.season) how = `Solo en ${SEASONS[it.season].label} ${SEASONS[it.season].icon}`;
           else if (it.secret) how = it.hint;
@@ -684,7 +688,7 @@ const locker = {
     if (t.closest('[data-lk-png]')) {
       const a = document.createElement('a');
       a.href = state.settings.avatarMode === 'invader' ? avatarUrl(state.settings.avatarSeed || 'arcadia', 32) : heroAvatarUrl(state.settings.avatar, 32);
-      a.download = `${playerName().replace(/[^\w-]+/g, '_') || 'jugador'}-arcadia.png`;
+      a.download = `${playerName().replace(/[^\w-]+/g, '_') || 'jugador'}-arcalis.png`;
       a.click();
       sfx.coin();
       return;
@@ -813,7 +817,7 @@ const locker = {
   for (const ev of ['pointermove', 'keydown', 'wheel', 'pointerdown']) document.addEventListener(ev, resetIdle, { passive: true });
   resetIdle();
 
-  // Madrugada: también si Arcadia ya estaba abierta al pasar la medianoche.
+  // Madrugada: también si Arcalis ya estaba abierta al pasar la medianoche.
   setInterval(() => {
     if (new Date().getHours() < 5 && !document.hidden && !document.body.classList.contains('gaming')) unlockSecret('night');
   }, 600000);
@@ -833,7 +837,7 @@ const locker = {
 // Créditos (secreto): pantalla con texto que sube, como al final de un juego.
 function showCredits() {
   const lines = [
-    ['ARCADIA', 'big'], ['', ''], ['DIRECCIÓN', 'h'], [playerName(), ''], ['', ''], ['PROGRAMACIÓN NOCTURNA', 'h'], ['Un montón de café', ''], ['y algún bug que se convirtió en feature', ''], ['', ''],
+    ['ARCALIS', 'big'], ['', ''], ['DIRECCIÓN', 'h'], [playerName(), ''], ['', ''], ['PROGRAMACIÓN NOCTURNA', 'h'], ['Un montón de café', ''], ['y algún bug que se convirtió en feature', ''], ['', ''],
     ['MÚSICA', 'h'], ['Osciladores cuadrados de segunda mano', ''], ['', ''], ['PRUEBAS', 'h'], ['Un gato que pisó el teclado', ''], ['', ''],
     ['AGRADECIMIENTOS', 'h'], ['A todos los juegos de tu biblioteca', ''], ['(sí, también a los que no has estrenado)', ''], ['', ''], ['', ''], ['GRACIAS POR JUGAR', 'big'], ['', ''], ['PRESS ESC', 'blink'],
   ];

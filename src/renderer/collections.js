@@ -120,7 +120,7 @@ const collections = {
 document.addEventListener('dragstart', (e) => {
   const item = e.target.closest?.('#view [data-id], #page-home [data-id]');
   if (!item || item.classList.contains('detail')) return;
-  e.dataTransfer.setData('application/x-arcadia-game', item.dataset.id);
+  e.dataTransfer.setData('application/x-arcalis-game', item.dataset.id);
   e.dataTransfer.effectAllowed = 'copy';
   const img = $('img', item);
   if (img) e.dataTransfer.setDragImage(img, img.width / 2, img.height / 2);
@@ -132,14 +132,14 @@ document.addEventListener('dragend', () => {
 });
 document.addEventListener('dragover', (e) => {
   const t = e.target.closest?.('.sb-col');
-  if (!t || !e.dataTransfer.types.includes('application/x-arcadia-game')) return;
+  if (!t || !e.dataTransfer.types.includes('application/x-arcalis-game')) return;
   e.preventDefault();
   $$('.sb-col.drop').forEach((x) => x !== t && x.classList.remove('drop'));
   t.classList.add('drop');
 });
 document.addEventListener('drop', (e) => {
   const t = e.target.closest?.('.sb-col');
-  const id = e.dataTransfer.getData('application/x-arcadia-game');
+  const id = e.dataTransfer.getData('application/x-arcalis-game');
   if (!t || !id) return;
   e.preventDefault();
   e.stopPropagation();

@@ -10,8 +10,17 @@ const { pathToFileURL } = require('url');
 // Rutas y almacenamiento
 // ---------------------------------------------------------------------------
 // Modo de prueba: ventana fuera de pantalla + carpeta de datos aparte.
-const TEST_FILE = process.env.ARCADIA_TEST;
-if (process.env.ARCADIA_USERDATA) app.setPath('userData', process.env.ARCADIA_USERDATA);
+const TEST_FILE = process.env.ARCALIS_TEST;
+if (process.env.ARCALIS_USERDATA) app.setPath('userData', process.env.ARCALIS_USERDATA);
+// Antes se llamaba Arcadia: la primera vez se copian los datos de la carpeta
+// antigua (biblioteca, portadas, tiempos, logros y personaje). Esa carpeta no se borra.
+if (!process.env.ARCALIS_USERDATA) {
+  const oldData = path.join(app.getPath('appData'), 'Arcadia', 'data');
+  const newData = path.join(app.getPath('userData'), 'data');
+  try {
+    if (!fs.existsSync(newData) && fs.existsSync(oldData)) fs.cpSync(oldData, newData, { recursive: true });
+  } catch {}
+}
 const DATA_DIR = path.join(app.getPath('userData'), 'data');
 const MEDIA_DIR = path.join(DATA_DIR, 'media');
 const DB_FILE = path.join(DATA_DIR, 'library.json');
@@ -284,7 +293,7 @@ $fast = $false
 try {
   Add-Type -ErrorAction Stop -TypeDefinition @'
 using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
-public static class ArcadiaProc {
+public static class ArcalisProc {
   [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
@@ -307,7 +316,7 @@ public static class ArcadiaProc {
 while ($true) {
   $n = 0
   try {
-    if ($fast) { $n = [ArcadiaProc]::Count($Dir) }
+    if ($fast) { $n = [ArcalisProc]::Count($Dir) }
     else { $n = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }).Count }
   } catch {}
   [Console]::Out.WriteLine($n)
@@ -539,7 +548,7 @@ async function importPlaynite(progress) {
   const script = app.isPackaged
     ? path.join(process.resourcesPath, 'scripts', 'playnite-export.ps1')
     : path.join(__dirname, '..', 'scripts', 'playnite-export.ps1');
-  const tmp = path.join(app.getPath('temp'), `arcadia-pn-${Date.now()}`);
+  const tmp = path.join(app.getPath('temp'), `arcalis-pn-${Date.now()}`);
   const out = path.join(tmp, 'export.json');
   await fsp.mkdir(tmp, { recursive: true });
   await runPowerShellFile(script, ['-LibraryDir', path.join(dataDir, 'library'), '-LiteDbDll', dll, '-OutFile', out, '-TempDir', tmp]);
@@ -799,7 +808,7 @@ async function addFromExe(exePath) {
 }
 
 // --- Accesos directos (.lnk / .url) ------------------------------------------
-const SHORTCUT_SKIP = /playnite|arcadia|uninstall|desinstalar|unins|readme|manual|setup|config(uration)?$|launcher settings|website|soporte|support/i;
+const SHORTCUT_SKIP = /playnite|arcadia|arcalis|uninstall|desinstalar|unins|readme|manual|setup|config(uration)?$|launcher settings|website|soporte|support/i;
 
 function readUrlShortcut(file) {
   const text = fs.readFileSync(file, 'utf8');
@@ -1133,7 +1142,7 @@ async function suggestShortcutFolders() {
 // ---------------------------------------------------------------------------
 // Metadatos (Steam Store sin clave de API, con Wikipedia como respaldo)
 // ---------------------------------------------------------------------------
-const UA = { 'User-Agent': 'Arcadia/1.1 (game library)' };
+const UA = { 'User-Agent': 'Arcalis/1.1 (game library)' };
 const STEAM_CDN = 'https://shared.steamstatic.com/store_item_assets/steam/apps';
 
 async function steamSearch(term) {
@@ -1789,7 +1798,7 @@ function announceAch(news, notify) {
   for (const { game, fresh } of news) {
     broadcast('ach:unlocked', { gameId: game.id, gameName: game.name, items: fresh.slice(0, 6) });
     if (db.settings.achNotify === false || !Notification.isSupported()) continue;
-    // Con el juego delante, Arcadia está minimizada: aviso de Windows.
+    // Con el juego delante, Arcalis está minimizada: aviso de Windows.
     if (win && !win.isDestroyed() && win.isFocused()) continue;
     for (const a of fresh.slice(0, 3)) {
       (async () => {
@@ -1954,7 +1963,7 @@ async function scanTargets(targets, auto) {
 }
 
 // Análisis semanal: se comprueba al abrir y cada hora; solo arranca si
-// Arcadia lleva un rato abierta y no estás jugando.
+// Arcalis lleva un rato abierta y no estás jugando.
 const AUTO_SCAN_EVERY = 7 * 86400000;
 function autoScanDue() {
   if (db.settings.autoScan === false || !defenderExe()) return false;
@@ -1987,7 +1996,7 @@ async function autoScanTick() {
     .map((g) => ({ gameId: g.id, name: g.name, threats: g.scan.threats }));
   broadcast('scan:auto', { state: 'done', total: all.length, threats: bad });
   if (bad.length && Notification.isSupported()) {
-    new Notification({ title: '⚠ Arcadia · análisis semanal', body: `Microsoft Defender ha encontrado amenazas en: ${bad.map((r) => r.name).join(', ')}` }).show();
+    new Notification({ title: '⚠ Arcalis · análisis semanal', body: `Microsoft Defender ha encontrado amenazas en: ${bad.map((r) => r.name).join(', ')}` }).show();
   }
 }
 
@@ -2247,7 +2256,7 @@ function registerIpc() {
   handle('library:export', async () => {
     const r = await dialog.showSaveDialog(win, {
       title: 'Exportar biblioteca',
-      defaultPath: `arcadia-${new Date().toISOString().slice(0, 10)}.json`,
+      defaultPath: `arcalis-${new Date().toISOString().slice(0, 10)}.json`,
       filters: [{ name: 'JSON', extensions: ['json'] }],
     });
     if (r.canceled) return null;
@@ -2279,7 +2288,7 @@ function updateTray() {
     .sort((a, b) => (b.lastPlayed > a.lastPlayed ? 1 : -1))
     .slice(0, 8);
   const menu = Menu.buildFromTemplate([
-    { label: 'Abrir Arcadia', click: () => (win.show(), win.focus()) },
+    { label: 'Abrir Arcalis', click: () => (win.show(), win.focus()) },
     { type: 'separator' },
     ...(running.size
       ? [...running.keys()].map((id) => ({ label: `▶ Jugando: ${db.games.find((g) => g.id === id)?.name}`, enabled: false }))
@@ -2290,7 +2299,7 @@ function updateTray() {
     { label: 'Salir', click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
-  tray.setToolTip(running.size ? `Arcadia — jugando ${running.size} juego(s)` : 'Arcadia');
+  tray.setToolTip(running.size ? `Arcalis — jugando ${running.size} juego(s)` : 'Arcalis');
 }
 
 function createWindow() {
@@ -2400,7 +2409,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.arcadia.launcher');
+    app.setAppUserModelId('com.arcalis.launcher');
     loadDb();
     protocol.handle('media', async (req) => {
       const url = new URL(req.url);

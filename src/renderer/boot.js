@@ -27,7 +27,7 @@ const boot = {
     el.innerHTML = `<div class="boot-crt"></div>
       <div class="boot-in">
         <svg class="boot-logo" viewBox="0 0 32 32"><path d="M16 3 29 27H3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="19" r="3" fill="currentColor"/></svg>
-        <h1 class="boot-title" data-text="ARCADIA">ARCADIA</h1>
+        <h1 class="boot-title" data-text="ARCALIS">ARCALIS</h1>
         <p class="boot-sub">GAME LIBRARY SYSTEM · ${new Date().getFullYear()}</p>
         <div class="boot-bar"><i></i></div>
         <img class="boot-av" src="${avatarUrl()}" alt="">

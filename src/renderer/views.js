@@ -331,7 +331,7 @@ function cartHtml(g) {
         ${g.cover ? '' : `<div class="cart-name">${esc(g.name)}</div>`}
         ${state.running[g.id] ? '<div class="live"><i></i>Jugando</div>' : ''}
       </div>
-      <div class="cart-brand">ARCADIA</div>
+      <div class="cart-brand">ARCALIS</div>
       <button class="play-fab" data-play="${g.id}" title="Jugar"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5Z"/></svg></button>
       ${g.favorite ? '<i class="cart-fav">♥</i>' : ''}
     </div>

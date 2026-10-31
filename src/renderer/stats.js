@@ -124,7 +124,7 @@ function renderStats() {
     ${achievementsHtml()}
     ${gameAchStatsHtml()}
     ${collectionStatsHtml()}
-    <div class="card-box full"><h3>Actividad del último año <small>${sessions.length ? `${sessions.length} sesiones registradas` : 'se llena a medida que juegas desde Arcadia'}</small></h3>${heatmapHtml(sessions)}</div>
+    <div class="card-box full"><h3>Actividad del último año <small>${sessions.length ? `${sessions.length} sesiones registradas` : 'se llena a medida que juegas desde Arcalis'}</small></h3>${heatmapHtml(sessions)}</div>
     <div class="stats-grid">
       <div class="card-box"><h3>Más jugados</h3>${hbarChart(top, { clickable: true })}</div>
       <div class="card-box"><h3>Tiempo por género</h3>${hbarChart(genres)}</div>
@@ -140,7 +140,7 @@ function renderStats() {
                 return `<div class="rs" data-open="${g.id}">${iconHtml(g)}<span>${esc(g.name)}</span><small>${fmtRelative(s.end)}</small><b>${fmtTime(s.seconds)}</b></div>`;
               })
               .join('')}</div>`
-          : '<div class="muted pad">Aún no hay sesiones. Lanza un juego desde Arcadia y el tiempo se registrará automáticamente.</div>'
+          : '<div class="muted pad">Aún no hay sesiones. Lanza un juego desde Arcalis y el tiempo se registrará automáticamente.</div>'
       }</div>
     </div>
   </div>`;

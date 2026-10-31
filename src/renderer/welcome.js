@@ -23,7 +23,7 @@ const welcome = {
     $('.wl-body', el).innerHTML = `<div class="wl-intro">
       <div class="wl-mark"><svg viewBox="0 0 32 32"><defs><linearGradient id="wlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs><path d="M16 3 29 27H3Z" fill="none" stroke="url(#wlg)" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="19" r="3" fill="url(#wlg)"/></svg></div>
       <h1>Tu biblioteca, como en una consola</h1>
-      <p>Elige la carpeta donde tienes tus juegos o sus <b>accesos directos</b>. Arcadia los reconoce y descarga solo las portadas, logos, tráileres y capturas de cada uno.</p>
+      <p>Elige la carpeta donde tienes tus juegos o sus <b>accesos directos</b>. Arcalis los reconoce y descarga solo las portadas, logos, tráileres y capturas de cada uno.</p>
       <button class="wl-pick" data-wl="pick">
         <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
         <span><b>Elegir carpeta de juegos</b><small>Accesos directos (.lnk / .url) o una carpeta por juego</small></span>

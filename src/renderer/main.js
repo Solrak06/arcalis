@@ -78,7 +78,7 @@ function refresh() {
 
 const checkAchievementsSoon = debounce(checkAchievements, 1500);
 
-// Mientras hay un juego abierto, Arcadia se queda quieta para no restarle
+// Mientras hay un juego abierto, Arcalis se queda quieta para no restarle
 // rendimiento: sin animaciones, estrellas, tráileres ni carrusel.
 function setGaming(on) {
   if (document.body.classList.contains('gaming') === on) return;

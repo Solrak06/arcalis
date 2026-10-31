@@ -449,6 +449,35 @@ const AV_HATS = {
       return null;
     },
   },
+  grad: {
+    label: 'BIRRETE',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (x === 25 && y >= 4 && y <= 10) return y >= 9 ? 'Y' : 'y';
+      if (y >= 3 && y <= 5 && adx <= 12 - Math.abs(y - 4) * 4) return y === 3 ? 'l' : 'X';
+      if (y >= 6 && y <= 9 && adx <= 8.5) return 'X';
+      return null;
+    },
+  },
+  tricorn: {
+    label: 'TRICORNIO',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (ell(x, y, 16, 5, 1.3, 1.3)) return 'W';
+      if (y >= 7 && y <= 9 && adx <= 13 && !(y === 7 && adx < 9)) return y === 9 ? 'Y' : 'X';
+      if (adx > 10 && adx <= 13.5 && y >= 3 && y <= 8) return 'X';
+      if (y <= 9 && ell(x, y, 16, 7, 9, 5)) return 'X';
+      return null;
+    },
+  },
+  mushroom: {
+    label: 'CHAMPIÑÓN',
+    paint: (x, y) => {
+      if (y > 9 || !ell(x, y, 16, 7, 13.2, 6.6)) return null;
+      for (const [cx, cy, r] of [[10, 4, 1.6], [20, 3, 1.9], [16, 7.5, 1.3], [25, 6.5, 1.1], [6, 7, 1]]) if (ell(x, y, cx, cy, r, r)) return 'W';
+      return y === 9 ? 'r' : 'R';
+    },
+  },
   helmet: {
     label: 'CASCO ESPACIAL',
     paint: (x, y) => {
@@ -563,6 +592,26 @@ const AV_TOPS = {
     },
   },
   tracksuit: { label: 'CHÁNDAL', paint: (x, y) => (neckOpen(x, y) ? 'S' : adxOf(x) <= 0.6 ? 'W' : adxOf(x) > 9.4 && adxOf(x) <= 10.4 ? 'W' : 'B') },
+  kimono: {
+    label: 'KIMONO',
+    paint: (x, y) => {
+      if (neckOpen(x, y) && y <= 24) return 'S';
+      if (y >= 28 && y <= 29) return Math.abs(pxc(x) - 16) < 1.5 ? 'Y' : 'D';
+      if (Math.abs(pxc(x) - 13 - (y - 24) * 0.85) < 1.3 && y <= 27) return 'D';
+      return armSeam(x, y) ? 'b' : 'B';
+    },
+  },
+  labcoat: {
+    label: 'BATA',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (neckOpen(x, y) && y <= 24) return 'S';
+      if (adx <= 2.6) return 'B';
+      if (adx <= 3.4) return 'L';
+      if (x >= 9 && x <= 12 && y >= 27 && y <= 29) return y === 27 ? (x === 10 ? 'R' : x === 11 ? 'C' : 'L') : 'L';
+      return armSeam(x, y) ? 'L' : 'W';
+    },
+  },
   polo: {
     label: 'POLO',
     paint: (x, y) => {
@@ -673,53 +722,299 @@ const AV_ACCS = {
   bowtie: { label: 'PAJARITA', paint: (x, y) => (y >= 24 && y <= 26 && adxOf(x) <= 3.4 && !(y !== 25 && adxOf(x) < 1) ? 'R' : null) },
 };
 
-// Mascotas: 5×5 que se pintan al doble en la esquina de abajo a la derecha.
+// Mascotas de 11×11 (abajo a la derecha del retrato, con contorno automático).
+// Letras extra: Q verde claro · F naranja zorro · U morado · u morado oscuro.
 const AV_PETS = {
   none: { label: 'NADA', rows: [] },
-  cat: { label: 'GATITO', rows: ['O...O', 'OOOOO', 'OKOKO', 'OOOOO', '.O.O.'] },
-  slime: { label: 'SLIME', rows: ['..G..', '.GGG.', 'GGGGG', 'GKGKG', 'GGGGG'] },
-  ghost: { label: 'FANTASMA', rows: ['.WWW.', 'WWWWW', 'WKWKW', 'WWWWW', 'W.W.W'] },
-  duck: { label: 'PATITO', rows: ['..YY.', '.YKY.', 'OOYY.', '.YYYY', '..YY.'] },
-  bot: { label: 'ROBOTITO', rows: ['..R..', 'LLLLL', 'LCLCL', 'LLLLL', '.L.L.'] },
-  dragon: { label: 'DRAGÓN', rows: ['G.G..', 'GGGG.', 'GKGGG', '.GGGG', 'G..G.'] },
-  chick: { label: 'POLLITO', rows: ['.YYY.', 'YKYKY', 'YYOYY', '.YYY.', '.O.O.'] },
-  invader: { label: 'INVASOR', rows: ['.C.C.', 'CCCCC', 'CKCKC', 'CCCCC', 'C...C'] },
-  poop: { label: 'CAQUITA', rows: ['..N..', '.NNN.', 'NWNWN', 'NNNNN', 'nnnnn'] },
-  pumpkin: { label: 'CALABACÍN', rows: ['..G..', 'OOOOO', 'OYOYO', 'OOOOO', '.OOO.'] },
-  bat: { label: 'MURCIÉLAGO', rows: ['K...K', 'KK.KK', 'KRKRK', '.KKK.', '..K..'] },
-  heart: { label: 'CORAZÓN', rows: ['RR.RR', 'RRRRR', 'RRRRR', '.RRR.', '..R..'] },
-  crab: { label: 'CANGREJO', rows: ['R...R', 'RR.RR', '.RRR.', 'RKRKR', 'R.R.R'] },
-  penguin: { label: 'PINGÜINO', rows: ['.KKK.', 'KWKWK', 'KWOWK', 'KWWWK', '.O.O.'] },
-  shroom: { label: 'CHAMPI', rows: ['.RRR.', 'RWRWR', 'RRRRR', '.WKW.', '.WWW.'] },
-  frog: { label: 'RANITA', rows: ['GW.WG', 'GKGKG', 'GGGGG', 'GRRRG', 'G...G'] },
-  bee: { label: 'ABEJITA', rows: ['.W.W.', 'YKYKY', 'KYKYK', 'YKYKY', '..K..'] },
+  cat: { label: 'GATITO', rows: ['.O.......O.', '.OO.....OO.', '.OPOOOOOPO.', 'OOoOOOOOoOO', 'OOOOOOOOOOO', 'OOKWOOOKWOO', 'OOKKOOOKKOO', 'OPOOOPOOOPO', '.OOOKOKOOO.', '.OWOOOOOWO.', '.WW.....WW.'] },
+  slime: { label: 'SLIME', rows: ['.....G.....', '....GGG....', '...GGGGG...', '..GWGGGGG..', '.GWGGGGGGG.', '.GGKKGKKGG.', 'GGGKKGKKGGG', 'GPGGGGGGGPG', 'GGGGKKKGGGG', 'GGGGGGGGGGG', '.ggggggggg.'] },
+  ghost: { label: 'FANTASMA', rows: ['...WWWWW...', '..WWWWWWW..', '.WWWWWWWWW.', '.WKKWWWKKW.', '.WKKWWWKKW.', '.WWWWWWWWW.', 'WPWWWKWWWPW', 'WWWWKKKWWWW', 'WWWWWWWWWWW', 'WWWWWWWWWWW', 'W.WW.W.WW.W'] },
+  duck: { label: 'PATITO', rows: ['...YYY.....', '..YYYYY....', '..YWKYY....', 'OOOYYYY....', '.OOYYYY....', '...YYYYYYY.', '..YYYYYYYYY', '..YYyyyYYYY', '..YYYYYYYY.', '...YYYYYY..', '....O..O...'] },
+  bot: { label: 'ROBOTITO', rows: ['.....R.....', '.....K.....', '.LLLLLLLLL.', '.LCCLLLCCL.', '.LCKLLLCKL.', '.LLLLLLLLL.', '.LlKKKKKlL.', '.LLLLLLLLL.', 'L.lLLLLLl.L', 'L.LLYLRLL.L', '...L...L...'] },
+  dragon: { label: 'DRAGÓN', rows: ['.W.......W.', '.GG.....GG.', '..GGGGGGG..', '.GGKWGGKWG.', 'gGGKKGGKKGg', 'ggGGGGGGGgg', 'ggGRROOOGgg', '.gGGOOOGGg.', '..GGOOOGG..', '..GG...GGG.', '.........GG'] },
+  chick: { label: 'POLLITO', rows: ['....YY.....', '...YYYY....', '..YYYYYY...', '.YYKYYKYY..', '.YYYOOYYY..', '.YPYOOYPY..', '.YYYYYYYYY.', 'yYYYYYYYYYy', '.YYYYYYYYY.', '..YYYYYYY..', '...O...O...'] },
+  invader: { label: 'INVASOR', rows: ['..C.....C..', '...C...C...', '..CCCCCCC..', '.CCKCCCKCC.', 'CCCCCCCCCCC', 'C.CCCCCCC.C', 'C.C.....C.C', '...CC.CC...', '...........', '...........', '...........'] },
+  poop: { label: 'CAQUITA', rows: ['.....N.....', '....NN.....', '...NNNN....', '..NNNNNN...', '..NWKNWKN..', '.NNKKNKKNN.', '.NNNNNNNNN.', 'NNNKNNNKNNN', 'NNNNKKKNNNN', 'nNNNNNNNNNn', '.nnnnnnnnn.'] },
+  pumpkin: { label: 'CALABACÍN', rows: ['.....G.....', '....GG.....', '..OOOOOOO..', '.OoOOoOOoO.', 'OOYYOoOYYOO', 'OOYYOoOYYOO', 'OoOOOoOOOoO', 'OOYOYYYOYOO', 'OoOYYYYYOoO', '.OOOOoOOOO.', '..ooooooo..'] },
+  bat: { label: 'MURCIÉLAGO', rows: ['..K.....K..', '..KK...KK..', 'U.KKKKKKK.U', 'UU.KRKRK.UU', 'UUU.KKK.UUU', 'UuUUKKKUUuU', 'U.uUWKWUu.U', '....KKK....', '.....K.....', '...........', '...........'] },
+  heart: { label: 'CORAZÓN', rows: ['.RRR...RRR.', 'RRWRR.RRRRR', 'RWRRRRRRRRR', 'RRRRRRRRRRR', 'RRKKRRRKKRR', 'RRKKRRRKKRR', '.RPRRRRRPR.', '..RRKKKRR..', '...RRRRR...', '....RRR....', '.....R.....'] },
+  crab: { label: 'CANGREJO', rows: ['RR.......RR', 'RRR.....RRR', '.R.W...W.R.', '.R.K...K.R.', '..RRRRRRR..', '.RRRRRRRRR.', 'RRRrRRRrRRR', 'RRRRKKKRRRR', '.RRRRRRRRR.', 'R.R.....R.R', 'R.R.....R.R'] },
+  penguin: { label: 'PINGÜINO', rows: ['...XXXXX...', '..XXXXXXX..', '.XXWWXWWXX.', '.XWKWXWKWX.', '.XWWWOWWWX.', 'XXWWOOOWWXX', 'XXWWWWWWWXX', 'XXWWWWWWWXX', '.XWWWWWWWX.', '..XWWWWWX..', '..OO...OO..'] },
+  shroom: { label: 'CHAMPI', rows: ['...RRRRR...', '..RWWRRRR..', '.RWWRRRWWR.', 'RRRRRRRWWRR', 'RRWWRRRRRRR', 'rrrrrrrrrrr', '...WWWWW...', '...WKWKW...', '...WPWPW...', '...WWWWW...', '....WWW....'] },
+  frog: { label: 'RANITA', rows: ['.GG.....GG.', 'GWKG...GWKG', 'GKKGGGGGKKG', 'GGGGGGGGGGG', 'GPGGGGGGGPG', 'GGKGGGGGKGG', 'GGGKKKKKGGG', '.GGGGGGGGG.', 'QQGQQQQQGQQ', 'G.GGGGGGG.G', 'GG.......GG'] },
+  bee: { label: 'ABEJITA', rows: ['...K...K...', '....K.K....', '.CC.YYY.CC.', 'CWCYYYYYCWC', '.CYKYYYKYC.', '..YYYYYYY..', '..KKKKKKK..', '..YYYYYYY..', '..KKKKKKK..', '...YYYYY...', '.....K.....'] },
+  fox: { label: 'ZORRITO', rows: ['.F.......F.', '.FF.....FF.', '.FFFFFFFFF.', 'FFWFFFFFWFF', 'FFKFFFFFKFF', 'WWWFFFFFWWW', '.WWWWKWWWW.', '..WWWWWWW..', '..FFFFFFF.F', '..FFFFFFFFF', '..F.F..F.FW'] },
+  panda: { label: 'PANDA', rows: ['.XX.....XX.', '.XXWWWWWXX.', '..WWWWWWW..', '.WXXWWWXXW.', 'WWXWXWXWXWW', 'WWXXWWWXXWW', 'WWWWWXWWWWW', '.WWWXXXWWW.', 'XXWWWWWWWXX', 'XXWWWWWWWXX', '.XX.....XX.'] },
+  axolotl: { label: 'AJOLOTE', rows: ['R.........R', 'RR.PPPPP.RR', '.RPPPPPPPR.', 'RRPKPPPKPRR', '.RPKPPPKPR.', '..PPPPPPP..', '..PPPKPPP..', '..PPPPPPP..', '...PPPPP...', '..PP...PP..', '.PP.....PP.'] },
+  ufo: { label: 'OVNI', rows: ['....CCC....', '...CWWCC...', '..CCGGGCC..', '..CGKGKGC..', 'LLLLLLLLLLL', 'LYLLYLLYLLY', '.lllllllll.', '...Y.Y.Y...', '..Y..Y..Y..', '.Y...Y...Y.', '...........'] },
 };
 
-// Trajes completos (16×16, se pintan al doble). Los que tienen «hueco» dejan
-// ver tu cara; los de «face» pintan tu cara encima del disfraz.
-function suitRows(top, mid, bottom) {
-  return [...top, ...Array(9).fill(mid), ...bottom];
-}
+// Trajes completos dibujados con formas. hole: dejan ver tu cara; face: tu cara
+// va pintada encima del disfraz; eyesOnly: solo se ven tus ojos.
+const hood = (x, y, ry = 12.6) => ell(x, y, 16, 14.5, 11.8, ry) || (y >= 21 && adxOf(x) <= 12.6);
+const diamond = (x, y, cx, cy, r) => Math.abs(pxc(x) - cx) + Math.abs(pxc(y) - cy) <= r;
 const AV_SUITS = {
-  none: { label: 'SIN TRAJE', rows: [] },
-  banana: { label: 'PLÁTANO', hole: true, rows: suitRows(['.......NN.......', '......KYYK......', '.....KYYYYK.....', '...KKYYYYYYKK...'], '..KYYYYYYYYYYK..', ['..KYYYYYYYYYYK..', '...KyYYYYYYyK...', '....KyyyyyyK....']) },
-  dino: { label: 'DINO', hole: true, teeth: true, rows: suitRows(['.....KGK.KGK....', '....KGGGKGGGK...', '...KGGGGGGGGGK..', '..KGGGGGGGGGGGK.'], '..KGGGGGGGGGGK..', ['..KGGGGGGGGGGK..', '..KGGYYYYYYGGK..', '..KGGYYYYYYGGK..']) },
-  duck: { label: 'PATO', hole: true, rows: suitRows(['.....KKKKKK.....', '....KYYYYYYK....', '...KYYYYYYYYK...', '..KYYOOOOOOYYK..'], '..KYYYYYYYYYYK..', ['..KYYYYYYYYYYK..', '..KYYYWWWWYYYK..', '..KYYYYYYYYYYK..']) },
-  shark: { label: 'TIBURÓN', hole: true, teeth: true, rows: suitRows(['.......KK.......', '......KLLK......', '.....KLLLLK.....', '..KKKLLLLLLKKK..'], '..KLLLLLLLLLLK..', ['..KLLLLLLLLLLK..', '..KLLWWWWWWLLK..', '..KLLWWWWWWLLK..']) },
-  frog: { label: 'RANA', hole: true, rows: suitRows(['...KKK....KKK...', '..KWKWK..KWKWK..', '..KGGGKKKKGGGK..', '..KGGGGGGGGGGK..'], '..KGGGGGGGGGGK..', ['..KGGGGGGGGGGK..', '..KGGYYYYYYGGK..', '..KGGGGGGGGGGK..']) },
-  toast: { label: 'TOSTADA', hole: 'T', rows: suitRows(['...KKKK..KKKK...', '..KNNNNKKNNNNK..', '..KNTTTTTTTTNK..', '..KNTTTTTTTTNK..'], '..KNTTTTTTTTNK..', ['..KNTTTTTTTTNK..', '..KNNNNNNNNNNK..', '...KKKKKKKKKK...']) },
-  pizza: { label: 'PIZZA', face: true, rows: ['', '..KKKKKKKKKKKK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KYYRYYYYRYYK..', '..KYYYYYYYYYYK..', '..KRYYYYYYYYRK..', '..KYYYYYYYYYYK..', '..KYYYYYYYYYYK..', '...KRYYYYYYRK...', '...KYYYYYYYYK...', '....KYYYYYYK....', '....KYYRYYYK....', '.....KYYYYK.....', '......KYYK......', '.......KK.......'] },
-  avocado: { label: 'AGUACATE', hole: true, rows: suitRows(['.....KKKKKK.....', '....KGGGGGGK....', '...KGGYYYYGGK...', '..KGGYYYYYYGGK..'], '..KGYYYYYYYYGK..', ['..KGGYYYYYYGGK..', '...KGGNNNNGGK...', '....KKKKKKKK....']) },
-  hotdog: { label: 'PERRITO', hole: true, rows: suitRows(['................', '...KKKKKKKKKK...', '..KRRRRRRRRRRK..', '..KRYRRYRRYRRK..'], '..KNNNNNNNNNNK..', ['..KNNNNNNNNNNK..', '...KNNNNNNNNK...', '....KKKKKKKK....']) },
-  chicken: { label: 'POLLO DE GOMA', rows: ['.......RR.......', '......RRRR......', '.....KKKKKK.....', '....KYYYYYYK....', '...KYYYYYYYYK...', '...KYKYYYYKYK...', '...KYYYOOYYYK...', '...KYYYOOYYYK...', '...KYYYRRYYYK...', '....KYYYYYYK....', '.....KYYYYK.....', '....KYYYYYYK....', '...KYYYYYYYYK...', '..KYYYYYYYYYYK..', '..KYYYYYYYYYYK..', '...KOK....KOK...'] },
-  ninja: { label: 'NINJA', rows: ['', '', '.....KKKKKK.....', '....KRRRRRRK....', '...KBBBBBBBBKRR.', '...KBBBBBBBBK.R.', '...KSSSSSSSSK...', '...KSKSSSSKSK...', '...KBBBBBBBBK...', '...KBBBBBBBBK...', '....KBBBBBBK....', '.....KBBBBK.....', '....KBBBBBBK....', '...KBBBBBBBBK...', '...KBRRRRRRBK...', '...KbBBBBBBbK...'] },
-  ghost: { label: 'SÁBANA', rows: ['', '.....KKKKKK.....', '....KWWWWWWK....', '...KWWWWWWWWK...', '...KWWWWWWWWK...', '..KWWKKWWKKWWK..', '..KWWKKWWKKWWK..', '..KWWWWWWWWWWK..', '..KWWWWKKWWWWK..', '..KWWWWKKWWWWK..', '..KWWWWWWWWWWK..', '..KWWWWWWWWWWK..', '..KWWWWWWWWWWK..', '..KWWWWWWWWWWK..', '..KWWKWWKWWKWK..', '..KK.KK..KK.KK..'] },
-  astro: { label: 'ASTRONAUTA', rows: ['', '.....KKKKKK.....', '....KWWWWWWK....', '...KWWWWWWWWK...', '..KWWKKKKKKWWK..', '..KWKCCCCCCKWK..', '..KWKCWCCCCKWK..', '..KWKCCCCCCKWK..', '..KWKCCCCCCKWK..', '..KWWKKKKKKWWK..', '...KWWWWWWWWK...', '....KKKKKKKK....', '...KWWWWWWWWK...', '..KWWWRWWYWWWK..', '..KWWWWWWWWWWK..', '..KWWWWWWWWWWK..'] },
-  robot: { label: 'MECA', rows: ['.......RR.......', '.......KK.......', '....KKKKKKKK....', '...KLLLLLLLLK...', '..KKLLLLLLLLKK..', '...KLCCLLCCLK...', '...KLCCLLCCLK...', '...KLLLLLLLLK...', '...KLKKKKKKLK...', '...KLLLLLLLLK...', '....KKKKKKKK....', '.....KLLLLK.....', '..KKKKKKKKKKKK..', '..KLLLLRRLLLLK..', '..KLLYLLLLYLLK..', '..KLLLLLLLLLLK..'] },
-  knight: { label: 'CABALLERO', rows: ['.......RRR......', '......RRK.......', '.....KKKKKK.....', '....KLLLLLLK....', '...KLLLLLLLLK...', '...KLLLLLLLLK...', '...KLKKKKKKLK...', '...KLLLLLLLLK...', '...KLLKLLKLLK...', '...KLLLLLLLLK...', '....KLLLLLLK....', '.....KKKKKK.....', '...KKKKKKKKKK...', '..KLLLLRRLLLLK..', '..KLLLRRRRLLLK..', '..KLLLLRRLLLLK..'] },
-  skeleton: { label: 'ESQUELETO', rows: ['', '', '.....KKKKKK.....', '....KWWWWWWK....', '...KWWWWWWWWK...', '...KWWWWWWWWK...', '...KWKKWWKKWK...', '...KWKKWWKKWK...', '...KWWWKKWWWK...', '....KWWWWWWK....', '....KWKWKWWK....', '.....KKKKKK.....', '......KWWK......', '...KWWWWWWWWK...', '...KKKKWWKKKK...', '...KWWWWWWWWK...'] },
-  box: { label: 'CAJA', rows: ['', '', '', '..KKKKKKKKKKKK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNKKKKKKKKNK..', '..KNKWKKKKWKNK..', '..KNKKKKKKKKNK..', '..KNNNNNNNNNNK..', '..KnnnnnnnnnnK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KNNNNNNNNNNK..', '..KKKKKKKKKKKK..'] },
-  jack: { label: 'CALABAZA', body: true, rows: ['.......GG.......', '......GG........', '....KKKKKKKK....', '...KOOOOOOOOK...', '..KOOoOOOOoOOK..', '..KOoYOOOOYoOK..', '..KOYYYOOYYYOK..', '..KOoOOYYOOoOK..', '..KOYOYYYYOYOK..', '..KOoYYYYYYoOK..', '...KOOOOOOOOK...', '....KKKKKKKK....'] },
+  none: { label: 'SIN TRAJE' },
+  banana: {
+    label: 'PLÁTANO', hole: true,
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (x >= 15 && x <= 16 && y <= 2) return y === 0 ? 'n' : 'N';
+      if (!hood(x, y) || (y < 9 && adx > 1.5 + (y - 1) * 1.45)) return null;
+      if (y >= 27 && Math.floor(x / 4) % 2 === 0) return 'y';
+      if (Math.abs(adx - 6) < 0.6 && y > 8) return 'y';
+      return pxc(x) - 16 > 9 ? 'y' : 'Y';
+    },
+  },
+  dino: {
+    label: 'DINO', hole: true, teeth: true,
+    paint: (x, y) => {
+      for (const [cx, cy] of [[16, 1.5], [10.5, 2.8], [21.5, 2.8], [6.5, 6], [25.5, 6]]) if (diamond(x, y, cx, cy, 2.2)) return 'g';
+      if (ell(x, y, 11, 6.5, 1.8, 1.8) || ell(x, y, 21, 6.5, 1.8, 1.8)) return (x === 11 || x === 21) && y === 7 ? 'K' : 'W';
+      if (!hood(x, y)) return null;
+      if (y >= 24 && adxOf(x) <= 5.6) return (y - 24) % 2 ? 'Y' : 'y';
+      return 'G';
+    },
+  },
+  duck: {
+    label: 'PATO', hole: true,
+    paint: (x, y) => {
+      if ((x === 15 || x === 17) && y <= 1) return 'Y';
+      if (x === 16 && y <= 2) return 'Y';
+      if (ell(x, y, 16, 7.5, 6.8, 2.3)) return y >= 8 ? 'o' : (x === 14 || x === 18) && y === 7 ? 'o' : 'O';
+      if (!hood(x, y)) return null;
+      if (y >= 24 && adxOf(x) >= 8.5) return 'y';
+      return 'Y';
+    },
+  },
+  shark: {
+    label: 'TIBURÓN', hole: true, teeth: 'both',
+    paint: (x, y) => {
+      if (y >= 0 && y <= 4 && x >= 14 && x <= 14 + (y + 1) * 1.1) return 'L';
+      if (!hood(x, y)) return null;
+      if (y >= 24 && adxOf(x) <= 7) return 'W';
+      if ((x === 5 || x === 26) && y >= 15 && y <= 20 && y % 2 === 1) return 'l';
+      if ((x === 7 || x === 24) && y === 10) return 'K';
+      return 'L';
+    },
+  },
+  frog: {
+    label: 'RANA', hole: true,
+    paint: (x, y) => {
+      for (const cx of [10, 22]) {
+        if (ell(x, y, cx, 4.5, 1.2, 1.2)) return 'K';
+        if (ell(x, y, cx, 4.5, 2.5, 2.4)) return 'W';
+        if (ell(x, y, cx, 4.8, 3.9, 3.7)) return 'G';
+      }
+      if (!hood(x, y)) return null;
+      if (y >= 24 && adxOf(x) <= 6.5) return 'Q';
+      return 'G';
+    },
+  },
+  toast: {
+    label: 'TOSTADA', face: true,
+    paint: (x, y) => {
+      const loaf = (xx, yy) => (yy >= 6 && yy <= 31 && adxOf(xx) <= 12) || ell(xx, yy, 10.5, 7, 6.2, 4.8) || ell(xx, yy, 21.5, 7, 6.2, 4.8);
+      if (!loaf(x, y)) return null;
+      if (x >= 19 && x <= 23 && y >= 9 && y <= 11) return x === 20 && y === 9 ? 'W' : 'Y';
+      const crust = !loaf(x - 2, y) || !loaf(x + 2, y) || !loaf(x, y - 2) || (y >= 30);
+      return crust ? 'N' : 'T';
+    },
+  },
+  pizza: {
+    label: 'PIZZA', face: true,
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (y < 3 || y > 30 || adx > 13 - (y - 3) * 0.45) return null;
+      if (y <= 5) return 'N';
+      if (y === 6) return 'n';
+      for (const [cx, cy, r] of [[9, 9, 2.2], [23, 9, 2.2], [16, 25.5, 1.8], [6, 7.4, 1.1], [26, 7.4, 1.1]]) if (ell(x, y, cx, cy, r, r)) return pxc(x) > cx ? 'r' : 'R';
+      return 'Y';
+    },
+  },
+  avocado: {
+    label: 'AGUACATE', hole: true,
+    paint: (x, y) => {
+      const shape = (xx, yy) => ell(xx, yy, 16, 9.5, 8.6, 8) || ell(xx, yy, 16, 21.5, 12, 10.5);
+      if (!shape(x, y)) return null;
+      if (ell(x, y, 16, 26.5, 3.8, 3.4)) return x === 15 && y === 25 ? 'T' : 'N';
+      return !shape(x - 2, y) || !shape(x + 2, y) || !shape(x, y - 2) || !shape(x, y + 2) ? 'g' : 'Q';
+    },
+  },
+  hotdog: {
+    label: 'PERRITO', hole: true,
+    paint: (x, y) => {
+      if (roundRect(x, y, 3, 28, 2, 8, 3)) return (y === 4 && x % 4 < 2) || (y === 5 && x % 4 >= 2) ? 'Y' : y >= 7 ? 'r' : 'R';
+      if (ell(x, y, 7, 19, 4.6, 12.5) || ell(x, y, 25, 19, 4.6, 12.5) || ell(x, y, 16, 28.5, 12.5, 4)) return 'N';
+      if (adxOf(x) <= 9 && y >= 8 && y <= 26) return 'R';
+      return null;
+    },
+  },
+  bearsuit: {
+    label: 'OSO', hole: true,
+    paint: (x, y) => {
+      for (const cx of [7, 25]) {
+        if (ell(x, y, cx, 5, 1.8, 1.8)) return 'n';
+        if (ell(x, y, cx, 5, 3.4, 3.4)) return 'N';
+      }
+      if (!hood(x, y)) return null;
+      if (y >= 24 && ell(x, y, 16, 29, 6, 5)) return 'T';
+      return 'N';
+    },
+  },
+  unicorn: {
+    label: 'UNICORNIO', hole: true,
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (y <= 7 && adx <= (y + 0.5) * 0.32) return y % 2 ? 'y' : 'Y';
+      for (const cx of [9, 23]) if (ell(x, y, cx, 4.5, 1.8, 2.8)) return ell(x, y, cx, 4.8, 0.8, 1.6) ? 'P' : 'W';
+      if (!hood(x, y)) return null;
+      // Crin de colores por el lado izquierdo.
+      if (pxc(x) < 16 && !hood(x - 3, y) && y >= 3 && y <= 26) return ['R', 'O', 'Y', 'G', 'C', 'V'][Math.floor(y / 4) % 6];
+      return 'W';
+    },
+  },
+  cactus: {
+    label: 'CACTUS', hole: true,
+    paint: (x, y) => {
+      if (ell(x, y, 16, 1.6, 1, 1)) return 'Y';
+      if (diamond(x, y, 16, 1.6, 2.4)) return 'P';
+      const arm = roundRect(x, y, 0, 4, 15, 26, 2) || roundRect(x, y, 27, 31, 13, 24, 2);
+      if (!hood(x, y) && !arm) return null;
+      if (x % 4 === 2 && y % 4 === 1) return 'W';
+      return x % 4 === 0 ? 'g' : 'G';
+    },
+  },
+  ninja: {
+    label: 'NINJA', eyesOnly: true,
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (x >= 26 && x <= 30 && y >= 8 && y <= 13 && Math.abs(x - 26 - (y - 8) * 0.8) <= 1) return 'R';
+      if (!hood(x, y)) return null;
+      if (y >= 7 && y <= 8) return 'R';
+      if (y >= 11 && y <= 16 && adx <= 9.5) return 'S';
+      if (y >= 27 && y <= 28) return 'R';
+      return 'X';
+    },
+  },
+  ghost: {
+    label: 'SÁBANA',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      const bottom = 29 + Math.round(Math.sin(x * 0.9) * 1.3);
+      if (!(ell(x, y, 16, 13, 11.5, 11) || (y >= 13 && y <= bottom && adx <= 11.5))) return null;
+      if (ell(x, y, 12, 13.5, 1.8, 2.6) || ell(x, y, 20, 13.5, 1.8, 2.6)) return (x === 11 || x === 19) && y === 12 ? 'W' : 'K';
+      if (ell(x, y, 16, 19.5, 1.6, 1.8)) return 'K';
+      if (ell(x, y, 9.5, 17.5, 1.6, 0.9) || ell(x, y, 22.5, 17.5, 1.6, 0.9)) return 'P';
+      return 'W';
+    },
+  },
+  astro: {
+    label: 'ASTRONAUTA',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (x >= 22 && x <= 23 && y <= 3) return y === 0 ? 'R' : 'L';
+      if (ell(x, y, 16, 14.5, 8.8, 7.8)) {
+        if (Math.abs(pxc(x) - pxc(y) - 1) < 1.2 && y < 14) return 'W';
+        return y > 17 ? 'u' : 'C';
+      }
+      if (ell(x, y, 16, 14, 12, 12)) return ell(x, y, 16, 14, 10.4, 10.4) ? 'W' : 'L';
+      if (y >= 25 && adx <= 12) {
+        if (y >= 26 && y <= 29 && adx <= 4) return y === 27 && adx <= 3 ? ['R', 'Y', 'C'][Math.floor((x - 13) / 2)] || 'L' : 'L';
+        if (x >= 6 && x <= 8 && y >= 27 && y <= 28) return y === 27 ? 'R' : 'W';
+        return 'W';
+      }
+      return null;
+    },
+  },
+  robot: {
+    label: 'MECA',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (ell(x, y, 16, 1.2, 1.4, 1.2)) return 'R';
+      if (x >= 15 && x <= 16 && y >= 2 && y <= 4) return 'X';
+      if ((x <= 4 || x >= 27) && y >= 10 && y <= 15 && adx <= 12.4) return 'l';
+      if (roundRect(x, y, 5, 26, 5, 22, 2)) {
+        if ((y >= 10 && y <= 14) && ((x >= 8 && x <= 13) || (x >= 18 && x <= 23))) return (x === 10 || x === 20) && y === 12 ? 'K' : (x === 9 || x === 19) && y === 11 ? 'W' : 'C';
+        if (y >= 17 && y <= 19 && adx <= 5) return x % 2 ? 'l' : 'X';
+        if ((x === 7 || x === 24) && (y === 7 || y === 20)) return 'l';
+        return 'L';
+      }
+      if (y === 23 && adx <= 3) return 'l';
+      if (y >= 24 && adx <= 12) return y >= 26 && y <= 28 && adx <= 4 ? (x % 3 === 0 ? 'R' : x % 3 === 1 ? 'G' : 'Y') : adx > 9 ? 'l' : 'L';
+      return null;
+    },
+  },
+  knight: {
+    label: 'CABALLERO',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (ell(x, y, 22, 3.5, 7, 3) && y <= 4) return y <= 2 ? 'R' : 'r';
+      if (ell(x, y, 16, 12.5, 10.5, 11) || (y >= 12 && y <= 22 && adx <= 10.5)) {
+        if ((y === 12 || y === 13) && adx <= 7.5) return 'K';
+        if (y >= 17 && y <= 19 && adx <= 4 && x % 2 === 0) return 'K';
+        if (adx <= 0.6 && y < 12) return 'l';
+        return 'L';
+      }
+      if (y >= 24 && adx <= 12) {
+        if ((adx <= 0.8 && y >= 25 && y <= 31) || (y === 27 && adx <= 3.5)) return 'R';
+        return adx > 9 ? 'l' : 'L';
+      }
+      return null;
+    },
+  },
+  skeleton: {
+    label: 'ESQUELETO',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      if (ell(x, y, 12, 12, 2.4, 2.8) || ell(x, y, 20, 12, 2.4, 2.8)) return 'K';
+      if (y >= 15 && y <= 17 && adx <= (17 - y) * 0.6 + 0.5) return 'K';
+      if (ell(x, y, 16, 11.5, 9.4, 9.6)) return 'W';
+      if (y >= 18 && y <= 22 && adx <= 6.5) return y === 19 || y === 21 ? (x % 2 ? 'K' : 'W') : 'W';
+      if (y >= 23 && adx <= 1) return 'W';
+      if (y >= 24 && adx <= 11) return y % 2 === 0 && adx > 1.5 && adx <= 8.5 - (y - 24) * 0.3 ? 'W' : 'X';
+      return null;
+    },
+  },
+  box: {
+    label: 'CAJA',
+    paint: (x, y) => {
+      if (y >= 2 && y <= 6 && ((x >= 3 && x <= 14 && y >= 6 - (x - 3) * 0.35) || (x >= 17 && x <= 28 && y >= 6 - (28 - x) * 0.35))) return 'n';
+      if (x < 3 || x > 28 || y < 7) return null;
+      if (y >= 13 && y <= 15 && x >= 7 && x <= 24) return (x === 11 || x === 12 || x === 19 || x === 20) && y === 14 ? 'W' : 'X';
+      if (x >= 15 && x <= 16) return 'n';
+      if (y >= 22 && y <= 24 && x >= 6 && x <= 12) return y === 23 && x >= 7 && x <= 11 ? 'X' : 'N';
+      return 'N';
+    },
+  },
+  chicken: {
+    label: 'POLLO DE GOMA',
+    paint: (x, y) => {
+      const adx = adxOf(x);
+      for (const [cx, cy] of [[13, 2.2], [16, 1.4], [19, 2.2]]) if (ell(x, y, cx, cy, 1.9, 1.9)) return 'R';
+      if (ell(x, y, 12, 9, 1.2, 1.4) || ell(x, y, 20, 9, 1.2, 1.4)) return (x === 11 || x === 19) && y === 8 ? 'W' : 'K';
+      if (y >= 12 && y <= 15 && adx <= 3.2 - (y - 12) * 0.8) return y === 12 ? 'o' : 'O';
+      if (y >= 16 && y <= 18 && adx <= 1.2) return 'R';
+      if (ell(x, y, 16, 10.5, 8.2, 8)) return 'Y';
+      if (y >= 30 && (adx >= 3 && adx <= 6)) return 'O';
+      if (ell(x, y, 5.5, 25, 3, 4) || ell(x, y, 26.5, 25, 3, 4)) return 'y';
+      if (ell(x, y, 16, 25, 11, 6.5) || (y >= 17 && y <= 21 && adx <= 5)) return 'Y';
+      return null;
+    },
+  },
+  jack: {
+    label: 'CALABAZA', body: true,
+    paint: (x, y) => {
+      if (x >= 15 && x <= 16 && y <= 2) return 'G';
+      if (x === 17 && y === 1) return 'G';
+      if (!ell(x, y, 16, 12.5, 12.4, 10.5)) return null;
+      const adx = adxOf(x);
+      if (y >= 9 && y <= 13 && Math.abs(adx - 5) <= (y - 9) * 0.55 + 0.4) return 'Y';
+      if (y >= 14 && y <= 15 && adx <= 1) return 'Y';
+      if (y >= 17 && y <= 19 && adx <= 7 - (y - 17) * 0.8 && !(y === 17 && x % 3 === 0)) return 'Y';
+      return [5, 10, 21, 26].includes(x) ? 'o' : 'O';
+    },
+  },
 };
 
 const AV_SKINS = ['#ffd9b8', '#f1b98c', '#c98a5a', '#8d5a3b', '#5ad06a', '#7ab8ff', '#b9bccb', '#ff8ad8', '#ffe14a', '#ffe9d9', '#e0a070', '#a0673f', '#5e3a22', '#3d2516', '#c86bff', '#7df9ff', '#ff8a5c'];
@@ -866,6 +1161,7 @@ function heroAvatarUrl(cfg, cell = 8) {
     H: hair, E: shade(hair, 0.62), h: shade(hair, 1.3), A: hatc, a: shade(hatc, 0.72), B: cloth, b: shade(cloth, 0.72), D: cloth2,
     X: '#1d1a26', R: '#ff4d5a', r: '#b8303c', P: '#ff8ad8', Y: '#ffd84d', y: '#c9a227', C: '#6ff3ff', G: '#4cd964', g: '#2a8a3a',
     O: '#ff8a1f', o: '#c25a00', N: '#a0682e', n: '#6e4520', L: '#a7b3c8', l: '#6e7a8f', T: '#e8b25c', V: '#7c5cff',
+    Q: '#c8e86a', F: '#ff7a2a', U: '#7a4ab8', u: '#3d2a6a',
   };
   if (c.suit === 'ghost') pal.W = '#eef2ff';
 
@@ -880,11 +1176,6 @@ function heroAvatarUrl(cfg, cell = 8) {
   const fill = (fn) => {
     for (let y = 0; y < AVN; y++) for (let x = 0; x < AVN; x++) set(x, y, fn(x, y));
   };
-  // Dibujo de 16×16 al doble (trajes y mascotas).
-  const scaled = (rows, x0 = 0, y0 = 0) =>
-    rows.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) if (row[x] !== '.') for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) set(x0 + x * 2 + dx, y0 + y * 2 + dy, row[x]);
-    });
 
   const head = AV_HEADS[c.head] || AV_HEADS.round;
   const ex = head.ex || 0;
@@ -928,9 +1219,9 @@ function heroAvatarUrl(cfg, cell = 8) {
   };
 
   const suit = AV_SUITS[c.suit];
-  if (suit && suit.rows.length) {
+  if (suit && suit.paint) {
     if (suit.body) fill((x, y) => (inTorso(x, y) ? top.paint(x, y) : null));
-    scaled(suit.rows);
+    fill((x, y) => suit.paint(x, y));
     if (suit.hole) {
       // Hueco ovalado para la cara, con un borde fino.
       const fillCh = suit.hole === true ? 'S' : suit.hole;
@@ -940,10 +1231,12 @@ function heroAvatarUrl(cfg, cell = 8) {
           if (inHole(x, y)) grid[y][x] = fillCh;
           else if ([[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inHole(x + dx, y + dy))) grid[y][x] = 'K';
         }
-      if (suit.teeth) for (let x = 10; x <= 21; x++) if (Math.floor(x / 2) % 2 === 0 && inHole(x, 10)) set(x, 10, 'W');
-      drawFace({ noBrows: suit.teeth });
+      // Dientes en el borde del hueco (arriba, o arriba y abajo).
+      if (suit.teeth) for (let x = 9; x <= 22; x++) if (Math.floor(x / 2) % 2 === 0) for (const ty of suit.teeth === 'both' ? [10, 23] : [10]) if (inHole(x, ty)) set(x, ty, 'W');
+      drawFace({ noBrows: !!suit.teeth });
       if (acc.paint && !['headset', 'mic', 'earbuds', 'earrings', 'flower', 'chain', 'bowtie'].includes(c.acc)) fill((x, y) => (inHole(x, y) ? acc.paint(x, y) : null));
     } else if (suit.face) drawFace();
+    else if (suit.eyesOnly) drawEyes();
   } else {
     // Capas de atrás hacia delante.
     if (hairStyle.back) fill((x, y) => (hairStyle.back(x, y, head) ? hairLetter(x, y) : null));
@@ -959,18 +1252,17 @@ function heroAvatarUrl(cfg, cell = 8) {
     if (hat.paint) fill((x, y) => hat.paint(x, y));
   }
 
-  // Mascota abajo a la derecha (al doble), con su contorno.
+  // Mascota abajo a la derecha, con su contorno.
   const pet = AV_PETS[c.pet];
   if (pet && pet.rows.length) {
-    const x0 = 21;
-    const y0 = 21;
+    const x0 = 20;
+    const y0 = 20;
     const inPet = (x, y) => {
-      const r = pet.rows[Math.floor((y - y0) / 2)];
-      const ch = r && x >= x0 ? r[Math.floor((x - x0) / 2)] : null;
+      const ch = pet.rows[y - y0]?.[x - x0];
       return ch && ch !== '.';
     };
     for (let y = y0 - 1; y < AVN; y++) for (let x = x0 - 1; x < AVN; x++) if (!inPet(x, y) && [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inPet(x + dx, y + dy))) grid[y][x] = 'K';
-    scaled(pet.rows, x0, y0);
+    pat(pet.rows, x0, y0);
   }
 
   // Contorno automático alrededor de todo lo que toca el fondo.
@@ -1028,13 +1320,14 @@ function heroAvatarUrl(cfg, cell = 8) {
 function petSpriteUrl(id, cell = 6) {
   const pet = AV_PETS[id];
   if (!pet || !pet.rows.length) return null;
-  const pal = { K: '#0b0b12', W: '#ffffff', R: '#ff4d5a', Y: '#ffd84d', C: '#6ff3ff', P: '#ff8ad8', O: '#ff8a1f', G: '#4cd964', N: '#a0682e', n: '#6e4520', L: '#9aa7bd' };
+  const pal = { K: '#120d1c', W: '#ffffff', R: '#ff4d5a', r: '#b8303c', Y: '#ffd84d', y: '#c9a227', C: '#6ff3ff', P: '#ff8ad8', O: '#ff8a1f', o: '#c25a00', G: '#4cd964', g: '#2a8a3a', N: '#a0682e', n: '#6e4520', L: '#a7b3c8', l: '#6e7a8f', X: '#1d1a26', Q: '#c8e86a', F: '#ff7a2a', U: '#7a4ab8', u: '#3d2a6a' };
+  const n = pet.rows.length + 2;
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 7 * cell;
+  cv.width = cv.height = n * cell;
   const ctx = cv.getContext('2d');
   const at = (x, y) => pet.rows[y - 1]?.[x - 1] && pet.rows[y - 1][x - 1] !== '.';
-  for (let y = 0; y < 7; y++)
-    for (let x = 0; x < 7; x++) {
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
       let col = null;
       if (at(x, y)) col = pal[pet.rows[y - 1][x - 1]];
       else if (at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1)) col = pal.K;

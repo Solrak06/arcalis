@@ -45,7 +45,7 @@ const OPTION_GROUPS = [
   {
     id: 'sound', icon: '🔊', label: 'SONIDO', title: 'Sonido y música',
     options: [
-      { key: 'launcherMusic', type: 'toggle', def: true, label: 'Música al abrir Arcadia', desc: 'Suena en el inicio, la biblioteca y las estadísticas. Se calla sola mientras juegas y vuelve al cerrar el juego.' },
+      { key: 'launcherMusic', type: 'toggle', def: true, label: 'Música al abrir Arcalis', desc: 'Suena en el inicio, la biblioteca y las estadísticas. Se calla sola mientras juegas y vuelve al cerrar el juego.' },
       { key: 'musicTrack', type: 'choice', label: 'Canción del launcher', desc: '«Todas» va cambiando de canción cada pocos minutos.', get values() { return [['auto', 'TODAS'], ...MUSIC_TRACKS.map((t) => [t.id, t.name.toUpperCase()])]; } },
       { key: 'music', type: 'toggle', label: 'Música en la sala arcade', desc: 'Chiptune generado al momento. Tecla M para cortarla.' },
       { key: 'arcadeTrack', type: 'choice', label: 'Canción de la sala arcade', desc: 'La que suena con la máquina recreativa.', get values() { return [['auto', 'TODAS'], ...MUSIC_TRACKS.map((t) => [t.id, t.name.toUpperCase()])]; } },
@@ -64,6 +64,7 @@ const OPTION_GROUPS = [
       { key: 'avatarAnim', type: 'toggle', def: true, label: 'Personaje animado en la taquilla', desc: 'Respira y bota sobre su foco. Pulsa encima para darle un toque.' },
       { key: 'npcWalks', type: 'toggle', def: true, label: 'Visitantes por el launcher', desc: 'De vez en cuando un personaje cualquiera cruza por abajo diciendo alguna tontería. Haz clic para molestarlo.' },
       { key: 'petWalks', type: 'toggle', def: true, label: 'Tu mascota se pasea', desc: 'De vez en cuando la mascota que llevas cruza por abajo. Acaríciala con un clic.' },
+      { key: 'unlockAll', type: 'toggle', label: 'Desbloquear todos los coleccionables', desc: 'Modo revisión: puedes ponerte cualquier traje, mascota, gorro o título aunque no lo tengas. Al apagarlo vuelves a tu colección de verdad (lo que no tengas se quita al cambiarte).' },
       { key: 'showCoins', type: 'toggle', def: true, label: 'Fichas en la barra superior', desc: 'El contador 🪙 junto a tu nivel.' },
     ],
   },
@@ -92,20 +93,20 @@ const OPTION_GROUPS = [
   {
     id: 'start', icon: '🚀', label: 'INICIO', title: 'Arranque y comportamiento',
     options: [
-      { key: 'homeTips', type: 'toggle', def: true, label: 'Consejos en el inicio', desc: 'Una frase con un truco de Arcadia bajo tu nombre. Cambia cada día.' },
-      { key: 'startPage', type: 'choice', label: 'Al abrir Arcadia', desc: 'La primera pantalla que ves.', values: [['home', 'INICIO'], ['library', 'BIBLIOTECA'], ['bigscreen', 'PANTALLA GRANDE']] },
-      { key: 'fullscreen', type: 'toggle', label: 'Pantalla completa', desc: 'Arcadia ocupa toda la pantalla siempre. Desactívalo para usar ventana.' },
+      { key: 'homeTips', type: 'toggle', def: true, label: 'Consejos en el inicio', desc: 'Una frase con un truco de Arcalis bajo tu nombre. Cambia cada día.' },
+      { key: 'startPage', type: 'choice', label: 'Al abrir Arcalis', desc: 'La primera pantalla que ves.', values: [['home', 'INICIO'], ['library', 'BIBLIOTECA'], ['bigscreen', 'PANTALLA GRANDE']] },
+      { key: 'fullscreen', type: 'toggle', label: 'Pantalla completa', desc: 'Arcalis ocupa toda la pantalla siempre. Desactívalo para usar ventana.' },
       { key: 'bootIntro', type: 'toggle', label: 'Intro de arranque', desc: 'La pantalla retro con el logo al abrir.' },
       { key: 'achNotify', type: 'toggle', label: 'Avisos de logros mientras juegas', desc: 'Detecta los logros que consigues y te avisa con una notificación de Windows.' },
       { key: 'sessionSummary', type: 'toggle', label: 'Resumen al terminar de jugar', desc: 'Tiempo, experiencia y botones para puntuar el juego.' },
-      { key: 'minimizeOnLaunch', type: 'toggle', label: 'Minimizar al jugar', desc: 'Arcadia vuelve cuando cierras el juego.' },
+      { key: 'minimizeOnLaunch', type: 'toggle', label: 'Minimizar al jugar', desc: 'Arcalis vuelve cuando cierras el juego.' },
       { key: 'autoMetadata', type: 'toggle', label: 'Descargar información sola', desc: 'Portadas, logos, capturas y tráileres de los juegos nuevos.' },
       { key: 'showHidden', type: 'toggle', label: 'Mostrar juegos ocultos', desc: 'Inclúyelos en todas las secciones.' },
     ],
   },
   {
     id: 'data', icon: '💾', label: 'DATOS', title: 'Biblioteca y datos',
-    info: '💾 Todo se guarda solo en tu PC (%APPDATA%\\Arcadia). Cada vez que guardas se hace una copia de seguridad automática de la biblioteca.',
+    info: '💾 Todo se guarda solo en tu PC (%APPDATA%\\Arcalis). Cada vez que guardas se hace una copia de seguridad automática de la biblioteca.',
     custom: () => dataPanel(),
     options: [
       { key: 'autoScan', type: 'toggle', label: 'Análisis de virus semanal', desc: 'Una vez por semana, Microsoft Defender revisa las carpetas de tus juegos en segundo plano. Se pausa mientras juegas.' },
@@ -117,7 +118,7 @@ const OPTION_GROUPS = [
     options: [],
   },
   {
-    id: 'guide', icon: '📖', label: 'GUIA', title: 'Cómo funciona Arcadia',
+    id: 'guide', icon: '📖', label: 'GUIA', title: 'Cómo funciona Arcalis',
     custom: () => guidePanel(),
     options: [],
   },
@@ -141,13 +142,13 @@ function themeGrid() {
       <label class="op-sw custom" title="Color personalizado"><input type="color" id="op-accent" value="${s.accent || THEME[cur]?.accent || '#7c5cff'}"></label></div></div>`;
 }
 
-// Mini ventana de Arcadia que refleja tema, acento, fuente e iconos al momento.
+// Mini ventana de Arcalis que refleja tema, acento, fuente e iconos al momento.
 function appearancePreview() {
   const p = playerProfile();
   return `<div class="op-preview">
     <div class="opp-side"><b>A</b><i></i><i class="on"></i><i></i><i></i></div>
     <div class="opp-main">
-      <div class="opp-hero deco"><div><small>DESTACADO</small><b>ARCADIA</b><span class="opp-btn">▶ JUGAR</span></div></div>
+      <div class="opp-hero deco"><div><small>DESTACADO</small><b>ARCALIS</b><span class="opp-btn">▶ JUGAR</span></div></div>
       <div class="opp-row">
         <div class="opp-cards"><i></i><i class="on"></i><i></i><i></i></div>
         <div class="opp-box deco"><img src="${avatarUrl()}" alt=""><div><b>${esc(playerName())}</b><small>NV ${p.level} · ${esc(p.rank)}</small><i><em style="width:${p.pct}%"></em></i></div></div>
@@ -232,7 +233,7 @@ function dataPanel() {
       <button class="op-btn" data-op="achsync">🏆 DETECTAR LOGROS</button>
     </div>
     <p class="op-muted">🛡️ ${esc(autoScanText())}</p>
-    <p class="op-muted">Tus datos se guardan en %APPDATA%\\Arcadia. Biblioteca: ${state.games.length} juegos · ${state.sessions.length} sesiones registradas.</p>`;
+    <p class="op-muted">Tus datos se guardan en %APPDATA%\\Arcalis. Biblioteca: ${state.games.length} juegos · ${state.sessions.length} sesiones registradas.</p>`;
 }
 
 // Resumen de progreso dentro de las opciones: nivel, fichas, colección y secretos.
@@ -257,8 +258,8 @@ const GUIDE = [
   {
     icon: '🏆', title: 'Logros de tus juegos', tag: 'COMO SE RECONOCEN',
     body: [
-      'Arcadia descarga de Steam la <b>lista oficial de logros</b> de cada juego que tiene ficha en Steam: nombre, descripción, icono y el % de jugadores que lo tiene (de ahí sale la rareza: común, poco común, raro y ultra raro).',
-      '<b>Detección automática:</b> algunos juegos guardan en tu PC un archivo con los logros que consigues (carpetas de GSE/Goldberg, CODEX, RUNE, OnlineFix o EMPRESS). Arcadia lee esos archivos al abrirse, los vigila mientras juegas y te avisa con una notificación de Windows en cuanto desbloqueas uno.',
+      'Arcalis descarga de Steam la <b>lista oficial de logros</b> de cada juego que tiene ficha en Steam: nombre, descripción, icono y el % de jugadores que lo tiene (de ahí sale la rareza: común, poco común, raro y ultra raro).',
+      '<b>Detección automática:</b> algunos juegos guardan en tu PC un archivo con los logros que consigues (carpetas de GSE/Goldberg, CODEX, RUNE, OnlineFix o EMPRESS). Arcalis lee esos archivos al abrirse, los vigila mientras juegas y te avisa con una notificación de Windows en cuanto desbloqueas uno.',
       '<b>A mano:</b> si un juego no deja ese archivo (por ejemplo, los de Steam normales), pulsa un logro en la pestaña «Logros» de su ficha para marcarlo. Al 100 % hay confeti.',
       'La lista se guarda una semana y funciona sin conexión. Desde Datos → «Detectar logros» lo puedes forzar.',
     ],
@@ -266,7 +267,7 @@ const GUIDE = [
   {
     icon: '🛡️', title: 'Analizador de virus', tag: 'MICROSOFT DEFENDER',
     body: [
-      'Arcadia no trae antivirus propio: usa el <b>Microsoft Defender</b> que ya tiene Windows (MpCmdRun.exe) para analizar la carpeta de cada juego.',
+      'Arcalis no trae antivirus propio: usa el <b>Microsoft Defender</b> que ya tiene Windows (MpCmdRun.exe) para analizar la carpeta de cada juego.',
       '<b>Solo informa.</b> No borra ni mueve nada a cuarentena por su cuenta: si encuentra algo te lo enseña y decides tú.',
       '<b>Análisis semanal:</b> una vez por semana revisa tus juegos en segundo plano, poco a poco. Si abres un juego, se pausa y sigue en otro rato libre. Lo que ya se analizó esa semana no se repite.',
       'Si usas otro antivirus, Defender puede estar desactivado y el análisis no estará disponible.',
@@ -284,7 +285,7 @@ const GUIDE = [
     icon: '🪙', title: 'Fichas y tragaperras', tag: 'TAQUILLA',
     body: [
       'Las fichas salen de lo que haces: <b>1 cada 5 minutos jugados</b>, 2 por partida, 5 por estrenar un juego, 30 por pasarlo, 60 por completarlo, 2 por logro de un juego, 20 por logro de jugador y 25 por cada nivel que subes.',
-      '<b>Visita diaria:</b> 20 fichas cada día que abres Arcadia, hasta 50 si llevas una racha de días seguidos. Cada secreto encontrado da 50 más.',
+      '<b>Visita diaria:</b> 20 fichas cada día que abres Arcalis, hasta 50 si llevas una racha de días seguidos. Cada secreto encontrado da 50 más.',
       '<b>Tirada del día:</b> gratis una vez al día. Premios básicos: fichas o algún objeto común o raro. Un 35 % de las veces no toca nada.',
       '<b>La Gorda:</b> 100 fichas la tirada. Puede no dar nada (44 %), devolverte fichas o darte un objeto que <b>todavía no tienes</b>: común, raro, épico o legendario. Con tres caras tuyas te llevas el <b>bote</b>, que crece 25 fichas con cada tirada, y además un legendario.',
       'Hay objetos que no salen de las tragaperras: recompensas por nivel o logros, regalos de temporada (Halloween, Navidad) y secretos.',
@@ -293,9 +294,9 @@ const GUIDE = [
   {
     icon: '⏱️', title: 'Tiempo jugado', tag: 'SESIONES',
     body: [
-      'Al pulsar Jugar, Arcadia vigila el proceso del juego cada pocos segundos (también si se ejecuta como administrador). Cuando se cierra, guarda la sesión.',
+      'Al pulsar Jugar, Arcalis vigila el proceso del juego cada pocos segundos (también si se ejecuta como administrador). Cuando se cierra, guarda la sesión.',
       'Las partidas de menos de 5 segundos no cuentan. Si juegas más de un minuto, al volver ves un resumen con el tiempo, la experiencia y los logros de esa sesión.',
-      'Mientras juegas, Arcadia se queda quieta (sin animaciones ni música) para no quitarle rendimiento al juego.',
+      'Mientras juegas, Arcalis se queda quieta (sin animaciones ni música) para no quitarle rendimiento al juego.',
     ],
   },
   {
@@ -315,7 +316,7 @@ const GUIDE = [
   {
     icon: '🔒', title: 'Privacidad', tag: 'TUS DATOS',
     body: [
-      'Tu biblioteca, sesiones, ajustes y personaje se guardan solo en tu PC, en %APPDATA%\\Arcadia. No hay cuentas ni nada se sube a internet.',
+      'Tu biblioteca, sesiones, ajustes y personaje se guardan solo en tu PC, en %APPDATA%\\Arcalis. No hay cuentas ni nada se sube a internet.',
       'Lo único que sale de tu equipo son las consultas a Steam para descargar portadas y listas de logros.',
     ],
   },
@@ -327,7 +328,7 @@ function guidePanel() {
   const hints = { logo: 'El logo de arriba a la izquierda no aguanta tantos clics.', poke: 'Al personaje de la taquilla no le gusta que le den toques.', idle: 'Si te quedas muy quieto, alguien se esconde.', night: 'Hay cosas que solo pasan de madrugada.', dj: 'Un buen DJ se sabe todas las canciones.', roll: 'Pídele al buscador una maniobra de piloto.', credits: 'Todo juego que se precie tiene créditos. ¿Dónde pone la versión?', coin: 'Escribe lo que dicen todas las recreativas.', konami: 'Arriba, arriba, abajo, abajo…', snake: 'Las recreativas esconden un minijuego. Pista: se arrastra.' };
   return `<div class="op-guide">${GUIDE.map((g, i) => `<details class="og-card deco" ${i < 2 ? 'open' : ''}><summary><span class="og-ic">${g.icon}</span><div><small>${g.tag}</small><b>${g.title}</b></div><i class="og-chev">▼</i></summary>${g.body.map((p) => `<p>${p}</p>`).join('')}</details>`).join('')}
     <details class="og-card deco secret"><summary><span class="og-ic">🤫</span><div><small>${Object.keys(found).length} DE ${Object.keys(SECRETS).length} ENCONTRADOS</small><b>Secretos</b></div><i class="og-chev">▼</i></summary>
-      <p>Arcadia tiene secretos escondidos. Cada uno da 50 fichas y algún objeto exclusivo para la taquilla.</p>
+      <p>Arcalis tiene secretos escondidos. Cada uno da 50 fichas y algún objeto exclusivo para la taquilla.</p>
       ${!left.length ? '<p><b>¡Los has encontrado todos!</b> Eres un auténtico detective.</p>' : state.settings.secretHints === false ? `<p>Te quedan ${left.length}. Las pistas están apagadas en Progreso.</p>` : `<ul>${left.map((k) => `<li>❓ ${esc(hints[k] || '???')}</li>`).join('')}</ul>`}
     </details>
   </div>`;
@@ -379,7 +380,7 @@ const optionsMenu = {
         <aside class="op-nav">
           <div class="op-logo">OPCIONES</div>
           <div class="op-cats"></div>
-          <div class="op-ver" title="¿Quién hizo esto?">ARCADIA v${APP_VERSION} · PRESS ESC</div>
+          <div class="op-ver" title="¿Quién hizo esto?">ARCALIS v${APP_VERSION} · PRESS ESC</div>
         </aside>
         <section class="op-main"></section>
         <button class="op-x" title="Cerrar (Esc)">✕</button>

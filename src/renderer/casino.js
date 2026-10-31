@@ -6,6 +6,7 @@
 
 const CASINO_PRICE = 100;
 const CASINO_POT0 = 500;
+const CASINO_ROW = 74;
 
 // Símbolos de 10×10 (se pintan con contorno).
 const CASINO_SYMBOLS = {
@@ -123,11 +124,13 @@ const casino = {
 
   open() {
     if (this.el) return;
-    this.el = h(`<div class="cs-wrap"><div class="cs-bg"></div><div class="cs">
-      <div class="cs-head"><b>TRAGAPERRAS</b><span class="cs-bal">🪙 <em></em></span><button class="cs-x" title="Cerrar (Esc)">✕</button></div>
+    const sparks = Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.9}s;--s:${4 + (i % 3) * 2}px"></i>`).join('');
+    this.el = h(`<div class="cs-wrap"><div class="cs-bg"><div class="cs-spots"></div><div class="cs-sparks">${sparks}</div><div class="cs-carpet"></div></div><div class="cs">
+      <div class="cs-head"><div class="cs-sign"><b data-t="CASINO">CASINO</b><small>DE LA TAQUILLA</small></div><span class="cs-bal">🪙 <em></em></span><button class="cs-x" title="Cerrar (Esc)">✕</button></div>
       <div class="cs-row">${Object.entries(CASINO_MACHINES).map(([id, m]) => this.machineHtml(id, m)).join('')}</div>
-      <div class="cs-stage"><img class="cs-me" alt=""><div class="cs-bubble hidden"></div></div>
+      <div class="cs-stage"><div class="cs-spot"></div><img class="cs-me" alt="" title="¡Dale ánimos!"><div class="cs-bubble hidden"></div></div>
       <div class="cs-reveal hidden"></div>
+      <div class="cs-bigwin hidden"></div>
     </div></div>`);
     document.body.append(this.el);
     requestAnimationFrame(() => this.el.classList.add('show'));
@@ -145,7 +148,11 @@ const casino = {
   },
 
   machineHtml(id, m) {
-    const bulbs = Array.from({ length: 14 }, (_, i) => `<i style="--d:${i * 0.12}s"></i>`).join('');
+    // Bombillas alrededor del cartel (arriba y a los lados), encendiéndose en cadena.
+    const bulbs = Array.from({ length: 30 }, (_, i) => {
+      const pos = i < 14 ? `left:${4 + i * 7}%;top:6px` : i < 22 ? `left:6px;top:${14 + (i - 14) * 11}%` : `right:6px;top:${14 + (i - 22) * 11}%`;
+      return `<i style="${pos};--d:${(i % 6) * 0.1}s"></i>`;
+    }).join('');
     const pay = m.table
       .filter((o) => o.kind !== 'none')
       .map((o) => {
@@ -154,42 +161,71 @@ const casino = {
         return `<div class="cs-pl" style="${o.kind === 'item' ? `--rc:${RARITY[o.rar].color}` : ''}"><span>${syms.map((s) => `<img src="${casinoSymbolUrl(s)}" alt="">`).join('')}</span><b>${prize}</b></div>`;
       })
       .join('');
-    return `<div class="cs-mach" data-mach="${id}" style="--mc:${m.color}">
-      <div class="cs-top"><b>${m.name}</b><small>${m.sub}</small></div>
-      <div class="cs-bulbs">${bulbs}</div>
-      ${m.price ? '<div class="cs-pot">BOTE <b></b></div>' : ''}
-      <div class="cs-window">${[0, 1, 2].map(() => '<div class="cs-reel"><div class="cs-strip"></div></div>').join('')}<i class="cs-line"></i></div>
-      <div class="cs-led">LISTA</div>
-      <button class="cs-spin" data-spin="${id}"></button>
-      <button class="cs-lever" data-spin="${id}" title="¡Tira de la palanca!"><i></i><b></b></button>
-      <div class="cs-pay">${pay}</div>
+    const title = [...m.name].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--i:${i}">${ch}</span>`)).join('');
+    return `<div class="cs-mach ${id}" data-mach="${id}" style="--mc:${m.color}">
+      <div class="cs-crown"><div class="cs-bulbs">${bulbs}</div><b class="cs-title">${title}</b><small>${m.sub}</small></div>
+      <div class="cs-body">
+        <i class="cs-chrome l"></i><i class="cs-chrome r"></i>
+        ${m.price ? '<div class="cs-pot"><small>BOTE</small><b></b></div>' : '<div class="cs-pot free"><small>HOY</small><b class="cs-free"></b></div>'}
+        <div class="cs-window">
+          <i class="cs-arrow l">▶</i><i class="cs-arrow r">◀</i>
+          ${[0, 1, 2].map(() => '<div class="cs-reel"><div class="cs-strip"></div></div>').join('')}
+          <i class="cs-line"></i><i class="cs-glass"></i>
+        </div>
+        <div class="cs-led"><span></span></div>
+        <div class="cs-ctrl">
+          <button class="cs-info" data-pay="${id}" title="Ver la tabla de premios">PREMIOS</button>
+          <button class="cs-spin" data-spin="${id}"><span></span></button>
+          <div class="cs-slot"><i></i><small>${m.price ? m.price : '0'}</small></div>
+        </div>
+        <div class="cs-pay hidden">${pay}</div>
+        <div class="cs-tray"></div>
+      </div>
+      <button class="cs-lever" data-spin="${id}" title="¡Tira de la palanca!"><em></em><i></i><b></b></button>
     </div>`;
   },
 
-  // Rellena un rodillo: muchos símbolos al azar y los finales abajo del todo.
+  // Rellena un rodillo: el símbolo que se ve arriba, muchos al azar, el final
+  // (que queda en la fila del medio) y uno más debajo.
   fillStrip(id, finals, spins = 0) {
     const m = CASINO_MACHINES[id];
+    const any = () => m.syms[Math.floor(Math.random() * m.syms.length)];
     $$(`[data-mach="${id}"] .cs-strip`, this.el).forEach((strip, r) => {
-      const n = spins ? 14 + r * 5 : 0;
-      const list = Array.from({ length: n }, () => m.syms[Math.floor(Math.random() * m.syms.length)]);
-      list.push(finals[r]);
+      const keep = strip.dataset.mid;
+      const n = spins ? 16 + r * 6 : 0;
+      const list = [strip.dataset.top || any(), keep || any(), ...Array.from({ length: n }, any), finals[r], any()];
+      if (!spins) list.splice(0, 2, any());
+      const at = list.length - 2;
       strip.style.transition = 'none';
-      strip.style.transform = 'translateY(0)';
+      strip.style.transform = `translateY(${spins ? 0 : -(at - 1) * CASINO_ROW}px)`;
       strip.innerHTML = list.map((s) => `<img src="${casinoSymbolUrl(s)}" alt="">`).join('');
-      strip.dataset.n = list.length;
+      strip.dataset.at = at;
+      strip.dataset.mid = finals[r];
+      strip.dataset.top = list[at - 1];
     });
+  },
+
+  led(mach, text, idle = false) {
+    const box = $('.cs-led', mach);
+    box.classList.toggle('idle', idle);
+    $('span', box).textContent = text;
   },
 
   update() {
     if (!this.el) return;
     $('.cs-bal em', this.el).textContent = fmtCoins(coinBalance());
-    const pot = $('.cs-pot b', this.el);
+    const pot = $('.cs-mach.big .cs-pot b', this.el);
     if (pot) pot.textContent = `${fmtCoins(casinoPot())} 🪙`;
     const free = casinoFreeLeft();
     const d = $('[data-spin="daily"].cs-spin', this.el);
-    d.textContent = free ? '¡TIRADA GRATIS!' : 'VUELVE MAÑANA';
+    $('span', d).textContent = free ? 'GRATIS' : 'MAÑANA';
     d.disabled = !free;
-    $('[data-spin="big"].cs-spin', this.el).textContent = `GIRAR · ${CASINO_PRICE} 🪙`;
+    $('.cs-free', this.el).textContent = free ? '1 TIRADA' : 'GASTADA';
+    $('[data-spin="big"].cs-spin span', this.el).textContent = `${CASINO_PRICE}`;
+    for (const id of Object.keys(CASINO_MACHINES)) {
+      const mach = $(`[data-mach="${id}"]`, this.el);
+      if (!this.busy && !mach.classList.contains('win')) this.led(mach, id === 'daily' ? (free ? '★ TU TIRADA GRATIS TE ESPERA ★ ¡TIRA DE LA PALANCA! ★' : '★ VUELVE MAÑANA A POR OTRA TIRADA GRATIS ★') : `★ BOTE: ${fmtCoins(casinoPot())} FICHAS ★ TRES CARAS TUYAS SE LO LLEVAN ★`, true);
+    }
     const me = $('.cs-me', this.el);
     if (me && !this.emoting) me.src = heroAvatarUrl(state.settings.avatar, 8);
   },
@@ -229,6 +265,12 @@ const casino = {
       return sfx.select();
     }
     if (t.closest('[data-cs-ok]')) $('.cs-reveal', this.el).classList.add('hidden');
+    if (t.closest('.cs-bigwin')) $('.cs-bigwin', this.el).classList.add('hidden');
+    const pay = t.closest('[data-pay]');
+    if (pay) {
+      $(`[data-mach="${pay.dataset.pay}"] .cs-pay`, this.el).classList.toggle('hidden');
+      return sfx.blip(880, 0.04);
+    }
     if (t.closest('.cs-me')) {
       playEmote($('.cs-me', this.el), 'laugh', { cell: 8, owner: this });
       this.say(['¡Dale!', '¡Esta es la buena!', 'Yo no miro…', '¡Suerte!'][Math.floor(Math.random() * 4)]);
@@ -270,7 +312,7 @@ const casino = {
       this.fillStrip(id, reels, true);
       $('.cs-reveal', this.el).classList.add('hidden');
       mach.classList.add('spinning');
-      $('.cs-led', mach).textContent = 'GIRANDO…';
+      this.led(mach, 'GIRANDO…');
       sfx.coin();
       const lever = $('.cs-lever', mach);
       lever.classList.remove('pull');
@@ -278,18 +320,21 @@ const casino = {
       lever.classList.add('pull');
       const fast = state.settings.gachaAnim === false;
       const times = fast ? [200, 260, 320] : [1300, 1800, 2400];
-      const H = 84;
       requestAnimationFrame(() =>
-        $$('.cs-strip', mach).forEach((strip, r) => {
-          strip.style.transition = `transform ${times[r]}ms cubic-bezier(0.12, 0.7, 0.2, 1.04)`;
-          strip.style.transform = `translateY(${-(strip.dataset.n - 1) * H}px)`;
-        }),
+        requestAnimationFrame(() =>
+          $$('.cs-strip', mach).forEach((strip, r) => {
+            strip.style.transition = `transform ${times[r]}ms cubic-bezier(0.12, 0.7, 0.2, 1.04)`;
+            strip.style.transform = `translateY(${-(strip.dataset.at - 1) * CASINO_ROW}px)`;
+          }),
+        ),
       );
+      times.forEach((ms, r) => setTimeout(() => $$('.cs-reel', mach)[r]?.classList.add('stop'), ms));
       const tick = setInterval(() => sfx.blip(600 + Math.random() * 400, 0.02), 90);
       times.forEach((ms) => setTimeout(() => sfx.blip(180, 0.1), ms));
       await new Promise((r) => setTimeout(r, times[2] + 120));
       clearInterval(tick);
       mach.classList.remove('spinning');
+      $$('.cs-reel', mach).forEach((r) => r.classList.remove('stop'));
       await this.pay(id, m, out, reels, mach);
     } finally {
       this.busy = false;
@@ -300,7 +345,7 @@ const casino = {
   },
 
   async pay(id, m, out, reels, mach) {
-    const led = $('.cs-led', mach);
+    const led = { set textContent(t) { casino.led(mach, t); } };
     const me = $('.cs-me', this.el);
     if (out.kind === 'none') {
       const poop = reels.every((s) => s === 'poop');
@@ -324,7 +369,9 @@ const casino = {
       await addBonusCoins(out.n);
       led.textContent = `¡PREMIO! +${out.n} FICHAS`;
       sfx.coin();
+      this.tray(mach, Math.min(14, 3 + Math.round(out.n / 25)));
       coinRain(mach, Math.min(40, 8 + out.n / 6));
+      if (out.n >= 100) this.bigWin(out.n >= 200 ? '¡PREMIO GORDO!' : '¡GRAN PREMIO!', out.n);
       playEmote(me, out.n >= 100 ? 'dance' : 'jump', { cell: 8, owner: this });
       this.say(out.n >= 100 ? '¡¡SÍIII!!' : '¡Algo es algo!');
       return;
@@ -334,6 +381,8 @@ const casino = {
       await saveSettings({ casinoPot: CASINO_POT0, coinBonus: (state.settings.coinBonus || 0) + pot });
       led.textContent = `¡¡¡BOTE!!! +${pot} FICHAS`;
       coinRain(this.el, 90);
+      this.tray(mach, 14);
+      this.bigWin('¡¡¡BOTE!!!', pot);
       conga();
       [0, 500, 1000].forEach((t) => setTimeout(() => sfx.fanfare(), t));
       playEmote(me, 'dance', { cell: 8, owner: this, ms: 5000 });
@@ -371,6 +420,37 @@ const casino = {
     pixelBurst(r.left + r.width / 2, r.top + r.height / 2, rar === 'legendary' ? 160 : rar === 'epic' ? 110 : 60);
     if (rar === 'epic' || rar === 'legendary') sfx.fanfare();
     else sfx.select();
+  },
+
+  // Fichas que caen en la bandeja de la máquina.
+  tray(mach, n) {
+    const tray = $('.cs-tray', mach);
+    tray.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i');
+      c.style.cssText = `left:${8 + Math.random() * 84}%;animation-delay:${i * 0.07}s;--r:${Math.random() * 360}deg`;
+      tray.append(c);
+      setTimeout(() => sfx.blip(1500 + Math.random() * 500, 0.03), i * 70);
+    }
+    clearTimeout(tray._t);
+    tray._t = setTimeout(() => (tray.innerHTML = ''), 6000);
+  },
+
+  // Cartel grande con la cifra contando hacia arriba.
+  bigWin(title, amount) {
+    const box = $('.cs-bigwin', this.el);
+    box.innerHTML = `<div class="cs-bw"><i class="cs-rays"></i><small>${title}</small><b>0</b><span>FICHAS</span></div>`;
+    box.classList.remove('hidden');
+    const out = $('b', box);
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 1600);
+      out.textContent = fmtCoins(Math.round(amount * (1 - (1 - k) ** 3)));
+      if (k < 1 && box.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.add('hidden'), 3800);
   },
 };
 

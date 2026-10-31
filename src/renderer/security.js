@@ -212,7 +212,7 @@ function autoScanText() {
   if (!st?.available) return 'Microsoft Defender no está disponible.';
   if (!st.auto) return 'Análisis semanal automático: desactivado (Ajustes → Datos).';
   if (st.running === 'auto') return 'Análisis semanal en marcha ahora mismo, en segundo plano.';
-  if (!st.last) return 'Análisis semanal automático: el primero empieza a los 2 minutos de abrir Arcadia.';
+  if (!st.last) return 'Análisis semanal automático: el primero empieza a los 2 minutos de abrir Arcalis.';
   const next = new Date(st.next);
   return `Análisis semanal: el último fue ${fmtRelative(st.last).toLowerCase()}; el próximo, ${next <= new Date() ? 'en cuanto dejes de jugar' : `el ${next.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
 }

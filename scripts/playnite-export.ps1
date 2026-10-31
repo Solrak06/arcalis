@@ -4,7 +4,7 @@ param(
   [Parameter(Mandatory = $true)][string]$OutFile,
   [Parameter(Mandatory = $true)][string]$TempDir
 )
-# Exporta la biblioteca de Playnite (LiteDB) a un JSON plano que Arcadia puede leer.
+# Exporta la biblioteca de Playnite (LiteDB) a un JSON plano que Arcalis puede leer.
 $ErrorActionPreference = 'Stop'
 Add-Type -Path $LiteDbDll
 New-Item -ItemType Directory -Force -Path $TempDir | Out-Null
