@@ -15,7 +15,7 @@ Launcher y gestor de biblioteca de juegos para Windows, hecho con Electron. Reú
 - **Fichas y máquina de cápsulas.** Ganas fichas jugando, subiendo de nivel, con logros, cada día que abres Arcadia y con las **misiones diarias**; las gastas en cápsulas (de una en una o de cinco en cinco) que nunca repiten objeto.
 - **Secretos.** Diez easter eggs escondidos por la app, uno de ellos un minijuego, con premios exclusivos. Y adornos de temporada en Halloween y Navidad.
 - **Analizador de virus** con Microsoft Defender: analiza un juego, toda la biblioteca o cualquier carpeta. Por defecto hace un análisis semanal en segundo plano, que avanza por partes y se pausa mientras juegas. Solo informa, no borra nada.
-- **Música** compuesta en directo con WebAudio (sin archivos): seis estilos (synthwave, lo-fi, chiptune, ambient, batalla de jefe final y terror 8 bits), suena al abrir Arcadia, tiene reproductor en la barra superior y se calla sola mientras juegas.
+- **Música** compuesta en directo con WebAudio (sin archivos): doce canciones (synthwave, lo-fi, chiptune, ambient, jefe final, lluvia synth, house, tienda RPG, caverna, carreras, bossa y terror 8 bits), suena al abrir Arcadia, tiene reproductor en la barra superior y se calla sola mientras juegas.
 - **Modo arcade y modo consola** a pantalla completa, manejables con mando.
 - **Temas** (neón, Game Boy, ámbar, fósforo verde…), efecto CRT, fuentes pixel y fondos de iconos.
 - **Opciones** por secciones (apariencia, pantalla, sonido, jugador, progreso, arcade, inicio, datos, controles) y una **guía** que explica cómo se reconocen los logros, cómo funciona el analizador de virus, la experiencia, las fichas y la privacidad.

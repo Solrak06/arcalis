@@ -62,19 +62,20 @@ const OPTION_GROUPS = [
     custom: () => playerEditor(),
     options: [
       { key: 'avatarAnim', type: 'toggle', def: true, label: 'Personaje animado en la taquilla', desc: 'Respira y bota sobre su foco. Pulsa encima para darle un toque.' },
+      { key: 'npcWalks', type: 'toggle', def: true, label: 'Visitantes por el launcher', desc: 'De vez en cuando un personaje cualquiera cruza por abajo diciendo alguna tontería. Haz clic para molestarlo.' },
       { key: 'petWalks', type: 'toggle', def: true, label: 'Tu mascota se pasea', desc: 'De vez en cuando la mascota que llevas cruza por abajo. Acaríciala con un clic.' },
       { key: 'showCoins', type: 'toggle', def: true, label: 'Fichas en la barra superior', desc: 'El contador 🪙 junto a tu nivel.' },
     ],
   },
   {
     id: 'progress', icon: '🏆', label: 'PROGRESO', title: 'Logros, experiencia y recompensas',
-    info: '🏆 Subes de nivel con la experiencia (XP): jugando, estrenando juegos, puntuándolos, pasándotelos y desbloqueando logros. Además ganas 🪙 fichas para la máquina de cápsulas de la taquilla. En «Guía» tienes todos los números.',
+    info: '🏆 Subes de nivel con la experiencia (XP): jugando, estrenando juegos, puntuándolos, pasándotelos y desbloqueando logros. Además ganas 🪙 fichas para las tragaperras de la taquilla. En «Guía» tienes todos los números.',
     custom: () => progressPanel(),
     options: [
       { key: 'achSound', type: 'toggle', def: true, label: 'Fanfarria al desbloquear un logro', desc: 'La musiquilla de 8 bits que suena con cada medalla.' },
       { key: 'coinFloatOn', type: 'toggle', def: true, label: 'Animación al ganar fichas', desc: 'Un «+N 🪙» que sale del contador de la barra.' },
       { key: 'dailyQuests', type: 'toggle', def: true, label: 'Misiones diarias en el inicio', desc: 'Tres retos al día que dan fichas. Si lo apagas, la tarjeta desaparece del inicio.' },
-      { key: 'gachaAnim', type: 'toggle', def: true, label: 'Animación de la máquina de cápsulas', desc: 'La manivela, el temblor y la cápsula cayendo. Apágalo para abrirlas al instante.' },
+      { key: 'gachaAnim', type: 'toggle', def: true, label: 'Animación de las tragaperras', desc: 'Los rodillos girando un buen rato. Apágalo para ver el resultado casi al momento.' },
       { key: 'secretHints', type: 'toggle', def: true, label: 'Pistas de los secretos en la guía', desc: 'Para los que prefieren encontrarlos sin ayuda.' },
       { key: 'rewardToasts', type: 'toggle', def: true, label: 'Avisos de objetos nuevos', desc: 'Cuando una recompensa o un regalo de temporada llega a tu taquilla.' },
     ],
@@ -200,7 +201,7 @@ function playerEditor() {
     ${hero ? `
     <button class="op-locker deco" data-op-locker>
       <span class="op-locker-ic">🧥</span>
-      <div><b>ABRIR LA TAQUILLA</b><small>Trajes, gorros, mascotas, marcos, títulos y la máquina de cápsulas. Tienes ${collectionCount().owned} de ${collectionCount().total} coleccionables y 🪙 ${fmtCoins(coinBalance())} fichas.</small></div>
+      <div><b>ABRIR LA TAQUILLA</b><small>Trajes, peinados, gorros, ropa, mascotas, títulos y las tragaperras. Tienes ${collectionCount().owned} de ${collectionCount().total} coleccionables y 🪙 ${fmtCoins(coinBalance())} fichas.</small></div>
       <span class="op-locker-go">▶</span>
     </button>
     <div class="op-btns"><button class="op-btn" data-av-random>🎲 PERSONAJE AL AZAR</button><button class="op-btn" data-av-reset>↺ POR DEFECTO</button></div>` : `
@@ -243,7 +244,7 @@ function progressPanel() {
   return `<div class="op-stats">
     ${box('⭐', `NV ${p.level}`, `${esc(p.rank)} · faltan ${(p.next - p.xp).toLocaleString('es-ES')} XP`, p.pct)}
     ${box('🏆', `${p.unlocked}/${p.total}`, 'logros de jugador', (p.unlocked / p.total) * 100)}
-    ${box('🪙', fmtCoins(coinBalance()), `fichas · ${state.settings.gachaPulls || 0} cápsulas abiertas`)}
+    ${box('🪙', fmtCoins(coinBalance()), `fichas · ${state.settings.gachaPulls || 0} tiradas`)}
     ${box('🧥', `${owned}/${total}`, 'coleccionables', (owned / total) * 100)}
     ${box('🔥', state.settings.visitStreak || 0, `días seguidos (récord ${state.settings.visitBest || 0})`)}
     ${box('🤫', `${found}/${Object.keys(SECRETS).length}`, 'secretos encontrados', (found / Object.keys(SECRETS).length) * 100)}
@@ -280,12 +281,13 @@ const GUIDE = [
     ],
   },
   {
-    icon: '🪙', title: 'Fichas y máquina de cápsulas', tag: 'TAQUILLA',
+    icon: '🪙', title: 'Fichas y tragaperras', tag: 'TAQUILLA',
     body: [
       'Las fichas salen de lo que haces: <b>1 cada 5 minutos jugados</b>, 2 por partida, 5 por estrenar un juego, 30 por pasarlo, 60 por completarlo, 2 por logro de un juego, 20 por logro de jugador y 25 por cada nivel que subes.',
       '<b>Visita diaria:</b> 20 fichas cada día que abres Arcadia, hasta 50 si llevas una racha de días seguidos. Cada secreto encontrado da 50 más.',
-      'Cada cápsula cuesta 100 y trae un objeto que <b>todavía no tienes</b> (nunca repite): común 55 %, raro 30 %, épico 12 % y legendario 3 %. Y si llevas 10 seguidas sin épico ni legendario, la siguiente te lo asegura.',
-      'Hay objetos que no salen de la máquina: recompensas por nivel o logros, regalos de temporada (Halloween, Navidad) y secretos.',
+      '<b>Tirada del día:</b> gratis una vez al día. Premios básicos: fichas o algún objeto común o raro. Un 35 % de las veces no toca nada.',
+      '<b>La Gorda:</b> 100 fichas la tirada. Puede no dar nada (44 %), devolverte fichas o darte un objeto que <b>todavía no tienes</b>: común, raro, épico o legendario. Con tres caras tuyas te llevas el <b>bote</b>, que crece 25 fichas con cada tirada, y además un legendario.',
+      'Hay objetos que no salen de las tragaperras: recompensas por nivel o logros, regalos de temporada (Halloween, Navidad) y secretos.',
     ],
   },
   {
@@ -306,7 +308,7 @@ const GUIDE = [
   {
     icon: '🎵', title: 'Música', tag: 'SIN ARCHIVOS',
     body: [
-      'La música no son canciones grabadas: se <b>compone en directo</b> con osciladores, así que nunca suena exactamente igual. Hay seis estilos: synthwave, lo-fi, chiptune, ambient, batalla de jefe final y uno de terror que solo entra en la rotación por Halloween.',
+      'La música no son canciones grabadas: se <b>compone en directo</b> con osciladores, así que nunca suena exactamente igual. Hay doce canciones: synthwave, lo-fi, chiptune, ambient, jefe final, lluvia synth, fiesta house, tienda RPG, caverna, carreras, bossa de playa y una de terror que solo entra en la rotación por Halloween.',
       'El ecualizador de la barra superior abre el reproductor. En la sala arcade, la tecla M la corta.',
     ],
   },

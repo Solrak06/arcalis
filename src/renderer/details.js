@@ -1,7 +1,7 @@
 // Detallitos: subida de nivel a lo grande, novedades de la versión, adornos de
 // temporada y consejos en el inicio.
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 
 // --- ¡LEVEL UP! ---------------------------------------------------------------------
 // Se celebra en cuanto el nivel sube, juegues desde donde juegues.
@@ -34,11 +34,11 @@ function watchLevel() {
 
 // --- Novedades ----------------------------------------------------------------------
 const WHATS_NEW = [
-  ['🎵', 'Música al abrir Arcadia', 'Seis estilos compuestos en directo. El ecualizador de arriba abre el reproductor.'],
-  ['🧥', 'La taquilla', 'Pulsa tu perfil (arriba a la derecha) para vestir a tu personaje: trajes, gorros, mascotas, marcos, títulos…'],
-  ['🎰', 'Máquina de cápsulas', 'Gasta las fichas que ganas jugando en objetos al azar. Hay comunes, raros, épicos y legendarios.'],
-  ['🪙', 'Fichas', 'Las ganas jugando, desbloqueando logros, subiendo de nivel y cada día que abres Arcadia.'],
-  ['📖', 'Guía en Opciones', 'Cómo se reconocen los logros, cómo funciona el analizador de virus y todos los números.'],
+  ['🧑‍🎨', 'Personaje con el doble de detalle', 'Ahora se dibuja a 32×32: pelo y gorro por separado, cejas, nariz, color de ojos, ropa, detalles de la cara y mucho más. Prueba los estilos rápidos «MAN FACE» y «MEWING».'],
+  ['🧥', 'La taquilla', 'Pulsa tu perfil (arriba a la derecha) para vestir a tu personaje. Tiene emotes: bailar, llorar, mewing, voltereta…'],
+  ['🎵', 'Doce canciones', 'Seis nuevas: lluvia synth, fiesta house, tienda RPG, caverna, carreras y bossa de playa.'],
+  ['🕺', 'Visitantes y conga', 'De vez en cuando alguien cruza el launcher diciendo tonterías. Y si te toca el bote… ya verás.'],
+  ['🎰', 'Dos tragaperras', 'Una gratis cada día y «La Gorda», con premios gordos y un bote que crece. ¡Ojo, que puede no tocar nada!'],
   ['🤫', 'Secretos', `Hay ${Object.keys(SECRETS).length} escondidos por la app (uno es un minijuego). Cada uno da fichas y algo exclusivo.`],
 ];
 
@@ -171,3 +171,127 @@ function homeTip() {
   const i = (day + (homeTip.n = (homeTip.n ?? Math.floor(Math.random() * TIPS.length)))) % TIPS.length;
   return TIPS[i];
 }
+
+// --- Emotes del personaje -----------------------------------------------------------
+// Cada emote cambia la cara (fotogramas) y mueve la imagen con CSS.
+const EMOTES = {
+  dance: { icon: '💃', label: 'Bailar', css: 'em-dance', ms: 2600, frames: [{ eyes: 'happy', mouth: 'open' }, { eyes: 'closed', mouth: 'bigsmile' }], say: ['¡A bailar!', '♪ ♫ ♪', '¡Eso es!'] },
+  wave: { icon: '👋', label: 'Saludar', css: 'em-wave', ms: 1600, frames: [{ eyes: 'happy', mouth: 'smile' }], say: ['¡Holaaa!', '¡Ey!', '¡Buenas!'] },
+  laugh: { icon: '🤣', label: 'Reír', css: 'em-laugh', ms: 1800, frames: [{ eyes: 'closed', mouth: 'bigsmile' }, { eyes: 'happy', mouth: 'bigsmile' }], say: ['¡JAJAJA!', '¡JUAS!', 'XD'] },
+  jump: { icon: '🤸', label: 'Voltereta', css: 'em-flip', ms: 1100, frames: [{ eyes: 'surprised', mouth: 'oh' }], say: ['¡Hop!', '¡Uiii!'] },
+  flex: { icon: '🗿', label: 'Mewing', css: 'em-flex', ms: 2200, frames: [{ eyes: 'hunter', brows: 'mewing', mouth: 'flat', fx: 'jawline' }], say: ['*mewing*', '*mandíbula activada*', '🤫🧏'] },
+  cry: { icon: '😭', label: 'Llorar', css: 'em-cry', ms: 2000, frames: [{ eyes: 'cry', brows: 'sad', mouth: 'sadopen' }, { eyes: 'cry', brows: 'sad', mouth: 'frown' }], say: ['¡Buaaa!', 'Snif…'] },
+  rage: { icon: '😡', label: 'Rabiar', css: 'em-shake', ms: 1500, frames: [{ eyes: 'angry2', brows: 'angry', mouth: 'zigzag' }], say: ['¡GRRR!', '¡RAGE QUIT!'] },
+  sleep: { icon: '😴', label: 'Dormir', css: 'em-sleep', ms: 2600, frames: [{ eyes: 'sleepy', brows: 'normal', mouth: 'drool' }], say: ['Zzz…', 'Zzz… cinco minutitos más…'] },
+};
+
+// Pone un emote en una imagen del personaje. owner.emoting evita que otras
+// animaciones (el parpadeo) le cambien la imagen mientras dura.
+function playEmote(img, id, { cell = 10, owner = null, ms, bubble } = {}) {
+  const e = EMOTES[id];
+  if (!img || !e) return;
+  const cfg = avConfig(state.settings.avatar);
+  const hero = state.settings.avatarMode !== 'invader';
+  const frames = e.frames.map((f) => (hero ? heroAvatarUrl({ ...cfg, ...f }, cell) : img.src));
+  const dur = ms || e.ms;
+  if (owner) owner.emoting = true;
+  clearInterval(img._emote);
+  clearTimeout(img._emoteEnd);
+  for (const k of Object.keys(EMOTES)) img.classList.remove(EMOTES[k].css);
+  void img.offsetWidth;
+  img.classList.add(e.css);
+  let i = 0;
+  img.src = frames[0];
+  img._emote = setInterval(() => (img.src = frames[++i % frames.length]), 280);
+  img._emoteEnd = setTimeout(() => {
+    clearInterval(img._emote);
+    img.classList.remove(e.css);
+    if (hero) img.src = heroAvatarUrl(cfg, cell);
+    if (owner) owner.emoting = false;
+  }, dur);
+  if (bubble) {
+    bubble.textContent = e.say[Math.floor(Math.random() * e.say.length)];
+    bubble.classList.remove('hidden');
+    clearTimeout(bubble._t);
+    bubble._t = setTimeout(() => bubble.classList.add('hidden'), Math.min(dur, 2200));
+  }
+  ({ dance: () => sfx.start8(), laugh: () => sfx.blip(1200, 0.06), jump: () => sfx.blip(900, 0.08), cry: () => sfx.back8(), rage: () => sfx.error(), sleep: () => sfx.blip(300, 0.2), wave: () => sfx.blip(1000, 0.05), flex: () => sfx.blip(200, 0.15) })[id]?.();
+}
+
+// Personaje cualquiera (sin mirar lo que tengas): para visitantes y la conga.
+function randomAnyHero() {
+  const pick = (o) => {
+    const k = Object.keys(o);
+    return k[Math.floor(Math.random() * k.length)];
+  };
+  const idx = (a) => Math.floor(Math.random() * a.length);
+  return {
+    head: pick(AV_HEADS), eyes: pick(AV_EYES), eyec: idx(AV_EYECOL), brows: pick(AV_BROWS), nose: pick(AV_NOSES), mouth: pick(AV_MOUTHS),
+    fx: Math.random() < 0.3 ? pick(AV_FX) : 'none', hair: pick(AV_HAIR), hairc: idx(AV_HAIRC), hat: Math.random() < 0.5 ? pick(AV_HATS) : 'none',
+    hatc: idx(AV_CLOTH), top: pick(AV_TOPS), skin: idx(AV_SKINS), shirt: idx(AV_CLOTH), shirt2: idx(AV_CLOTH), acc: Math.random() < 0.4 ? pick(AV_ACCS) : 'none',
+    pet: 'none', suit: Math.random() < 0.18 ? pick(AV_SUITS) : 'none', bg: '#000000', bgfx: 'plain', frame: 'none',
+  };
+}
+
+// Recorta el fondo del retrato: los paseantes van sin cuadro detrás.
+function cutoutHeroUrl(cfg, cell = 6) {
+  const img = new Image();
+  const cv = document.createElement('canvas');
+  const src = heroAvatarUrl({ ...cfg, bg: '#000000', bgfx: 'plain', frame: 'none', pet: 'none' }, cell);
+  return new Promise((resolve) => {
+    img.onload = () => {
+      cv.width = img.width;
+      cv.height = img.height;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, cv.width, cv.height);
+      for (let i = 0; i < d.data.length; i += 4) if (d.data[i] === 0 && d.data[i + 1] === 0 && d.data[i + 2] === 0) d.data[i + 3] = 0;
+      ctx.putImageData(d, 0, 0);
+      resolve(cv.toDataURL());
+    };
+    img.src = src;
+  });
+}
+
+// ¡Conga! Cuando toca el bote cruza la pantalla una fila de personajes bailando.
+async function conga() {
+  if (document.body.classList.contains('reduce-motion')) return;
+  const line = h('<div class="conga"></div>');
+  document.body.append(line);
+  const people = [{ ...avConfig(state.settings.avatar), eyes: 'happy', mouth: 'open' }, ...Array.from({ length: 7 }, () => ({ ...randomAnyHero(), eyes: 'happy', mouth: Math.random() < 0.5 ? 'open' : 'bigsmile' }))];
+  for (const [i, cfg] of people.entries()) {
+    const im = new Image();
+    im.src = await cutoutHeroUrl(cfg, 6);
+    im.style.setProperty('--i', i);
+    line.append(im);
+  }
+  setTimeout(() => line.remove(), 9000);
+}
+
+// Visitantes: de vez en cuando alguien cruza por abajo diciendo una tontería.
+const NPC_LINES = ['¿Alguien ha visto mi mando?', 'Voy a por pizza 🍕', 'Solo una partida más…', '¡Ese juego es buenísimo!', '¿Esto era el baño?', 'Me he perdido en el menú', '¡GG!', 'Tengo 300 juegos sin estrenar', '¿Has probado a reiniciar?', 'Afk, vuelvo en 5', 'Busco party para la mazmorra', '¡Que no cunda el pánico!', '*hace mewing*', 'Mi gato ha pisado el teclado', '¿Dónde está la sala arcade?'];
+const npcWalk = {
+  timer: null,
+  start() {
+    clearInterval(this.timer);
+    clearTimeout(this.first);
+    this.timer = setInterval(() => this.walk(), 240000);
+    this.first = setTimeout(() => this.walk(), 70000);
+  },
+  async walk() {
+    const b = document.body.classList;
+    if (state.settings.npcWalks === false || document.hidden || b.contains('gaming') || b.contains('console-on') || b.contains('reduce-motion') || $('.npc-walk')) return;
+    const rtl = Math.random() < 0.5;
+    const style = ['walk', 'moonwalk', 'hop', 'run'][Math.floor(Math.random() * 4)];
+    const el = h(`<div class="npc-walk ${rtl ? 'rtl' : ''} ${style}"><img alt=""><span class="npc-say"></span></div>`);
+    $('img', el).src = await cutoutHeroUrl(randomAnyHero(), 5);
+    $('.npc-say', el).textContent = style === 'moonwalk' ? 'Hee-hee! 🕺' : NPC_LINES[Math.floor(Math.random() * NPC_LINES.length)];
+    document.body.append(el);
+    el.addEventListener('click', () => {
+      el.classList.add('poked');
+      $('.npc-say', el).textContent = ['¡Ey!', '¡Ay!', '¡Que voy con prisa!', '¿Qué pasa?'][Math.floor(Math.random() * 4)];
+      sfx.blip(700, 0.06);
+    });
+    setTimeout(() => el.remove(), 15000);
+  },
+};

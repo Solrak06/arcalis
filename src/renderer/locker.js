@@ -1,4 +1,4 @@
-// Gamificación: fichas, coleccionables para el personaje, máquina de cápsulas,
+// Gamificación: fichas, coleccionables para el personaje, tragaperras,
 // taquilla para equiparlo todo y secretos escondidos por la app.
 
 const RARITY = {
@@ -35,7 +35,7 @@ const TITLES = {
   legend: { label: 'Leyenda del arcade', text: 'Leyenda del arcade' },
   loyal: { label: 'Fiel a la sala', text: 'Fiel a la sala' },
   konami: { label: '↑↑↓↓←→←→BA', text: '↑↑↓↓←→←→BA' },
-  gacha: { label: 'Ludópata de cápsulas', text: 'Ludópata de cápsulas' },
+  gacha: { label: 'Ludópata de tragaperras', text: 'Ludópata de tragaperras' },
   glitch: { label: 'Error 404', text: 'Error 404' },
   touch: { label: 'Toquetón', text: 'Toquetón' },
   dj: { label: 'DJ de 8 bits', text: 'DJ de 8 bits' },
@@ -71,14 +71,28 @@ const LK_BASE = {
   title: ['none', 'rookie'], nfx: ['none'],
 };
 
-// Coleccionables: rareza (las de cápsula) o cómo se consiguen.
+// Coleccionables: rareza (los que salen en la tragaperras) o cómo se consiguen.
 const LK_ITEMS = {
+  // (Lo que no aparece aquí es gratis: todas las cabezas humanas, la mayoría de
+  // ojos, cejas, narices y peinados, y la ropa básica.)
   'head:cat': { r: 'rare' }, 'head:bear': { r: 'common' }, 'head:robot': { r: 'reward', level: 10 },
+  'eyes:spiral': { r: 'common' }, 'eyes:laser': { r: 'epic' }, 'eyes:glow': { r: 'rare' }, 'eyes:cry': { r: 'common' }, 'eyes:derp': { r: 'common' },
+  'brows:unibrow': { r: 'common' }, 'nose:pig': { r: 'common' }, 'nose:clown': { r: 'rare' },
+  'mouth:kiss': { r: 'common' }, 'mouth:uwu': { r: 'common' }, 'mouth:braces': { r: 'rare' }, 'mouth:bucktooth': { r: 'common' },
+  'fx:whiskers': { r: 'common' }, 'fx:warpaint': { r: 'rare' }, 'fx:teardrop': { r: 'rare' }, 'fx:glitter': { r: 'epic' }, 'fx:nosebandage': { r: 'common' }, 'fx:heart': { r: 'common' },
+  'hair:afro': { r: 'rare' }, 'hair:mohawk': { r: 'common' }, 'hair:wavy': { r: 'common' }, 'hair:braids': { r: 'rare' }, 'hair:manbun': { r: 'rare' },
+  'hair:spacebuns': { r: 'common' }, 'hair:emo': { r: 'rare' }, 'hair:mullet': { r: 'epic' }, 'hair:dreads': { r: 'rare' },
+  'hat:tiara': { r: 'rare' }, 'hat:catears': { r: 'rare' }, 'hat:flowercrown': { r: 'epic' }, 'hat:bow': { r: 'common' }, 'hat:helmet': { r: 'legendary' },
+  'top:suit': { r: 'rare' }, 'top:tux': { r: 'epic' }, 'top:jersey': { r: 'common' }, 'top:overalls': { r: 'common' }, 'top:armor': { r: 'legendary' },
+  'top:hawaiian': { r: 'rare' }, 'top:cape': { r: 'epic' }, 'top:tracksuit': { r: 'common' },
+  'acc:nerd': { r: 'common' }, 'acc:sunnies': { r: 'rare' }, 'acc:aviator': { r: 'epic' }, 'acc:glasses3d': { r: 'rare' }, 'acc:monocle': { r: 'epic' },
+  'acc:nosering': { r: 'common' }, 'acc:headset': { r: 'rare' }, 'acc:earbuds': { r: 'common' }, 'acc:lollipop': { r: 'rare' }, 'acc:mask': { r: 'common' },
+  'acc:bandana': { r: 'rare' }, 'acc:chain': { r: 'epic' }, 'acc:bowtie': { r: 'common' }, 'pet:frog': { r: 'common' }, 'pet:bee': { r: 'rare' },
   'eyes:wink': { r: 'common' }, 'eyes:tired': { r: 'common' }, 'eyes:hearts': { r: 'rare' }, 'eyes:stars': { r: 'rare' }, 'eyes:money': { r: 'epic' },
   'eyes:ko': { r: 'secret', secret: 'poke', hint: 'Al personaje no le gusta que le den tantos toques…' },
   'mouth:vampire': { r: 'rare' }, 'mouth:oh': { r: 'common' }, 'mouth:smirk': { r: 'common' }, 'mouth:drool': { r: 'rare' }, 'mouth:beard': { r: 'rare' },
   'hat:party': { r: 'common' }, 'hat:tophat': { r: 'rare' }, 'hat:halo': { r: 'epic' }, 'hat:viking': { r: 'rare' }, 'hat:propeller': { r: 'epic' },
-  'hat:chef': { r: 'common' }, 'hat:cowboy': { r: 'common' }, 'hat:bunny': { r: 'rare' }, 'hat:afro': { r: 'rare' }, 'hat:mohawk': { r: 'common' },
+  'hat:chef': { r: 'common' }, 'hat:cowboy': { r: 'common' }, 'hat:bunny': { r: 'rare' },
   'hat:pirate': { r: 'common' }, 'hat:pumpkin': { r: 'season', season: 'halloween' }, 'hat:santa': { r: 'season', season: 'xmas' },
   'acc:blush': { r: 'common' }, 'acc:freckles': { r: 'common' }, 'acc:glasses': { r: 'common' }, 'acc:patch': { r: 'rare' }, 'acc:bandage': { r: 'common' },
   'acc:earrings': { r: 'rare' }, 'acc:gum': { r: 'rare' }, 'acc:flower': { r: 'common' }, 'acc:mic': { r: 'secret', secret: 'dj', hint: 'Escucha todas las pistas del reproductor.' },
@@ -132,11 +146,17 @@ const SEASONS = {
 };
 
 const LK_SLOTS = [
+  { id: 'presets', label: 'ESTILOS', icon: '⚡' },
   { id: 'suit', label: 'TRAJES', icon: '🦖', set: () => AV_SUITS },
   { id: 'head', label: 'CABEZA', icon: '🙂', set: () => AV_HEADS },
   { id: 'eyes', label: 'OJOS', icon: '👀', set: () => AV_EYES },
+  { id: 'brows', label: 'CEJAS', icon: '〰️', set: () => AV_BROWS },
+  { id: 'nose', label: 'NARIZ', icon: '👃', set: () => AV_NOSES },
   { id: 'mouth', label: 'BOCA', icon: '👄', set: () => AV_MOUTHS },
-  { id: 'hat', label: 'PELO Y GORROS', icon: '🎩', set: () => AV_HATS },
+  { id: 'fx', label: 'DETALLES', icon: '✏️', set: () => AV_FX },
+  { id: 'hair', label: 'PELO', icon: '💇', set: () => AV_HAIR },
+  { id: 'hat', label: 'GORROS', icon: '🎩', set: () => AV_HATS },
+  { id: 'top', label: 'ROPA', icon: '👕', set: () => AV_TOPS },
   { id: 'acc', label: 'ACCESORIOS', icon: '🕶️', set: () => AV_ACCS },
   { id: 'pet', label: 'MASCOTAS', icon: '🐾', set: () => AV_PETS },
   { id: 'bgfx', label: 'FONDOS', icon: '🌌', set: () => AV_BGFX },
@@ -146,7 +166,6 @@ const LK_SLOTS = [
   { id: 'nfx', label: 'NOMBRE', icon: '✨', set: () => NAME_FX },
 ];
 
-const GACHA_PRICE = 100;
 
 function itemLabel(slot, id) {
   const set = LK_SLOTS.find((s) => s.id === slot)?.set?.() || {};
@@ -242,8 +261,11 @@ function seasonNow() {
   return Object.keys(SEASONS).find((k) => SEASONS[k].test(d));
 }
 
-// Recompensas por nivel, logros, racha de visitas, cápsulas y temporada.
+// Recompensas por nivel, logros, racha de visitas, tiradas y temporada.
 async function checkRewards() {
+  const own = state.settings.owned || {};
+  const moved = ['afro', 'mohawk'].filter((k) => own[`hat:${k}`] && !own[`hair:${k}`]);
+  if (moved.length) await saveSettings({ owned: { ...own, ...Object.fromEntries(moved.map((k) => [`hair:${k}`, own[`hat:${k}`]])) } });
   watchLevel();
   const p = playerProfile();
   const have = state.settings.achievements || {};
@@ -331,7 +353,7 @@ function collectionStatsHtml() {
       <div class="lks-rar">${byR.map(({ r, have, total: t }) => `<div style="--rc:${RARITY[r].color}"><span>${pixelUpper(RARITY[r].label)}</span><i><em style="width:${t ? (have / t) * 100 : 0}%"></em></i><b>${have}/${t}</b></div>`).join('')}</div>
       <div class="lks-nums">
         <div><b>${fmtCoins(coinBalance())}</b><small>🪙 fichas</small></div>
-        <div><b>${s.gachaPulls || 0}</b><small>🎰 cápsulas abiertas</small></div>
+        <div><b>${s.gachaPulls || 0}</b><small>🎰 tiradas</small></div>
         <div><b>${s.questsDone || 0}</b><small>📜 misiones</small></div>
         <div><b>${Object.keys(s.secrets || {}).length}/${Object.keys(SECRETS).length}</b><small>🤫 secretos</small></div>
         <div><b>${s.visitBest || 0}</b><small>🔥 mejor racha</small></div>
@@ -346,195 +368,16 @@ function collectionStatsHtml() {
   </div>`;
 }
 
-// --- Máquina de cápsulas ---------------------------------------------------------
+// --- Vista previa de un objeto puesto en tu personaje ------------------------------
 const GACHA5_PRICE = 450;
-// Épico asegurado: tras 9 cápsulas seguidas sin épico ni legendario, la
-// siguiente solo puede traer uno de los dos (si quedan).
-const GACHA_PITY = 10;
-const isHighRarity = (k) => ['epic', 'legendary'].includes(LK_ITEMS[k]?.r);
-function gachaRoll(exclude = new Set(), high = false) {
-  let pool = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k] && !exclude.has(k));
-  if (high && pool.some(([k]) => isHighRarity(k))) pool = pool.filter(([k]) => isHighRarity(k));
-  if (!pool.length) return null;
-  const weights = pool.map(([, it]) => RARITY[it.r].w);
-  let x = Math.random() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) if ((x -= weights[i]) <= 0) return pool[i][0];
-  return pool[pool.length - 1][0];
-}
-
 function itemPreview(slot, id, cell = 4) {
   if (slot === 'title') return `<span class="lk-tt">${esc(TITLES[id]?.text || '—')}</span>`;
   if (slot === 'nfx') return `<span class="lk-nfx ${id !== 'none' ? `nfx nfx-${id}` : ''}" data-text="${esc(playerName())}">${esc(playerName())}</span>`;
   const cfg = avConfig(state.settings.avatar);
   const prev = { ...cfg, [slot]: id, frame: slot === 'frame' ? id : 'none' };
-  if (slot !== 'suit' && cfg.suit !== 'none' && ['head', 'hat'].includes(slot)) prev.suit = 'none';
+  if (slot !== 'suit' && cfg.suit !== 'none' && ['head', 'hat', 'hair', 'top', 'brows'].includes(slot)) prev.suit = 'none';
   return `<img src="${heroAvatarUrl(prev, cell)}" alt="">`;
 }
-
-const gacha = {
-  el: null,
-  busy: false,
-  open() {
-    if (this.el) return;
-    const caps = Array.from({ length: 18 }, (_, i) => {
-      const col = ['#ff4d5a', '#3dc8ff', '#ffe14a', '#3ddc97', '#c86bff', '#ff8ad8', '#ffb547'][i % 7];
-      return `<i style="--c:${col};--x:${(i * 37) % 86}%;--y:${48 + ((i * 53) % 44)}%;--r:${(i * 47) % 360}deg"></i>`;
-    }).join('');
-    this.el = h(`<div class="gc-wrap"><div class="gc-bg"></div><div class="gc">
-      <div class="gc-machine">
-        <div class="gc-sign">CAPSULAS<small>ARCADIA</small></div>
-        <div class="gc-dome"><div class="gc-caps">${caps}</div><div class="gc-glare"></div></div>
-        <div class="gc-body">
-          <div class="gc-slot"><b>${GACHA_PRICE}</b><small>FICHAS</small></div>
-          <button class="gc-crank" title="Girar"><i></i></button>
-          <div class="gc-tray"><div class="gc-cap"></div></div>
-        </div>
-      </div>
-      <div class="gc-side">
-        <h3>MAQUINA DE CAPSULAS</h3>
-        <p>Cada cápsula trae un objeto que aún no tienes para tu personaje. Nunca repite.</p>
-        <div class="gc-bal">🪙 <b></b> fichas</div>
-        <div class="gc-odds">${['common', 'rare', 'epic', 'legendary'].map((r) => `<span style="--rc:${RARITY[r].color}"><i></i>${pixelUpper(RARITY[r].label)}<b>${RARITY[r].w}%</b></span>`).join('')}</div>
-        <div class="gc-left"></div>
-        <button class="gc-go">🎰 GIRAR · ${GACHA_PRICE} 🪙</button>
-        <button class="gc-go5">×5 CAPSULAS · ${GACHA5_PRICE} 🪙 <small>-10%</small></button>
-        <button class="gc-close">VOLVER</button>
-      </div>
-      <div class="gc-reveal hidden"></div>
-    </div></div>`);
-    document.body.append(this.el);
-    requestAnimationFrame(() => this.el.classList.add('show'));
-    this.update();
-    this.el.addEventListener('click', (e) => this.onClick(e));
-    sfx.coin();
-  },
-  update() {
-    $('.gc-bal b', this.el).textContent = fmtCoins(coinBalance());
-    const left = Object.entries(LK_ITEMS).filter(([k, it]) => RARITY[it.r].w && !(state.settings.owned || {})[k]).length;
-    const pity = GACHA_PITY - (state.settings.gachaPity || 0);
-    $('.gc-left', this.el).innerHTML = left ? `Quedan ${left} objetos dentro de la máquina<br><b>${pity <= 1 ? '¡La próxima es épica o legendaria seguro!' : `Épico asegurado como mucho en ${pity} cápsulas`}</b>` : '¡Has vaciado la máquina! Lo tienes todo.';
-    $('.gc-go', this.el).disabled = !left;
-    $('.gc-go5', this.el).disabled = left < 5;
-    if (locker.el) locker.renderSide();
-  },
-  close() {
-    if (!this.el || this.busy) return;
-    const el = this.el;
-    this.el = null;
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 250);
-    sfx.back();
-    locker.render();
-  },
-  async onClick(e) {
-    const t = e.target;
-    if (t.closest('.gc-close') || t.classList.contains('gc-bg')) return this.close();
-    if (t.closest('.gc-go5') || t.closest('[data-gc-again5]')) return this.pull(5);
-    if (t.closest('.gc-go') || t.closest('.gc-crank') || t.closest('[data-gc-again]')) return this.pull();
-    const eq = t.closest('[data-gc-equip]');
-    if (eq) {
-      await locker.equip(...eq.dataset.gcEquip.split(':'));
-      sfx.select();
-      if (eq.classList.contains('gc-mini')) {
-        $$('.gc-mini', this.el).forEach((m) => m.classList.toggle('on', m === eq));
-        return;
-      }
-      eq.textContent = '✔ EQUIPADO';
-      eq.disabled = true;
-      return;
-    }
-    if (t.closest('[data-gc-ok]')) {
-      $('.gc-reveal', this.el).classList.add('hidden');
-      $('.gc-cap', this.el).className = 'gc-cap';
-    }
-  },
-  async pull(n = 1) {
-    if (this.busy) return;
-    const root = this.el;
-    const price = n === 5 ? GACHA5_PRICE : GACHA_PRICE;
-    if (coinBalance() < price) {
-      root.querySelector('.gc').classList.remove('nope');
-      void root.offsetWidth;
-      root.querySelector('.gc').classList.add('nope');
-      sfx.error();
-      return toast(`Te faltan ${price - coinBalance()} fichas. Juega, desbloquea logros o vuelve mañana.`, 'info', 4500);
-    }
-    const keys = [];
-    let pity = state.settings.gachaPity || 0;
-    for (let i = 0; i < n; i++) {
-      const k = gachaRoll(new Set(keys), pity >= GACHA_PITY - 1);
-      if (!k) continue;
-      keys.push(k);
-      pity = isHighRarity(k) ? 0 : pity + 1;
-    }
-    if (keys.length < n) {
-      sfx.error();
-      return toast(keys.length ? `Solo quedan ${keys.length} objetos en la máquina: abre las cápsulas de una en una.` : '¡Has vaciado la máquina! Ya lo tienes todo.', 'info', 4000);
-    }
-    await saveSettings({ gachaPity: pity });
-    this.busy = true;
-    try {
-      await this.spin(keys, n, price);
-    } finally {
-      this.busy = false;
-    }
-    checkRewardsSoon();
-  },
-
-  async spin(keys, n, price) {
-    const root = this.el;
-    const key = keys[0];
-    $('.gc-reveal', root).classList.add('hidden');
-    await saveSettings({ coinSpent: (state.settings.coinSpent || 0) + price, gachaPulls: (state.settings.gachaPulls || 0) + n });
-    await grantItems(keys);
-    this.update();
-    renderProfileChip();
-    // En la tirada múltiple manda la mejor rareza.
-    const order = ['common', 'rare', 'epic', 'legendary'];
-    const best = keys.reduce((a, k) => (order.indexOf(LK_ITEMS[k].r) > order.indexOf(LK_ITEMS[a].r) ? k : a), key);
-    const it = LK_ITEMS[best];
-    const rar = RARITY[it.r];
-    sfx.coin();
-    if (state.settings.gachaAnim !== false) {
-      root.classList.add('turning');
-      [0, 1, 2, 3, 4, 5].forEach((i) => setTimeout(() => sfx.blip(300 + i * 60, 0.05), 250 + i * 120));
-      await new Promise((r) => setTimeout(r, 1200));
-      root.classList.remove('turning');
-      const cap = $('.gc-cap', root);
-      cap.style.setProperty('--cc', rar.color);
-      cap.className = 'gc-cap drop';
-      sfx.blip(220, 0.12);
-      await new Promise((r) => setTimeout(r, 750));
-    }
-    const [slot, id] = key.split(':');
-    const slotLabel = LK_SLOTS.find((s) => s.id === slot)?.label || '';
-    const rev = $('.gc-reveal', root);
-    rev.style.setProperty('--rc', rar.color);
-    if (n > 1) {
-      rev.innerHTML = `<div class="gc-card multi ${it.r}">
-        <small>¡${n} OBJETOS NUEVOS!</small>
-        <div class="gc-multi">${keys.map((k, i) => {
-          const [s, d] = k.split(':');
-          const rr = RARITY[LK_ITEMS[k].r];
-          return `<button class="gc-mini" data-gc-equip="${k}" style="--rc:${rr.color};--i:${i}" title="Pulsa para equipar"><span>${itemPreview(s, d, 4)}</span><b>${esc(pixelUpper(itemLabel(s, d)))}</b><em>${pixelUpper(rr.label)}</em></button>`;
-        }).join('')}</div>
-        <span>Pulsa uno para ponértelo</span>
-        <div class="gc-btns"><button data-gc-again5>OTRAS 5 · ${GACHA5_PRICE} 🪙</button><button data-gc-ok>VALE</button></div>
-      </div>`;
-    } else rev.innerHTML = `<div class="gc-card ${it.r}">
-        <div class="gc-halves"><i></i><i></i></div>
-        <small>¡NUEVO! · ${pixelUpper(rar.label)}</small>
-        <div class="gc-prev">${itemPreview(slot, id, 8)}</div>
-        <b>${esc(pixelUpper(itemLabel(slot, id)))}</b><span>${esc(slotLabel)}</span>
-        <div class="gc-btns"><button data-gc-equip="${key}">EQUIPAR</button><button data-gc-again>OTRA · ${GACHA_PRICE} 🪙</button><button data-gc-ok>VALE</button></div>
-      </div>`;
-    rev.classList.remove('hidden');
-    const r = rev.getBoundingClientRect();
-    pixelBurst(r.left + r.width / 2, r.top + r.height / 2, it.r === 'legendary' ? 160 : it.r === 'epic' ? 110 : 60);
-    if (it.r === 'epic' || it.r === 'legendary') sfx.fanfare();
-    else sfx.select();
-  },
-};
 
 // --- Taquilla ---------------------------------------------------------------------
 const POKE_LINES = ['¡Eh!', '¡Ay!', 'Pulsa START', '¿Jugamos?', 'Hmm…', '¡Que me mareo!', '¡Para ya!', 'Insert coin', '¡Cosquillas!', '…zzz', 'GG', '¿Otra partida?'];
@@ -557,8 +400,8 @@ const locker = {
     this.render();
     this.el.addEventListener('click', (e) => this.onClick(e));
     this._key = (e) => {
-      if (gacha.el) {
-        if (e.key === 'Escape') gacha.close();
+      if (casino.el) {
+        if (e.key === 'Escape') casino.close();
         e.stopPropagation();
         return;
       }
@@ -613,11 +456,10 @@ const locker = {
   blink() {
     const img = this.el && $('.lk-hero', this.el);
     const cfg = avConfig(state.settings.avatar);
-    if (!img || state.settings.avatarMode === 'invader' || (cfg.suit !== 'none' && !AV_SUITS[cfg.suit]?.hole) || ['sleepy', 'visor', 'shades'].includes(cfg.eyes) || document.hidden) return;
-    const open = img.src;
-    img.src = heroAvatarUrl({ ...cfg, eyes: 'sleepy' });
+    if (!img || this.emoting || state.settings.avatarMode === 'invader' || (cfg.suit !== 'none' && !AV_SUITS[cfg.suit]?.hole && !AV_SUITS[cfg.suit]?.face) || ['sleepy', 'closed', 'visor', 'shades', 'cyclops', 'happy', 'ko', 'spiral', 'laser'].includes(cfg.eyes) || document.hidden) return;
+    img.src = heroAvatarUrl({ ...cfg, eyes: 'closed' }, 10);
     setTimeout(() => {
-      if (img.isConnected && img.src !== open) img.src = avatarUrl();
+      if (img.isConnected && !this.emoting) img.src = heroAvatarUrl(cfg, 10);
     }, 150);
   },
 
@@ -645,7 +487,7 @@ const locker = {
     }).join('');
     const grid = $('.lk-grid', this.el);
     const top = grid.scrollTop;
-    grid.innerHTML = this.slot === 'colors' ? this.colorsHtml() : this.itemsHtml();
+    grid.innerHTML = this.slot === 'colors' ? this.colorsHtml() : this.slot === 'presets' ? this.presetsHtml() : this.itemsHtml();
     grid.scrollTop = top;
   },
 
@@ -669,7 +511,7 @@ const locker = {
       <div class="lk-head">TAQUILLA</div>
       <div class="lk-stage ${state.settings.avatarAnim === false ? '' : 'anim'}">
         <div class="lk-spot"></div>
-        <img class="lk-hero" src="${avatarUrl()}" alt="" title="¿Le das un toque?">
+        <img class="lk-hero" src="${state.settings.avatarMode === 'invader' ? avatarUrl() : heroAvatarUrl(state.settings.avatar, 10)}" alt="" title="¿Le das un toque?">
         <div class="lk-shadow"></div>
         <div class="lk-bubble hidden"></div>
       </div>
@@ -677,7 +519,8 @@ const locker = {
       <div class="lk-title">${title ? `«${esc(title)}»` : '<span class="muted">Sin título</span>'}</div>
       <div class="lk-lv">NV ${p.level} · ${esc(p.rank)}</div>
       <div class="lk-coins"><span>🪙</span><b>${fmtCoins(coinBalance())}</b><small>FICHAS</small></div>
-      <button class="lk-gacha">🎰 MAQUINA DE CAPSULAS<small>${GACHA_PRICE} fichas por tirada</small></button>
+      <button class="lk-gacha">🎰 TRAGAPERRAS<small>${casinoFreeLeft() ? '¡Tienes la tirada gratis de hoy!' : `La Gorda: ${CASINO_PRICE} fichas por tirada`}</small></button>
+      <div class="lk-emotes">${Object.entries(EMOTES).map(([id, e]) => `<button data-lk-emote="${id}" title="${esc(e.label)}">${e.icon}</button>`).join('')}</div>
       <div class="lk-col"><div><small>COLECCION</small><b>${owned}/${total}</b></div><i><em style="width:${(owned / total) * 100}%"></em></i></div>
       <div class="lk-sec">🤫 Secretos: <b>${found}/${Object.keys(SECRETS).length}</b></div>
       <div class="lk-outfits"><small>CONJUNTOS GUARDADOS</small><div>${[0, 1, 2].map((i) => {
@@ -707,11 +550,11 @@ const locker = {
         }
         let how = '';
         if (it && !own) {
-          if (rar.w) how = 'En la máquina de cápsulas';
+          if (rar.w) how = 'En la tragaperras';
           else if (it.level) how = `Llega al nivel ${it.level}`;
           else if (it.ach) how = `Logro «${ACHIEVEMENTS.find((a) => a.id === it.ach)?.name || it.ach}»`;
           else if (it.streak) how = `Abre Arcadia ${it.streak} días seguidos`;
-          else if (it.pulls) how = `Abre ${it.pulls} cápsulas`;
+          else if (it.pulls) how = `Juega ${it.pulls} tiradas en las tragaperras`;
           else if (it.season) how = `Solo en ${SEASONS[it.season].label} ${SEASONS[it.season].icon}`;
           else if (it.secret) how = it.hint;
         }
@@ -746,7 +589,14 @@ const locker = {
       })
       .join('')}</div></div>`;
     return `<p class="lk-intro">Los colores son gratis: combínalos como quieras.</p>
-      ${row('Piel', 'skin', AV_SKINS)}${row('Ropa', 'shirt', AV_CLOTH)}${row('Pelo y gorro', 'hatc', AV_CLOTH)}${row('Fondo', 'bg', AV_BGS)}`;
+      ${row('Piel', 'skin', AV_SKINS)}${row('Ojos', 'eyec', AV_EYECOL)}${row('Pelo', 'hairc', AV_HAIRC)}${row('Ropa', 'shirt', AV_CLOTH)}${row('Ropa (detalles)', 'shirt2', AV_CLOTH)}${row('Gorro', 'hatc', AV_CLOTH)}${row('Fondo', 'bg', AV_BGS)}`;
+  },
+
+  // Estilos rápidos: cambian varias piezas a la vez sobre lo que llevas.
+  presetsHtml() {
+    const cfg = avConfig(state.settings.avatar);
+    return `<p class="lk-intro">Un clic y cambian ojos, cejas, boca y lo que haga falta. Lo demás (colores, ropa, mascota) se queda como está.</p>
+      <div class="lk-items">${Object.entries(AV_PRESETS).map(([id, p]) => `<button class="lk-item" data-lk-preset="${id}"><span class="lk-prev"><img src="${heroAvatarUrl({ ...cfg, ...p.set, frame: 'none' }, 4)}" alt=""></span><b>${esc(pixelUpper(p.label))}</b></button>`).join('')}</div>`;
   },
 
   async equip(slot, id) {
@@ -756,9 +606,9 @@ const locker = {
     else if (slot === 'nfx') await saveSettings({ nameFx: id });
     else {
       const cfg = avConfig(state.settings.avatar);
-      cfg[slot] = ['skin', 'shirt', 'hatc'].includes(slot) ? +id : id;
-      // Ponerse una cabeza o un gorro quita el traje (si no, no se vería).
-      if ((slot === 'head' || slot === 'hat') && cfg.suit !== 'none') cfg.suit = 'none';
+      cfg[slot] = id;
+      // Ponerse una cabeza, pelo, gorro o ropa quita el traje (si no, no se vería).
+      if (['head', 'hat', 'hair', 'top', 'brows'].includes(slot) && cfg.suit !== 'none') cfg.suit = 'none';
       await saveSettings({ avatar: cfg, avatarMode: 'hero' });
     }
     renderProfileChip();
@@ -766,6 +616,10 @@ const locker = {
       this.render();
       this.react();
     }
+  },
+
+  emote(id) {
+    playEmote($('.lk-hero', this.el), id, { cell: 10, owner: this, bubble: $('.lk-bubble', this.el) });
   },
 
   // Al ponerse algo, el personaje da un saltito y opina.
@@ -803,7 +657,7 @@ const locker = {
     const t = e.target;
     if (t.closest('.lk-x') || t.classList.contains('lk-bg')) return this.close();
     if (t.closest('.lk-hero')) return this.poke();
-    if (t.closest('.lk-gacha')) return gacha.open();
+    if (t.closest('.lk-gacha')) return casino.open();
     const tab = t.closest('[data-lk-slot]');
     if (tab) {
       this.slot = tab.dataset.lkSlot;
@@ -821,6 +675,7 @@ const locker = {
       const [part, val] = col.dataset.lkColor.split(':');
       const cfg = avConfig(state.settings.avatar);
       cfg[part] = part === 'bg' ? val : +val;
+      if (part === 'hairc' || part === 'skin' || part === 'eyec') markDay('dress');
       sfx.blip(880, 0.04);
       await saveSettings({ avatar: cfg, avatarMode: 'hero' });
       renderProfileChip();
@@ -834,6 +689,17 @@ const locker = {
       sfx.coin();
       return;
     }
+    const pre = t.closest('[data-lk-preset]');
+    if (pre) {
+      const p = AV_PRESETS[pre.dataset.lkPreset];
+      markDay('dress');
+      await saveSettings({ avatar: { ...avConfig(state.settings.avatar), ...p.set }, avatarMode: 'hero' });
+      renderProfileChip();
+      this.render();
+      return this.emote(pre.dataset.lkPreset === 'mewing' ? 'flex' : 'jump');
+    }
+    const em = t.closest('[data-lk-emote]');
+    if (em) return this.emote(em.dataset.lkEmote);
     const sv = t.closest('[data-lk-save]');
     if (sv) {
       const list = [...(state.settings.outfits || [null, null, null])];

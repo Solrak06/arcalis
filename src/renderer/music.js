@@ -30,6 +30,36 @@ const MUSIC_TRACKS = [
     bass: 'pulse', arp: 'square', lead: 'square', drums: 'chip', delay: 0.1,
   },
   {
+    id: 'lluvia', name: 'Lluvia en Neo-Tokio', style: 'SYNTH NOCTURNO', icon: '🌧️', bpm: 86, root: 55, scale: 'minor',
+    progs: [[[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -3, 0, 3], [-2, 2, 5, 9]]],
+    bass: 'root', pad: 'saw', lead: 'triangle', drums: 'lofi', delay: 0.4, rain: true,
+  },
+  {
+    id: 'fiesta', name: 'Fiesta píxel', style: 'HOUSE 8 BITS', icon: '🪩', bpm: 124, root: 57, scale: 'minor',
+    progs: [[[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]]],
+    bass: 'octave', arp: 'square', lead: 'square', drums: 'house', delay: 0.2,
+  },
+  {
+    id: 'tienda', name: 'Tienda del pueblo', style: 'RPG', icon: '🛒', bpm: 116, root: 60, scale: 'major',
+    progs: [[[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], [[9, 12, 16], [5, 9, 12], [7, 11, 14], [7, 11, 14]]],
+    bass: 'root', keys: true, lead: 'bell', drums: 'chip', delay: 0.18,
+  },
+  {
+    id: 'caverna', name: 'Caverna profunda', style: 'MAZMORRA', icon: '🕯️', bpm: 70, root: 45, scale: 'harmonic',
+    progs: [[[0, 3, 7], [-1, 2, 5], [0, 3, 7], [-4, 0, 3]]],
+    bass: 'sub', pad: 'soft', bells: true, lead: 'vibrato', drums: null, delay: 0.55,
+  },
+  {
+    id: 'carrera', name: 'Carrera turbo', style: 'RACING', icon: '🏎️', bpm: 168, root: 52, scale: 'minor',
+    progs: [[[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]]],
+    bass: 'pulse', arp: 'square', lead: 'square', drums: 'chip', delay: 0.08,
+  },
+  {
+    id: 'playa', name: 'Playa de 16 bits', style: 'BOSSA', icon: '🏖️', bpm: 104, root: 62, scale: 'major', swing: 0.15,
+    progs: [[[0, 4, 7, 11], [2, 5, 9, 12], [-1, 2, 5, 9], [0, 4, 7, 11]], [[-3, 0, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5], [0, 4, 7, 11]]],
+    bass: 'root', keys: true, lead: 'sine', drums: 'lofi', delay: 0.3,
+  },
+  {
     id: 'mansion', name: 'Mansión de píxeles', style: 'TERROR 8 BITS', icon: '🎃', bpm: 96, root: 52, scale: 'harmonic',
     progs: [[[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-1, 2, 5]], [[0, 3, 7], [1, 5, 8], [-4, 0, 3], [-1, 2, 5]]],
     bass: 'octave', arp: 'square', organ: true, lead: 'vibrato', drums: 'synth', delay: 0.3,
@@ -262,6 +292,10 @@ const music = (() => {
       else if (tr.lead === 'square') voice('square', freq(R + m), at, S * len * 0.95, 0.03, { ...opts, cutoff: 3200 });
       else if (tr.lead === 'sine') voice('sine', freq(R + m + 12), at, S * len * 2, 0.04, opts);
       else if (tr.lead === 'vibrato') voice('triangle', freq(R + m), at, S * len * 1.8, 0.07, { ...opts, vibrato: 1 });
+      else if (tr.lead === 'bell') {
+        voice('sine', freq(R + m + 12), at, S * len * 2.2, 0.05, opts);
+        voice('sine', freq(R + m + 12) * 3, at, S * 1.5, 0.008, opts);
+      }
     }
 
     // Batería
@@ -273,10 +307,20 @@ const music = (() => {
       if (i % 4 === 0) kick(at, 0.26);
       if (i === 4 || i === 12) noise(at, 0.09, 0.1, { hp: 2500 });
       if (i % 2 === 0) noise(at, 0.025, 0.03, { hp: 9000 });
+    } else if (tr.drums === 'house') {
+      if (i % 4 === 0) kick(at, 0.3);
+      if (i === 4 || i === 12) noise(at, 0.12, 0.09, { bp: 1500 });
+      if (i % 4 === 2) noise(at, 0.09, 0.05, { hp: 6000 });
+      else if (i % 2 === 1) noise(at, 0.025, 0.02, { hp: 9000 });
     } else if (tr.drums === 'lofi' && !intro) {
       if (i === 0 || i === 7 || (i === 10 && bar % 2)) kick(at, 0.22);
       if (i === 4 || i === 12) noise(at, 0.08, 0.07, { bp: 1800 });
       if (i % 2 === 0) noise(at, 0.03, 0.018, { hp: 8000 });
+    }
+    // Lluvia: un siseo de fondo y alguna gota suelta.
+    if (tr.rain) {
+      if (i % 2 === 0) noise(t, S * 2.2, 0.012, { hp: 3500 });
+      if (Math.random() < 0.18) voice('sine', 1800 + Math.random() * 1600, t + Math.random() * S, 0.04, 0.012, { slide: 0.6 });
     }
     // Chisporroteo de vinilo
     if (tr.crackle && Math.random() < 0.35) noise(t + Math.random() * S, 0.01, 0.012 + Math.random() * 0.02, { hp: 3000 });

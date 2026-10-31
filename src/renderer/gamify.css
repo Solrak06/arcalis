@@ -462,3 +462,114 @@ body.party-mode .page { animation: partyHue 0.8s linear infinite; }
 .pc-lv.rank-4 { background: linear-gradient(135deg, #e6ecf5, #9aa7bd); color: #1a1a2a; }
 .pc-lv.rank-5 { background: linear-gradient(135deg, #ffe98a, #c9a227); color: #2a1a00; box-shadow: 0 0 10px rgba(255, 216, 77, 0.5); }
 .pc-lv.rank-6 { background: linear-gradient(90deg, #ff4d5a, #ffb547, #ffe14a, #3ddc97, #3dc8ff, #c86bff, #ff4d5a); background-size: 200% 100%; animation: nfxRain 3s linear infinite; }
+
+/* =====================================================================
+   Personaje v3 (32×32): tamaños nítidos y suavizado en miniaturas
+   ===================================================================== */
+.lk-hero { width: 180px !important; height: 180px !important; }
+.pc-av, .hm-greet-av, .hm-who img, .cx-me img, .tw-av, .lk-of-img img, .lks-it img, .ac-player .av, .op-avatar, .opp-box img { image-rendering: auto !important; }
+.lk-emotes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; align-self: stretch; }
+.lk-emotes button { width: 30px; height: 30px; font-size: 15px; border: 2px solid var(--line-2); background: rgba(0, 0, 0, 0.3); transition: transform 0.1s; }
+.lk-emotes button:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+/* Emotes */
+.em-dance { animation: emDance 0.56s steps(2) infinite !important; }
+@keyframes emDance { 0% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-10px); } 100% { transform: rotate(-8deg) translateY(0); } }
+.em-wave { animation: emWave 0.4s ease-in-out infinite alternate !important; transform-origin: 50% 90%; }
+@keyframes emWave { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.em-laugh { animation: emLaugh 0.18s steps(2) infinite !important; }
+@keyframes emLaugh { 50% { transform: translateY(-5px) scale(1.03, 0.97); } }
+.em-flip { animation: emFlip 1.1s cubic-bezier(0.3, 0.8, 0.4, 1) !important; }
+@keyframes emFlip { 0% { transform: none; } 30% { transform: translateY(-40px) rotate(-180deg); } 60% { transform: translateY(-30px) rotate(-360deg); } 80% { transform: translateY(4px) scale(1.1, 0.9) rotate(-360deg); } 100% { transform: rotate(-360deg); } }
+.em-flex { animation: emFlex 0.5s ease-in-out infinite alternate !important; }
+@keyframes emFlex { from { transform: scale(1); filter: drop-shadow(0 0 0 transparent); } to { transform: scale(1.06); filter: drop-shadow(0 0 14px #ffd84d); } }
+.em-cry { animation: emCry 0.12s linear infinite !important; }
+@keyframes emCry { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.em-shake { animation: emShake 0.08s linear infinite !important; filter: drop-shadow(0 0 10px #ff4d5a); }
+@keyframes emShake { 25% { transform: translate(-3px, 1px) rotate(-2deg); } 75% { transform: translate(3px, -1px) rotate(2deg); } }
+.em-sleep { animation: emSleep 1.3s ease-in-out infinite alternate !important; transform-origin: 50% 100%; }
+@keyframes emSleep { from { transform: rotate(-4deg) scale(1, 0.98); } to { transform: rotate(3deg) scale(1, 1.02); } }
+
+/* =====================================================================
+   Tragaperras
+   ===================================================================== */
+.cs-wrap { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; opacity: 0; transition: opacity 0.2s; }
+.cs-wrap.show { opacity: 1; }
+.cs-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(255, 77, 141, 0.25), transparent 60%), rgba(0, 0, 0, 0.82); }
+.cs { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; max-height: 96vh; padding: 14px 24px 0; }
+.cs-head { display: flex; align-items: center; gap: 18px; align-self: stretch; }
+.cs-head b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 18px; color: #fff; text-shadow: 3px 3px 0 #ff4d8d, 0 0 20px #ff4d8d; }
+.cs-bal { margin-left: auto; padding: 6px 14px; border: 2px solid #ffd84d; font-family: 'VT323', monospace; font-size: 22px; }
+.cs-bal em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 13px; color: #ffd84d; }
+.cs-x { width: 38px; height: 38px; border: 2px solid var(--line-2); font-size: 15px; color: var(--text-2); }
+.cs-x:hover { border-color: #ff4d8d; color: #ff4d8d; }
+.cs-row { display: flex; gap: 40px; align-items: flex-start; }
+.cs-mach { position: relative; width: 340px; padding: 0 16px 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 35%, #120a20), #0b0716 60%); border: 4px solid #000; border-radius: 18px 18px 6px 6px; box-shadow: 0 0 0 3px var(--mc), 0 0 40px color-mix(in srgb, var(--mc) 45%, transparent), 10px 10px 0 rgba(0, 0, 0, 0.6); }
+.cs-mach.nope { animation: gcNope 0.4s; }
+.cs-top { margin: 0 -16px; padding: 12px 10px 10px; text-align: center; background: var(--mc); border-bottom: 4px solid #000; border-radius: 14px 14px 0 0; }
+.cs-top b { display: block; font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 15px; color: #fff; text-shadow: 3px 3px 0 #000; }
+.cs-top small { display: block; margin-top: 6px; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #000; }
+.cs-bulbs { display: flex; justify-content: space-between; margin: 8px 0; }
+.cs-bulbs i { width: 10px; height: 10px; border-radius: 50%; background: #ffd84d; box-shadow: 0 0 8px #ffd84d; animation: csBulb 1.4s steps(1) infinite; animation-delay: var(--d); }
+@keyframes csBulb { 50% { background: #5a4a10; box-shadow: none; } }
+.cs-mach.spinning .cs-bulbs i { animation-duration: 0.3s; }
+.cs-mach.win .cs-bulbs i { animation-duration: 0.15s; background: #fff; }
+.cs-pot { margin-bottom: 8px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #ffd84d; animation: acBlink 1.2s steps(1) infinite; }
+.cs-pot b { font-weight: 400; font-size: 13px; }
+.cs-window { position: relative; display: flex; gap: 8px; padding: 8px; background: #000; border: 4px solid #000; box-shadow: inset 0 0 0 2px #444; }
+.cs-reel { width: 92px; height: 84px; overflow: hidden; background: linear-gradient(180deg, #ccc, #fff 30%, #fff 70%, #bbb); border: 2px solid #222; }
+.cs-strip { display: flex; flex-direction: column; will-change: transform; }
+.cs-strip img { width: 72px; height: 72px; margin: 6px 10px; flex-shrink: 0; image-rendering: pixelated; }
+.cs-mach.spinning .cs-strip img { filter: blur(1.4px); }
+.cs-line { position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgba(255, 77, 90, 0.7); pointer-events: none; }
+.cs-led { margin: 10px 0; padding: 8px; text-align: center; background: #120000; border: 2px solid #3a0000; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #ff4d5a; text-shadow: 0 0 8px #ff4d5a; min-height: 34px; }
+.cs-mach.win .cs-led { color: #ffd84d; text-shadow: 0 0 10px #ffd84d; animation: acBlink 0.3s steps(1) infinite; }
+.cs-spin { width: 100%; padding: 13px; border: 3px solid #000; background: var(--mc); color: #fff; font-family: 'Press Start 2P', monospace; font-size: 10px; text-shadow: 2px 2px 0 #000; box-shadow: 0 5px 0 #000; }
+.cs-spin:hover:not(:disabled) { filter: brightness(1.15); }
+.cs-spin:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+.cs-spin:disabled { opacity: 0.45; cursor: not-allowed; }
+.cs-lever { position: absolute; right: -34px; top: 120px; width: 26px; height: 120px; }
+.cs-lever i { position: absolute; left: 9px; top: 20px; width: 8px; height: 90px; background: linear-gradient(90deg, #888, #eee, #888); border: 2px solid #000; transform-origin: 50% 100%; transition: transform 0.2s; }
+.cs-lever b { position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9aa5, #ff4d5a 50%, #a01828); border: 3px solid #000; transition: transform 0.2s; }
+.cs-lever.pull i, .cs-lever.pull b { animation: csLever 0.6s ease-in-out; }
+@keyframes csLever { 40% { transform: translateY(70px) scaleY(0.4); } }
+.cs-lever.pull i { animation-name: csLeverStick; }
+@keyframes csLeverStick { 40% { transform: scaleY(0.25); } }
+.cs-pay { display: grid; gap: 3px; margin-top: 12px; max-height: 200px; overflow-y: auto; }
+.cs-pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; background: rgba(255, 255, 255, 0.04); }
+.cs-pl span { display: flex; gap: 2px; }
+.cs-pl img { width: 22px; height: 22px; image-rendering: pixelated; }
+.cs-pl b { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: 7.5px; color: var(--rc, #ffd84d); text-align: right; }
+.cs-stage { position: relative; height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+.cs-me { width: 144px; height: 144px; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.5)); }
+.cs-bubble { position: absolute; bottom: 120px; left: calc(50% + 50px); padding: 8px 12px; background: #fff; color: #000; font-family: 'Press Start 2P', monospace; font-size: 9px; white-space: nowrap; box-shadow: 3px 3px 0 #000; animation: lkPop 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.cs-bubble::after { content: ''; position: absolute; left: 10px; bottom: -8px; border: 4px solid transparent; border-top-color: #fff; border-left-color: #fff; }
+.cs-reveal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 35%, transparent), rgba(0, 0, 0, 0.85) 70%); }
+.coin-rain { position: fixed; inset: 0; z-index: 390; pointer-events: none; }
+.coin-rain i { position: absolute; font-style: normal; animation: coinFall linear forwards; filter: drop-shadow(2px 2px 0 #000); }
+@keyframes coinFall { to { transform: translateY(var(--fall)) rotate(540deg); opacity: 0.6; } }
+@media (max-width: 860px), (max-height: 760px) { .cs-pay { display: none; } .cs-stage { height: 100px; } .cs-me { width: 96px; height: 96px; } }
+
+/* =====================================================================
+   Conga y visitantes
+   ===================================================================== */
+.conga { position: fixed; left: 0; bottom: 8px; z-index: 395; display: flex; gap: 6px; pointer-events: none; transform: translateX(-110%); animation: congaGo 8.5s linear forwards; }
+.conga img { width: 96px; height: 96px; image-rendering: pixelated; animation: emDance 0.5s steps(2) infinite; animation-delay: calc(var(--i) * -0.12s); filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
+@keyframes congaGo { to { transform: translateX(110vw); } }
+.npc-walk { position: fixed; bottom: 0; left: -120px; z-index: 69; display: flex; flex-direction: column; align-items: center; cursor: pointer; animation: npcGo 14s linear forwards; }
+.npc-walk.rtl { left: auto; right: -120px; animation-name: npcGoR; }
+.npc-walk.run { animation-duration: 6s; }
+.npc-walk img { width: 84px; height: 84px; image-rendering: pixelated; animation: npcStep 0.4s steps(2) infinite; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
+.npc-walk.rtl img { transform: scaleX(-1); }
+.npc-walk.hop img { animation: npcHop 0.5s ease-in-out infinite; }
+.npc-walk.run img { animation-duration: 0.18s; }
+.npc-walk.moonwalk img { transform: scaleX(-1); }
+.npc-walk.moonwalk.rtl img { transform: none; }
+.npc-say { order: -1; margin-bottom: 4px; padding: 5px 8px; background: #fff; color: #000; font-family: 'VT323', monospace; font-size: 17px; white-space: nowrap; box-shadow: 2px 2px 0 #000; }
+.npc-walk.poked img { animation: emShake 0.08s linear 6; }
+@keyframes npcGo { to { transform: translateX(calc(100vw + 240px)); } }
+@keyframes npcGoR { to { transform: translateX(calc(-100vw - 240px)); } }
+@keyframes npcStep { 50% { margin-bottom: 3px; } }
+@keyframes npcHop { 50% { margin-bottom: 18px; } }
+.mp-list { max-height: min(52vh, 460px); overflow-y: auto; }
+@media (max-height: 900px) { .cs { gap: 8px; } .cs-pay { max-height: 96px; } .cs-stage { height: 104px; } .cs-me { width: 100px; height: 100px; } .cs-bubble { bottom: 84px; } .cs-led { margin: 6px 0; } }

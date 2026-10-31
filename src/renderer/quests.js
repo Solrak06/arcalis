@@ -13,6 +13,7 @@ const QUESTS = {
   arcade: { icon: '🕹️', name: 'Date una vuelta por la sala arcade', reward: 20, kind: 'easy', prog: (c) => [c.log.arcade ? 1 : 0, 1] },
   dress: { icon: '🧥', name: 'Cambia algo de tu personaje en la taquilla', reward: 20, kind: 'easy', prog: (c) => [c.log.dress ? 1 : 0, 1] },
   music: { icon: '🎵', name: 'Cambia de canción en el reproductor', reward: 15, kind: 'easy', prog: (c) => [c.log.music ? 1 : 0, 1] },
+  spin: { icon: '🎰', name: 'Usa la tirada gratis de la tragaperras', reward: 15, kind: 'easy', prog: (c) => [c.log.spin ? 1 : 0, 1] },
 };
 const QUEST_BONUS = 50;
 
