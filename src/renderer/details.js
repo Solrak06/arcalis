@@ -1,7 +1,7 @@
 // Detallitos: subida de nivel a lo grande, novedades de la versión, adornos de
 // temporada y consejos en el inicio.
 
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 
 // --- ¡LEVEL UP! ---------------------------------------------------------------------
 // Se celebra en cuanto el nivel sube, juegues desde donde juegues.
@@ -34,11 +34,11 @@ function watchLevel() {
 
 // --- Novedades ----------------------------------------------------------------------
 const WHATS_NEW = [
-  ['🧑‍🎨', 'Personaje con el doble de detalle', 'Ahora se dibuja a 32×32: pelo y gorro por separado, cejas, nariz, color de ojos, ropa, detalles de la cara y mucho más. Prueba los estilos rápidos «MAN FACE» y «MEWING».'],
-  ['🧥', 'La taquilla', 'Pulsa tu perfil (arriba a la derecha) para vestir a tu personaje. Tiene emotes: bailar, llorar, mewing, voltereta…'],
-  ['🎵', 'Doce canciones', 'Seis nuevas: lluvia synth, fiesta house, tienda RPG, caverna, carreras y bossa de playa.'],
-  ['🕺', 'Visitantes y conga', 'De vez en cuando alguien cruza el launcher diciendo tonterías. Y si te toca el bote… ya verás.'],
-  ['🎰', 'Dos tragaperras', 'Una gratis cada día y «La Gorda», con premios gordos y un bote que crece. ¡Ojo, que puede no tocar nada!'],
+  ['✨', 'Ahora somos Arcalis', 'Nuevo nombre, misma sala de juegos. Tus juegos, tiempos, logros y personaje se han venido contigo.'],
+  ['🦄', 'Trajes y mascotas redibujados', 'Todos con el doble de detalle. Nuevos: unicornio, oso, cactus, zorrito, panda, ajolote y ovni.'],
+  ['🎰', 'Casino nuevo', 'Las dos tragaperras con cartel luminoso, tres filas de rodillos, botón de arcade, bandeja de fichas y premio gordo.'],
+  ['🎩', 'Más ropa y gorros', 'Birrete, tricornio, champiñón, kimono y bata de laboratorio.'],
+  ['🔓', 'Todo desbloqueado (opcional)', 'En Opciones → Jugador puedes activar el modo revisión para probarte cualquier cosa.'],
   ['🤫', 'Secretos', `Hay ${Object.keys(SECRETS).length} escondidos por la app (uno es un minijuego). Cada uno da fichas y algo exclusivo.`],
 ];
 
