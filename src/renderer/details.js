@@ -1,7 +1,7 @@
 // Detallitos: subida de nivel a lo grande, novedades de la versión, adornos de
 // temporada y consejos en el inicio.
 
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 
 // --- ¡LEVEL UP! ---------------------------------------------------------------------
 // Se celebra en cuanto el nivel sube, juegues desde donde juegues.
@@ -34,12 +34,13 @@ function watchLevel() {
 
 // --- Novedades ----------------------------------------------------------------------
 const WHATS_NEW = [
-  ['✨', 'Ahora somos Arcalis', 'Nuevo nombre, misma sala de juegos. Tus juegos, tiempos, logros y personaje se han venido contigo.'],
-  ['🦄', 'Trajes y mascotas redibujados', 'Todos con el doble de detalle. Nuevos: unicornio, oso, cactus, zorrito, panda, ajolote y ovni.'],
-  ['🎰', 'Casino nuevo', 'Las dos tragaperras con cartel luminoso, tres filas de rodillos, botón de arcade, bandeja de fichas y premio gordo.'],
-  ['🎩', 'Más ropa y gorros', 'Birrete, tricornio, champiñón, kimono y bata de laboratorio.'],
-  ['🔓', 'Todo desbloqueado (opcional)', 'En Opciones → Jugador puedes activar el modo revisión para probarte cualquier cosa.'],
-  ['🤫', 'Secretos', `Hay ${Object.keys(SECRETS).length} escondidos por la app (uno es un minijuego). Cada uno da fichas y algo exclusivo.`],
+  ['🌙', 'Modo no molestar', 'Arcalis a pantalla completa sin escritorio ni barra de tareas: abres los juegos desde aquí y al cerrarlos vuelves al launcher. Botón 🌙 de arriba o Ctrl+Mayús+Q.'],
+  ['⏰', 'Temporizadores', 'Opciones → Temporizador: cuenta atrás que te avisa aunque estés jugando, temporizador automático al abrir un juego y recordatorio de descanso.'],
+  ['🩺', 'Diagnóstico de juegos', 'Si un juego no arranca, Arcalis revisa el acceso directo, el .exe, las DLL que faltan, permisos y bloqueos de Windows, y te da el botón para arreglarlo.'],
+  ['🔟', 'Notas de 0 a 10', 'Adiós estrellas: puntúa cada juego del 0 al 10. Tus notas antiguas se han convertido solas.'],
+  ['🏆', 'Ranking personal', 'Pestaña nueva con podio, lista y tier list. Puedes añadir juegos que no tienes en la biblioteca solo para puntuarlos.'],
+  ['👋', 'Bienvenida nueva', 'Tu personaje cae al escenario, te saluda por tu nombre y te enseña tu nivel, racha y fichas.'],
+  ['⚡', 'Más fluido', 'Rasterizado por GPU, animaciones que se paran solas cuando no miras y modo «Fluido» en Opciones → Pantalla para equipos modestos.'],
 ];
 
 function whatsNew() {

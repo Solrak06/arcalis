@@ -119,7 +119,7 @@ function renderStats() {
       ${kpi('Últimos 30 días', fmtHours(last30), `${sessions.filter((s) => Date.now() - new Date(s.start) < 30 * 86400000).length} sesiones`, last30 >= 3600 ? Math.round(last30 / 3600) : null, ' h')}
       ${kpi('Juegos', games.length, `${played.length} jugados · ${games.length - played.length} sin estrenar`, games.length)}
       ${kpi('Terminados', finished.length, games.length ? `${Math.round((finished.length / games.length) * 100)}% de la biblioteca` : '', finished.length)}
-      ${kpi('Nota media', avgScore == null ? '—' : `${(avgScore / 20).toLocaleString('es-ES', { maximumFractionDigits: 1 })} ★`, `${scored.length} juegos puntuados`)}
+      ${kpi('Nota media', avgScore == null ? '—' : `${fmtScore10(Math.round(avgScore / 5) / 2)} / 10`, `${scored.length} juegos puntuados`)}
     </div>
     ${achievementsHtml()}
     ${gameAchStatsHtml()}

@@ -359,7 +359,7 @@ const arcadeMode = {
 
   renderBoard(g) {
     const st = STATUS[g.status];
-    const stars = g.userScore == null ? '<span class="dim">SIN NOTA</span>' : '★'.repeat(Math.round(g.userScore / 20)) + `<span class="dim">${'★'.repeat(5 - Math.round(g.userScore / 20))}</span>`;
+    const stars = g.userScore == null ? '<span class="dim">SIN NOTA</span>' : `NOTA ${fmtScore10(score10(g.userScore))}<span class="dim">/10</span>`;
     const rows = [
       ['TIEMPO', arcadeTime(g.playtime)],
       ['PARTIDAS', pad2(g.playCount || 0)],

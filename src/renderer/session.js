@@ -81,7 +81,7 @@ const sessionSummary = {
 
     el.addEventListener('click', async (e) => {
       // Las estrellas las gestiona bindDetailEvents; aquí solo se repintan.
-      if (e.target.closest('.star, .rating-clear')) {
+      if (e.target.closest('.rnum, .rating-clear')) {
         setTimeout(() => {
           const r = $('.ses-q .rating', el);
           if (r) r.outerHTML = ratingHtml(gameById(g.id)?.userScore);

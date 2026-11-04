@@ -158,7 +158,7 @@ function groupKeyFn(by) {
     case 'year':
       return (g) => [g.releaseDate ? g.releaseDate.slice(0, 4) : 'Sin fecha'];
     case 'score':
-      return (g) => [g.userScore == null ? 'Sin puntuar' : `${'★'.repeat(Math.round(g.userScore / 20))}${'☆'.repeat(5 - Math.round(g.userScore / 20))}`];
+      return (g) => [g.userScore == null ? 'Sin puntuar' : `Nota ${String(Math.round(g.userScore / 10)).padStart(2, '0')} · ${SCORE_WORDS[Math.round(g.userScore / 10)]}`];
     default:
       return (g) => (g[by] && g[by].length ? g[by] : ['Sin especificar']);
   }
@@ -178,7 +178,7 @@ function groupedGames() {
   }
   let keys = [...map.keys()];
   if (by === 'status') keys.sort((a, b) => STATUSES.findIndex((s) => s.label === a) - STATUSES.findIndex((s) => s.label === b));
-  else if (by === 'year' || by === 'score') keys.sort().reverse();
+  else if (by === 'year' || by === 'score') keys.sort((a, b) => (a.startsWith('Sin ') ? 1 : b.startsWith('Sin ') ? -1 : b.localeCompare(a)));
   else keys.sort((a, b) => (a.startsWith('Sin ') ? 1 : b.startsWith('Sin ') ? -1 : a.localeCompare(b, 'es')));
   return keys.map((k) => ({ key: k, games: map.get(k) }));
 }
@@ -332,6 +332,7 @@ async function play(id) {
   } catch (err) {
     launchSplash.hide();
     sfx.error();
-    toast(friendlyError(err), 'error', 6000);
+    // No ha arrancado: directamente al diagnóstico, con el error de Windows.
+    diagnose.open(id, { error: friendlyError(err) });
   }
 }

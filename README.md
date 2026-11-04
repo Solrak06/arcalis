@@ -17,12 +17,17 @@ Launcher y gestor de biblioteca de juegos para Windows, hecho con Electron. Reú
 - **Analizador de virus** con Microsoft Defender: analiza un juego, toda la biblioteca o cualquier carpeta. Por defecto hace un análisis semanal en segundo plano, que avanza por partes y se pausa mientras juegas. Solo informa, no borra nada.
 - **Música** compuesta en directo con WebAudio (sin archivos): doce canciones (synthwave, lo-fi, chiptune, ambient, jefe final, lluvia synth, house, tienda RPG, caverna, carreras, bossa y terror 8 bits), suena al abrir Arcalis, tiene reproductor en la barra superior y se calla sola mientras juegas.
 - **Modo arcade y modo consola** a pantalla completa, manejables con mando.
+- **Modo no molestar.** Arcalis a pantalla completa sin escritorio ni barra de tareas: lanzas los juegos desde aquí y al cerrarlos vuelves al launcher, nunca al escritorio. Alt+F4 no la cierra y, si algo la manda al fondo sin un juego abierto, vuelve sola. Se sale con el botón 🌙 o Ctrl+Mayús+Q.
+- **Temporizadores.** Cuenta atrás que avisa con una notificación de Windows aunque estés dentro del juego (y 5 minutos antes), temporizador automático al lanzar cada juego y recordatorio de descanso.
+- **Diagnóstico de juegos que no arrancan.** Revisa el acceso directo, el ejecutable (cabecera, 32/64 bits), las DLL que importa y faltan (Visual C++, DirectX, PhysX…), el bloqueo de archivos descargados, permisos, espacio en disco y el código de salida, con un botón para arreglar cada cosa.
+- **Notas de 0 a 10 y ranking personal** con podio, lista y tier list. Se pueden añadir juegos que no están en la biblioteca solo para puntuarlos.
+- **Bienvenida** con tu nombre y tu personaje animado, tu nivel, racha y fichas.
 - **Temas** (neón, Game Boy, ámbar, fósforo verde…), efecto CRT, fuentes pixel y fondos de iconos.
 - **Opciones** por secciones (apariencia, pantalla, sonido, jugador, progreso, arcade, inicio, datos, controles) y una **guía** que explica cómo se reconocen los logros, cómo funciona el analizador de virus, la experiencia, las fichas y la privacidad.
 
 ## Rendimiento
 
-Pensado para bibliotecas grandes: lo que queda fuera de pantalla no se maqueta ni se pinta, las portadas se sirven como miniaturas cacheadas en disco y, mientras se descarga información, solo se repinta la tarjeta del juego que cambia. Probado con más de 500 juegos sin bloqueos.
+Pensado para bibliotecas grandes y equipos modestos: rasterizado por GPU, animaciones decorativas que se paran solas con la ventana sin foco o tras un minuto sin tocar nada, un modo «Fluido» que quita lo más caro de pintar, y además lo que queda fuera de pantalla no se maqueta ni se pinta, las portadas se sirven como miniaturas cacheadas en disco y, mientras se descarga información, solo se repinta la tarjeta del juego que cambia. Probado con más de 500 juegos sin bloqueos.
 
 ## Requisitos
 

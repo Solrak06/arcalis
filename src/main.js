@@ -83,7 +83,23 @@ const DEFAULT_SETTINGS = {
   trailers: true,
   sounds: true,
   autoMetadata: true,
+  // Modo no molestar: Arcalis a pantalla completa sin salir nunca al escritorio.
+  focusMode: false,
+  // Temporizadores: aviso al acabar, cuenta atrás automática al jugar y descansos.
+  timerAction: 'notify',
+  autoTimer: 0,
+  breakEvery: 0,
+  timerWarn: true,
+  greeting: true,
+  perfMode: 'auto',
 };
+
+// Rendimiento: rasterizado por GPU y copia directa de texturas. Chromium ya
+// deja de pintar la ventana cuando un juego la tapa por completo.
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-features', 'CanvasOopRasterization');
 
 // Sube este número cuando se añadan campos nuevos a los metadatos para que
 // la biblioteca se vuelva a enriquecer sola en segundo plano.
@@ -351,13 +367,21 @@ function endSession(gameId) {
   const end = Date.now();
   const seconds = Math.max(0, Math.round((end - r.start) / 1000));
   const game = db.games.find((g) => g.id === gameId);
-  if (game && seconds >= 5) {
+  // ¿Se cerró al momento sin que llegara a verse el juego? Posible fallo al
+  // arrancar. Si es seguro que falló (error o código de salida), no cuenta como sesión.
+  const quick = seconds < 30 && !r.seen && !r.stoppedByUser;
+  const code = r.exitCode == null ? null : r.exitCode >>> 0;
+  const failed = quick && (!!r.spawnError || (code != null && code !== 0));
+  if (game && seconds >= 5 && !failed) {
     game.playtime = (game.playtime || 0) + seconds;
     game.lastPlayed = new Date(end).toISOString();
     db.sessions.push({ gameId, start: new Date(r.start).toISOString(), end: new Date(end).toISOString(), seconds });
     saveDb();
   }
-  broadcast('game:stopped', { gameId, seconds, game });
+  broadcast('game:stopped', { gameId, seconds: failed ? 0 : seconds, game });
+  if (failed || (quick && r.exe && r.childExited)) broadcast('game:failed', { gameId, strong: failed, code, error: r.spawnError || null, seconds });
+  // La cuenta atrás automática de este juego ya no tiene sentido.
+  if (activeTimer && activeTimer.auto && activeTimer.gameId === gameId) clearTimer();
   // Por si el vigilante se perdió algún cambio mientras jugabas.
   setTimeout(() => {
     watchEmuAchievements();
@@ -367,8 +391,10 @@ function endSession(gameId) {
   setTimeout(() => autoScanTick().catch(() => {}), 180_000);
   broadcast('running', runningSnapshot());
   updateTray();
-  if (win && !win.isDestroyed() && db.settings.minimizeOnLaunch && running.size === 0) {
-    if (win.isMinimized()) win.restore();
+  if (win && !win.isDestroyed() && running.size === 0) {
+    // En el modo no molestar se vuelve siempre al launcher, nunca al escritorio.
+    if (db.settings.focusMode) setTimeout(() => running.size === 0 && bringToFront(), 600);
+    else if (db.settings.minimizeOnLaunch && win.isMinimized()) win.restore();
   }
 }
 
@@ -414,10 +440,20 @@ function startWatcher(gameId, dir) {
   });
 }
 
-async function launchGame(gameId) {
+// Lanza un ejecutable pidiendo permisos de administrador (aviso de Windows).
+function spawnElevated(exe, args, cwd) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  const argList = args.length ? ` -ArgumentList ${args.map((a) => q(/\s/.test(a) ? `"${a}"` : a)).join(',')}` : '';
+  const cmd = `Start-Process -FilePath ${q(exe)} -WorkingDirectory ${q(cwd)} -Verb RunAs${argList}`;
+  const ps = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], { windowsHide: true, stdio: 'ignore' });
+  return ps;
+}
+
+async function launchGame(gameId, opts = {}) {
   const game = db.games.find((g) => g.id === gameId);
   if (!game) throw new Error('Juego no encontrado');
   if (running.has(gameId)) return { already: true };
+  focusAway(8000);
   // El análisis semanal se aparta para no restar rendimiento al juego.
   if (scanAuto) {
     scanCancelled = true;
@@ -428,7 +464,7 @@ async function launchGame(gameId) {
 
   const exe = resolveVars(game.exePath, game);
   const url = game.launchUrl;
-  const r = { start: Date.now(), watcher: null, seen: false, misses: 0, childExited: false };
+  const r = { start: Date.now(), watcher: null, seen: false, misses: 0, childExited: false, exe: !!exe, exitCode: null, spawnError: null, breaks: 0 };
 
   if (exe && !fs.existsSync(exe)) {
     const moved = relocateExe(exe, relocationRoots());
@@ -440,15 +476,33 @@ async function launchGame(gameId) {
   if (exe) {
     const cwd = resolveVars(game.workDir, game) || path.dirname(exe);
     const args = (game.args || '').match(/(?:[^\s"]+|"[^"]*")+/g)?.map((a) => a.replace(/^"|"$/g, '')) || [];
-    const child = spawn(exe, args, { cwd, detached: true, stdio: 'ignore' });
+    if (!fs.existsSync(cwd)) throw new Error(`La carpeta de trabajo de ${game.name} no existe:\n${cwd}`);
+    const admin = opts.admin || game.runAsAdmin;
+    const child = admin ? spawnElevated(exe, args, cwd) : spawn(exe, args, { cwd, detached: true, stdio: 'ignore' });
+    if (admin) r.childExited = true; // PowerShell solo hace de lanzadera.
     child.on('error', (err) => {
-      broadcast('toast', { type: 'error', text: `Error al iniciar ${game.name}: ${err.message}` });
-      running.delete(gameId);
-      broadcast('running', runningSnapshot());
+      const cur = running.get(gameId);
+      // Juegos que piden administrador: Windows no deja lanzarlos directamente.
+      if (!admin && ['EACCES', 'EPERM', 'UNKNOWN'].includes(err.code) && cur) {
+        running.delete(gameId);
+        game.runAsAdmin = true;
+        saveDb();
+        broadcast('toast', { type: 'info', text: `${game.name} pide permisos de administrador. Acepta el aviso de Windows y arrancará.` });
+        launchGame(gameId, { admin: true }).catch(() => {});
+        return;
+      }
+      if (cur) {
+        cur.spawnError = `${err.code || ''} ${err.message}`.trim();
+        endSession(gameId);
+      } else {
+        broadcast('game:failed', { gameId, strong: true, error: err.message });
+      }
     });
-    child.on('exit', () => {
+    if (admin) return finishLaunch(game, r);
+    child.on('exit', (code) => {
       const cur = running.get(gameId);
       if (cur) {
+        cur.exitCode = code;
         cur.childExited = true;
         cur.childExitAt = Date.now();
         // Sin carpeta que vigilar: la sesión termina cuando lo hace el proceso.
@@ -462,7 +516,11 @@ async function launchGame(gameId) {
   } else {
     throw new Error('Este juego no tiene ejecutable ni URL de lanzamiento. Edítalo para configurarlo.');
   }
+  return finishLaunch(game, r);
+}
 
+function finishLaunch(game, r) {
+  const gameId = game.id;
   game.playCount = (game.playCount || 0) + 1;
   game.lastPlayed = new Date().toISOString();
   if (game.status === 'not_played' || game.status === 'plan_to_play') game.status = 'playing';
@@ -473,9 +531,438 @@ async function launchGame(gameId) {
   broadcast('running', runningSnapshot());
   broadcast('game:updated', game);
   updateTray();
-  // Se espera un poco para que se vea la pantalla de arranque.
-  if (db.settings.minimizeOnLaunch && win) setTimeout(() => win && !win.isDestroyed() && running.has(gameId) && win.minimize(), 2800);
+  // Cuenta atrás automática al empezar a jugar (si no hay otra en marcha).
+  const auto = +db.settings.autoTimer || 0;
+  if (auto > 0 && !activeTimer) startTimer({ minutes: auto, label: game.name, auto: true, gameId });
+  // Se espera un poco para que se vea la pantalla de arranque. En el modo no
+  // molestar Arcalis nunca se minimiza: el juego se abre encima y, al cerrarlo,
+  // vuelves directamente al launcher.
+  if (db.settings.minimizeOnLaunch && !db.settings.focusMode && win) setTimeout(() => win && !win.isDestroyed() && running.has(gameId) && win.minimize(), 2800);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Temporizadores
+// ---------------------------------------------------------------------------
+// Uno a la vez: manual (desde Ajustes) o automático al lanzar un juego. Vive
+// en el proceso principal para que suene aunque Arcalis esté tapada por el juego.
+let activeTimer = null;
+
+function timerSnapshot() {
+  if (!activeTimer) return null;
+  const { label, end, minutes, auto, gameId, start } = activeTimer;
+  return { label, end, minutes, auto, gameId, start };
+}
+
+function notify(title, body) {
+  try {
+    if (Notification.isSupported()) new Notification({ title, body, icon: path.join(__dirname, 'renderer', 'icon.png'), urgency: 'critical' }).show();
+  } catch {}
+}
+
+function clearTimer() {
+  if (!activeTimer) return;
+  clearTimeout(activeTimer.t1);
+  clearTimeout(activeTimer.t2);
+  activeTimer = null;
+  db.settings.activeTimer = null;
+  saveDb();
+  broadcast('timer', null);
+}
+
+function scheduleTimer() {
+  const t = activeTimer;
+  const left = t.end - Date.now();
+  // Aviso previo: 5 minutos antes (o 1 si el temporizador es corto).
+  const warnAt = t.minutes >= 15 ? 5 : t.minutes >= 4 ? 1 : 0;
+  if (warnAt && db.settings.timerWarn !== false && left > warnAt * 60000) {
+    t.t1 = setTimeout(() => {
+      notify(`⏳ Quedan ${warnAt} min`, `${t.label ? `${t.label}: ` : ''}ve buscando un punto de guardado.`);
+      broadcast('timer:warn', { minutes: warnAt, label: t.label });
+    }, left - warnAt * 60000);
+  }
+  t.t2 = setTimeout(() => timerDone(), Math.max(0, left));
+}
+
+function startTimer({ minutes, label = '', auto = false, gameId = null }) {
+  minutes = Math.max(1, Math.min(24 * 60, Math.round(+minutes || 0)));
+  if (activeTimer) {
+    clearTimeout(activeTimer.t1);
+    clearTimeout(activeTimer.t2);
+  }
+  activeTimer = { label: String(label || '').slice(0, 60), minutes, auto, gameId, start: Date.now(), end: Date.now() + minutes * 60000 };
+  db.settings.activeTimer = timerSnapshot();
+  saveDb();
+  scheduleTimer();
+  broadcast('timer', timerSnapshot());
+  return timerSnapshot();
+}
+
+function timerDone() {
+  const t = activeTimer;
+  if (!t) return;
+  activeTimer = null;
+  db.settings.activeTimer = null;
+  saveDb();
+  const game = t.gameId ? db.games.find((g) => g.id === t.gameId) : null;
+  notify('⏰ ¡Se acabó el tiempo!', `${t.label || 'Tu temporizador'} · ${t.minutes} min. Guarda la partida y descansa un poco.`);
+  broadcast('timer', null);
+  broadcast('timer:done', { label: t.label, minutes: t.minutes, gameName: game?.name || null, playing: running.size > 0 });
+  // Traer Arcalis delante (en el modo no molestar, siempre).
+  if (db.settings.timerAction === 'front' || db.settings.focusMode) bringToFront();
+  else if (win && !win.isDestroyed()) win.flashFrame(true);
+}
+
+// Recuperar un temporizador que seguía en marcha al cerrar Arcalis.
+function restoreTimer() {
+  const saved = db.settings.activeTimer;
+  if (!saved || !saved.end) return;
+  if (saved.end <= Date.now() || saved.auto) {
+    db.settings.activeTimer = null;
+    return;
+  }
+  activeTimer = { ...saved };
+  scheduleTimer();
+}
+
+// Recordatorio de descanso: cada N minutos seguidos de juego.
+setInterval(() => {
+  const every = +db.settings.breakEvery || 0;
+  if (!every) return;
+  for (const [id, r] of running) {
+    const n = Math.floor((Date.now() - r.start) / (every * 60000));
+    if (n > r.breaks) {
+      r.breaks = n;
+      const g = db.games.find((x) => x.id === id);
+      const mins = n * every;
+      notify('🧘 Toca descansar', `Llevas ${mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}` : `${mins} min`} con ${g?.name || 'el juego'}. Estira las piernas y bebe agua.`);
+      broadcast('timer:break', { gameId: id, minutes: mins });
+    }
+  }
+}, 30_000);
+
+// ---------------------------------------------------------------------------
+// Modo no molestar
+// ---------------------------------------------------------------------------
+// Arcalis ocupa toda la pantalla (sin barra de tareas), no se minimiza al jugar
+// y, si algo la deja en segundo plano sin un juego abierto, vuelve delante.
+let focusAwayUntil = 0;
+let focusLeftOnPurpose = false;
+let dialogDepth = 0;
+let quitting = false;
+
+function focusAway(ms) {
+  focusAwayUntil = Math.max(focusAwayUntil, Date.now() + ms);
+}
+
+function bringToFront() {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  // Windows no deja robar el foco sin más: un instante «siempre encima» lo fuerza.
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.focus();
+  win.moveTop();
+  setTimeout(() => win && !win.isDestroyed() && win.setAlwaysOnTop(false), 1500);
+}
+
+function applyFocusMode() {
+  if (!win || win.isDestroyed()) return;
+  const on = !!db.settings.focusMode;
+  if (on) {
+    win.setFullScreen(true);
+    win.setKiosk(true);
+    if (running.size === 0) bringToFront();
+  } else {
+    win.setKiosk(false);
+    win.setFullScreen(db.settings.fullscreen !== false);
+  }
+  broadcast('focus:mode', on);
+}
+
+function focusGuard() {
+  if (!db.settings.focusMode || quitting || !win || win.isDestroyed()) return;
+  if (running.size || dialogDepth || focusLeftOnPurpose || Date.now() < focusAwayUntil) return;
+  if (win.isFocused()) return;
+  bringToFront();
+}
+
+// Los cuadros de diálogo de Windows (elegir carpeta, guardar…) quitan el foco
+// a la ventana: mientras están abiertos, el guardián no actúa.
+for (const k of ['showOpenDialog', 'showSaveDialog', 'showMessageBox']) {
+  const orig = dialog[k].bind(dialog);
+  dialog[k] = async (...a) => {
+    dialogDepth++;
+    try {
+      return await orig(...a);
+    } finally {
+      dialogDepth--;
+      focusAway(1500);
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Diagnóstico de juegos que no arrancan
+// ---------------------------------------------------------------------------
+const EXIT_CODES = {
+  0xc0000135: ['Falta una DLL que el juego necesita (STATUS_DLL_NOT_FOUND).', 'dll'],
+  0xc000007b: ['Mezcla de 32 y 64 bits: alguna DLL del juego no es de la arquitectura correcta, o falta Visual C++ / DirectX de esa arquitectura.', 'arch'],
+  0xc0000142: ['Una DLL falló al iniciarse. Suele arreglarse reinstalando Visual C++ y DirectX, o reiniciando el PC.', 'runtime'],
+  0xc0000005: ['El juego se cerró por un acceso a memoria no válido (crash). Puede ser un mod, un antivirus o un archivo dañado.', 'crash'],
+  0xc0000409: ['El juego detectó un error interno y se cerró (desbordamiento de pila).', 'crash'],
+  0xc000001d: ['Tu procesador no admite alguna instrucción que usa el juego (por ejemplo AVX).', 'cpu'],
+  0xe0434352: ['Error de .NET: falta el runtime de .NET o el juego lanzó una excepción.', 'dotnet'],
+  0xc0000022: ['Acceso denegado: Windows o el antivirus no le deja ejecutarse.', 'access'],
+  0xc0000017: ['Sin memoria suficiente para arrancar.', 'memory'],
+  1: ['El juego terminó con un error genérico (código 1). Mira si muestra algún mensaje o archivo de log en su carpeta.', 'generic'],
+};
+
+const DLL_FIXES = [
+  [/^(vcruntime|msvcp|msvcr|vcomp|concrt|mfc)\d+/i, 'Visual C++ Redistributable', 'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist'],
+  [/^(d3dx9_|d3dx10|d3dx11|d3dcompiler_4[0-3]|xinput1_[12]|xinput1_3|x3daudio|xaudio2_[0-7]|xactengine|d3dcsx)/i, 'DirectX (End-User Runtime de junio de 2010)', 'https://www.microsoft.com/download/details.aspx?id=35'],
+  [/^(physxloader|physxcore|physxcudart|nxcooking)/i, 'NVIDIA PhysX System Software', 'https://www.nvidia.com/drivers/physx/physx-9-19-0218-driver/'],
+  [/^(openal32)/i, 'OpenAL', 'https://www.openal.org/downloads/'],
+  [/^(xnafx|microsoft\.xna)/i, 'XNA Framework 4.0', 'https://www.microsoft.com/download/details.aspx?id=20914'],
+  [/^(vulkan-1)/i, 'Drivers de la tarjeta gráfica (Vulkan)', 'https://www.nvidia.com/Download/index.aspx'],
+  [/^(steam_api|steamclient)/i, null, null],
+];
+
+// Lee la cabecera PE: arquitectura, subsistema y DLL importadas.
+function readPe(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size;
+    const read = (pos, len) => {
+      const b = Buffer.alloc(len);
+      fs.readSync(fd, b, 0, len, pos);
+      return b;
+    };
+    const dos = read(0, 64);
+    if (dos.toString('latin1', 0, 2) !== 'MZ') return { valid: false };
+    const pe = dos.readUInt32LE(0x3c);
+    if (pe <= 0 || pe > size - 24) return { valid: false };
+    const hdr = read(pe, 24);
+    if (hdr.toString('latin1', 0, 4) !== 'PE\0\0') return { valid: false };
+    const machine = hdr.readUInt16LE(4);
+    const nSections = hdr.readUInt16LE(6);
+    const optSize = hdr.readUInt16LE(20);
+    const opt = read(pe + 24, optSize);
+    const is64 = opt.readUInt16LE(0) === 0x20b;
+    const subsystem = opt.readUInt16LE(68);
+    const ddOff = is64 ? 112 : 96;
+    const importRva = optSize >= ddOff + 16 ? opt.readUInt32LE(ddOff + 8) : 0;
+    const clrRva = optSize >= ddOff + 15 * 8 + 8 ? opt.readUInt32LE(ddOff + 14 * 8) : 0;
+    const secs = [];
+    const sh = read(pe + 24 + optSize, nSections * 40);
+    for (let i = 0; i < nSections; i++) {
+      const o = i * 40;
+      secs.push({ name: sh.toString('latin1', o, o + 8).split(String.fromCharCode(0))[0], va: sh.readUInt32LE(o + 12), vsize: sh.readUInt32LE(o + 8), raw: sh.readUInt32LE(o + 20), rsize: sh.readUInt32LE(o + 16) });
+    }
+    const off = (rva) => {
+      const s = secs.find((x) => rva >= x.va && rva < x.va + Math.max(x.vsize, x.rsize));
+      return s ? rva - s.va + s.raw : -1;
+    };
+    const cstr = (pos) => {
+      const b = read(pos, 260);
+      const end = b.indexOf(0);
+      return b.toString('latin1', 0, end < 0 ? 260 : end);
+    };
+    const imports = [];
+    let p = importRva ? off(importRva) : -1;
+    for (let i = 0; p > 0 && i < 400; i++, p += 20) {
+      const d = read(p, 20);
+      const nameRva = d.readUInt32LE(12);
+      if (!nameRva) break;
+      const no = off(nameRva);
+      if (no > 0) imports.push(cstr(no));
+    }
+    // ¿Pide administrador? Se busca en el manifiesto (sección de recursos).
+    let admin = false;
+    for (const s of secs.filter((x) => x.name === '.rsrc')) {
+      if (!s.rsize || s.rsize > 64 * 1024 * 1024) continue;
+      const b = read(s.raw, Math.min(s.rsize, size - s.raw));
+      if (b.includes('requireAdministrator', 0, 'latin1')) {
+        admin = true;
+        break;
+      }
+    }
+    const arch = { 0x14c: 'x86', 0x8664: 'x64', 0xaa64: 'ARM64' }[machine] || `0x${machine.toString(16)}`;
+    return { valid: true, arch, is64, subsystem, imports, dotnet: !!clrRva, admin, size };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function dllPresent(name, dirs) {
+  return dirs.some((d) => d && fs.existsSync(path.join(d, name)));
+}
+
+async function diagnoseGame(gameId, failure = {}) {
+  const game = db.games.find((g) => g.id === gameId);
+  if (!game) throw new Error('Juego no encontrado');
+  const checks = [];
+  const add = (status, title, detail = '', fix = null) => checks.push({ status, title, detail, fix });
+  const exe = resolveVars(game.exePath, game);
+  const url = game.launchUrl;
+
+  // 0. Lo que pasó al lanzarlo.
+  // (Si es que no encuentra el .exe, ya lo cuenta la comprobación de abajo.)
+  if (failure.error && !/No se encuentra el ejecutable|no tiene ejecutable/i.test(failure.error)) add('fail', 'Windows no pudo abrir el juego', String(failure.error));
+  if (failure.code != null && failure.code !== 0) {
+    const known = EXIT_CODES[failure.code >>> 0];
+    add('fail', `Se cerró al arrancar (código 0x${(failure.code >>> 0).toString(16).toUpperCase()})`, known ? known[0] : 'Código de salida desconocido. Prueba a abrirlo desde su carpeta para ver si muestra algún mensaje.');
+  } else if (failure.seconds != null && !failure.error) {
+    add('warn', 'Se cerró a los pocos segundos', 'El juego arrancó, pero no se llegó a ver ninguna ventana suya. A veces es un lanzador que abre otra cosa; otras, un fallo silencioso.');
+  }
+
+  // 1. Acceso directo de origen.
+  if (game.shortcutPath) {
+    if (fs.existsSync(game.shortcutPath)) add('ok', 'Acceso directo', game.shortcutPath);
+    else add('warn', 'El acceso directo ya no existe', `${game.shortcutPath}\nNo pasa nada si el ejecutable sigue en su sitio.`);
+  }
+
+  if (!exe && !url) {
+    add('fail', 'Sin ejecutable ni enlace', 'Este juego no sabe qué abrir. Edítalo (F2) e indica su .exe.', { kind: 'edit', label: 'Editar juego' });
+    return { game: { id: game.id, name: game.name }, checks };
+  }
+
+  // 2. Juegos por enlace (Steam, Epic…).
+  if (!exe && url) {
+    const proto = url.split(':')[0].toLowerCase();
+    add('info', 'Se abre con un enlace', url);
+    if (proto === 'steam') {
+      const steamExe = readRegistry('HKCU\\Software\\Valve\\Steam', 'SteamExe');
+      if (steamExe && fs.existsSync(steamExe)) add('ok', 'Steam está instalado', steamExe);
+      else add('fail', 'No se encuentra Steam', 'Este juego se abre a través de Steam, pero Steam no parece instalado.', { kind: 'link', url: 'https://store.steampowered.com/about/', label: 'Descargar Steam' });
+    } else if (proto.includes('epic')) {
+      if (fs.existsSync('C:\\ProgramData\\Epic\\EpicGamesLauncher')) add('ok', 'Epic Games Launcher está instalado');
+      else add('fail', 'No se encuentra Epic Games Launcher', 'El juego se abre a través de Epic.', { kind: 'link', url: 'https://store.epicgames.com/download', label: 'Descargar Epic' });
+    }
+    return { game: { id: game.id, name: game.name }, checks };
+  }
+
+  // 3. El ejecutable.
+  if (!fs.existsSync(exe)) {
+    const moved = relocateExe(exe, relocationRoots());
+    if (moved) add('warn', 'El juego se ha movido', `Estaba en:\n${exe}\nAhora está en:\n${moved}`, { kind: 'relocate', path: moved, label: 'Usar la ruta nueva' });
+    else add('fail', 'No se encuentra el ejecutable', `${exe}\nPuede que lo hayas movido, desinstalado o que el antivirus lo haya puesto en cuarentena.`, { kind: 'edit', label: 'Indicar dónde está' });
+    return { game: { id: game.id, name: game.name }, checks };
+  }
+  const st = fs.statSync(exe);
+  if (st.isDirectory()) {
+    add('fail', 'La ruta apunta a una carpeta', exe, { kind: 'edit', label: 'Elegir el .exe' });
+    return { game: { id: game.id, name: game.name }, checks };
+  }
+  add('ok', 'El ejecutable existe', `${exe}\n${(st.size / 1048576).toFixed(1)} MB`);
+  if (exe.length > 250) add('warn', 'Ruta muy larga', `Tiene ${exe.length} caracteres. Algunos juegos antiguos fallan con rutas de más de 260. Muévelo a una carpeta más corta (por ejemplo C:\\Juegos).`);
+  if (/[^\x00-\x7f]/.test(exe)) add('info', 'La ruta tiene tildes o símbolos', 'Algunos juegos antiguos no arrancan si la carpeta tiene caracteres como ñ, tildes o emojis. Si falla, prueba a renombrarla.');
+
+  let pe = null;
+  try {
+    pe = readPe(exe);
+  } catch (err) {
+    add('fail', 'No se puede leer el ejecutable', `${err.code === 'EBUSY' || err.code === 'EPERM' ? 'Está bloqueado por otro programa (quizá el antivirus).' : err.message}`, { kind: 'scan', label: 'Analizar con Defender' });
+  }
+  if (pe && !pe.valid) add('fail', 'El ejecutable está dañado', 'No tiene una cabecera de programa de Windows válida. Reinstala o vuelve a descargar el juego.');
+  if (pe?.valid) {
+    add('info', `Programa de ${pe.arch === 'x86' ? '32' : '64'} bits${pe.dotnet ? ' (.NET)' : ''}`, `Arquitectura ${pe.arch}${pe.subsystem === 3 ? ' · aplicación de consola' : ''}`);
+    if (pe.arch === 'x64' && process.arch === 'ia32') add('fail', 'Windows de 32 bits', 'El juego es de 64 bits y tu Windows es de 32.');
+
+    // DLL que importa: ¿están en su carpeta o en Windows?
+    const sysDirs = [path.dirname(exe), resolveVars(game.workDir, game), path.join(process.env.WINDIR || 'C:\\Windows', pe.arch === 'x86' ? 'SysWOW64' : 'System32'), process.env.WINDIR, ...(process.env.PATH || '').split(';')];
+    const missing = pe.imports.filter((d) => !/^(api-ms-|ext-ms-)/i.test(d) && !dllPresent(d, sysDirs));
+    if (!missing.length) add('ok', 'Todas las DLL están en su sitio', `${pe.imports.length} bibliotecas comprobadas.`);
+    // El código dice que falta algo, pero no es del .exe: será de otra DLL del
+    // juego. Lo más habitual es Visual C++ o DirectX.
+    const cat = failure.code != null ? EXIT_CODES[failure.code >>> 0]?.[1] : null;
+    if (!missing.length && ['dll', 'arch', 'runtime'].includes(cat)) {
+      add('warn', 'Le falta algo a otra DLL del juego', 'El ejecutable tiene lo suyo, pero alguna biblioteca que carga después no. Instala (o repara) Visual C++ y DirectX: arregla la mayoría de estos casos.', { kind: 'link', url: DLL_FIXES[0][2], label: 'Descargar Visual C++' });
+      add('info', 'DirectX antiguo', 'Muchos juegos de antes de 2015 necesitan además el DirectX de junio de 2010.', { kind: 'link', url: DLL_FIXES[1][2], label: 'Descargar DirectX' });
+    }
+    for (const d of missing) {
+      const fix = DLL_FIXES.find(([re]) => re.test(d));
+      if (fix && fix[1]) add('fail', `Falta ${d}`, `La instala «${fix[1]}».`, { kind: 'link', url: fix[2], label: `Descargar ${fix[1].split(' (')[0]}` });
+      else if (fix) add('fail', `Falta ${d}`, 'Es un archivo del propio juego que ha desaparecido. Muchas veces lo borra el antivirus: mira la cuarentena de Defender o reinstala el juego.', { kind: 'defender', label: 'Abrir Seguridad de Windows' });
+      else add('fail', `Falta ${d}`, 'Es una biblioteca que el juego necesita y no está ni en su carpeta ni en Windows. Reinstalar el juego suele arreglarlo.');
+    }
+    if (pe.admin) add('info', 'Pide permisos de administrador', game.runAsAdmin ? 'Arcalis ya lo abre como administrador.' : 'Windows mostrará un aviso al abrirlo.', game.runAsAdmin ? null : { kind: 'admin', label: 'Abrir como administrador' });
+  }
+
+  // 4. Archivo bloqueado por venir de internet.
+  try {
+    if (fs.existsSync(`${exe}:Zone.Identifier`)) add('warn', 'Windows lo marca como descargado de internet', 'A veces eso hace que SmartScreen lo bloquee o que fallen sus DLL. Se puede desbloquear toda la carpeta del juego.', { kind: 'unblock', label: 'Desbloquear archivos' });
+  } catch {}
+
+  // 5. Carpeta de trabajo y argumentos.
+  const cwd = resolveVars(game.workDir, game);
+  if (cwd && !fs.existsSync(cwd)) add('fail', 'La carpeta de trabajo no existe', cwd, { kind: 'fixcwd', label: 'Usar la carpeta del .exe' });
+  else add('ok', 'Carpeta de trabajo', cwd || path.dirname(exe));
+  if (game.args) add('info', 'Argumentos de lanzamiento', game.args);
+
+  // 6. Permiso de escritura (partidas guardadas en la carpeta del juego).
+  try {
+    const probe = path.join(path.dirname(exe), `.arcalis-probe-${process.pid}`);
+    fs.writeFileSync(probe, '');
+    fs.rmSync(probe, { force: true });
+  } catch {
+    add('warn', 'No se puede escribir en la carpeta del juego', 'Si el juego guarda la partida o su configuración en su carpeta (habitual en Archivos de programa), necesitará administrador o moverse a otra carpeta.', game.runAsAdmin ? null : { kind: 'admin', label: 'Abrir como administrador' });
+  }
+
+  // 7. Espacio libre en el disco.
+  try {
+    const sf = await fsp.statfs(path.parse(exe).root);
+    const free = sf.bavail * sf.bsize;
+    if (free < 1024 ** 3) add('warn', 'Casi sin espacio en el disco', `Quedan ${(free / 1048576).toFixed(0)} MB libres. Muchos juegos fallan al no poder guardar o crear su caché.`);
+  } catch {}
+
+  // 8. ¿Ya está abierto?
+  if (running.has(game.id)) add('info', 'Arcalis lo tiene marcado como abierto', 'Si no lo ves, pulsa «Detener» en la barra de abajo y vuelve a lanzarlo.', { kind: 'stop', label: 'Detener el contador' });
+
+  if (!checks.some((c) => c.status === 'fail' || c.status === 'warn'))
+    add('info', 'No se ve nada raro', 'Todo parece correcto. Prueba a abrirlo como administrador, revisa si el antivirus lo bloquea o actualiza los drivers de la gráfica.', game.runAsAdmin ? null : { kind: 'admin', label: 'Abrir como administrador' });
+  return { game: { id: game.id, name: game.name }, checks };
+}
+
+async function diagnoseFix(gameId, fix) {
+  const game = db.games.find((g) => g.id === gameId);
+  if (!game || !fix) throw new Error('Nada que arreglar');
+  const exe = resolveVars(game.exePath, game);
+  switch (fix.kind) {
+    case 'unblock': {
+      const dir = trackingDir(game) || path.dirname(exe);
+      await new Promise((resolve, reject) =>
+        execFile('powershell.exe', ['-NoProfile', '-Command', `Get-ChildItem -LiteralPath '${dir.replace(/'/g, "''")}' -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue`], { windowsHide: true, timeout: 120000 }, (err) => (err ? reject(err) : resolve()))
+      );
+      return 'Archivos desbloqueados';
+    }
+    case 'admin':
+      game.runAsAdmin = true;
+      saveDb();
+      broadcast('game:updated', game);
+      await launchGame(gameId, { admin: true });
+      return 'Lanzado como administrador';
+    case 'relocate':
+      if (!fix.path || !fs.existsSync(fix.path)) throw new Error('La ruta nueva ya no existe');
+      Object.assign(game, { exePath: fix.path, installDir: path.dirname(fix.path), workDir: '', isInstalled: true });
+      saveDb();
+      broadcast('game:updated', game);
+      return 'Ruta actualizada';
+    case 'fixcwd':
+      game.workDir = '';
+      saveDb();
+      broadcast('game:updated', game);
+      return 'Carpeta de trabajo corregida';
+    case 'stop':
+      endSession(gameId);
+      return 'Contador detenido';
+    case 'defender':
+      focusAway(60000);
+      await shell.openExternal('windowsdefender://threat');
+      return 'Abierto';
+    default:
+      throw new Error('Arreglo desconocido');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2074,7 +2561,7 @@ function handle(channel, fn) {
 }
 
 function registerIpc() {
-  handle('db:load', () => ({ games: db.games, sessions: db.sessions, settings: db.settings, running: runningSnapshot(), mediaRoot: 'media://local/' }));
+  handle('db:load', () => ({ games: db.games, sessions: db.sessions, settings: db.settings, running: runningSnapshot(), timer: timerSnapshot(), mediaRoot: 'media://local/' }));
 
   handle('game:update', (id, patch) => {
     const game = db.games.find((g) => g.id === id);
@@ -2115,12 +2602,38 @@ function registerIpc() {
   });
 
   handle('game:launch', (id) => launchGame(id));
-  handle('game:stopTracking', (id) => endSession(id));
+  handle('game:stopTracking', (id) => {
+    const r = running.get(id);
+    if (r) r.stoppedByUser = true;
+    endSession(id);
+  });
+  handle('diag:run', (id, failure) => diagnoseGame(id, failure || {}));
+  handle('diag:fix', (id, fix) => diagnoseFix(id, fix));
+
+  handle('timer:start', (opts) => startTimer(opts || {}));
+  handle('timer:cancel', () => clearTimer());
+  handle('timer:get', () => timerSnapshot());
+
+  handle('focus:set', (on) => {
+    db.settings.focusMode = !!on;
+    saveDb();
+    applyFocusMode();
+    return db.settings.focusMode;
+  });
+  handle('app:loginItem', (on) => {
+    if (on != null) app.setLoginItemSettings({ openAtLogin: !!on });
+    return app.getLoginItemSettings().openAtLogin;
+  });
+  handle('app:quit', () => {
+    quitting = true;
+    app.quit();
+  });
 
   handle('game:openFolder', (id) => {
     const game = db.games.find((g) => g.id === id);
     const dir = game && (game.installDir || (game.exePath && path.dirname(game.exePath)));
     if (!dir || !fs.existsSync(dir)) throw new Error('La carpeta de instalación no existe');
+    focusLeftOnPurpose = true;
     shell.openPath(dir);
   });
 
@@ -2245,9 +2758,15 @@ function registerIpc() {
   // Solo webs, enlaces de Steam/Seguridad de Windows y carpetas: nunca ejecutables.
   handle('shell:open', (url) => {
     const u = new URL(String(url));
-    if (['http:', 'https:', 'steam:', 'windowsdefender:'].includes(u.protocol)) return shell.openExternal(u.href);
+    // En el modo no molestar, abrir algo fuera es una salida voluntaria: el
+    // guardián espera a que vuelvas tú a Arcalis.
+    if (['http:', 'https:', 'steam:', 'windowsdefender:'].includes(u.protocol)) {
+      if (u.protocol !== 'steam:') focusLeftOnPurpose = true;
+      return shell.openExternal(u.href);
+    }
     if (u.protocol === 'file:') {
       const dir = decodeURIComponent(u.pathname).replace(/^\/([a-z]:)/i, '$1');
+      focusLeftOnPurpose = true;
       if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return shell.openPath(dir);
     }
     throw new Error('Enlace no permitido');
@@ -2268,13 +2787,14 @@ function registerIpc() {
 
   ipcMain.on('win', (_e, action) => {
     if (!win) return;
-    if (action === 'min') win.minimize();
-    else if (action === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+    const focus = !!db.settings.focusMode;
+    if (action === 'min') !focus && win.minimize();
+    else if (action === 'max') !focus && (win.isMaximized() ? win.unmaximize() : win.maximize());
     else if (action === 'close') win.close();
     else if (action === 'fullscreen-on') win.setFullScreen(true);
-    // Con la pantalla completa global activada, salir de la sala no la quita.
-    else if (action === 'fullscreen-off') win.setFullScreen(db.settings.fullscreen !== false);
-    else if (action === 'fullscreen-toggle') win.setFullScreen(!win.isFullScreen());
+    // Con la pantalla completa global (o el modo no molestar), salir de la sala no la quita.
+    else if (action === 'fullscreen-off') win.setFullScreen(focus || db.settings.fullscreen !== false);
+    else if (action === 'fullscreen-toggle') !focus && win.setFullScreen(!win.isFullScreen());
   });
 }
 
@@ -2309,7 +2829,8 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 640,
     frame: false,
-    fullscreen: !TEST_FILE && db.settings.fullscreen !== false,
+    fullscreen: !TEST_FILE && (db.settings.fullscreen !== false || !!db.settings.focusMode),
+    kiosk: !TEST_FILE && !!db.settings.focusMode,
     backgroundColor: '#0d0e14',
     icon: path.join(__dirname, 'renderer', 'icon.ico'),
     show: false,
@@ -2351,6 +2872,23 @@ function createWindow() {
     setTimeout(() => autoScanTick().catch(() => {}), 120_000);
     setInterval(() => autoScanTick().catch(() => {}), 3600_000);
   });
+  // Modo no molestar: Alt+F4 no cierra (se sale desde Arcalis), no se minimiza
+  // y, si pierde el foco sin un juego abierto, vuelve delante.
+  win.on('close', (e) => {
+    if (db.settings.focusMode && !quitting) {
+      e.preventDefault();
+      broadcast('focus:blocked', 'close');
+    }
+  });
+  win.on('minimize', () => {
+    if (db.settings.focusMode && running.size === 0 && !quitting) setTimeout(() => bringToFront(), 300);
+  });
+  win.on('blur', () => setTimeout(focusGuard, 900));
+  win.on('focus', () => {
+    focusLeftOnPurpose = false;
+    win.flashFrame(false);
+  });
+  setInterval(focusGuard, 4000);
   win.on('enter-full-screen', () => broadcast('win:fullscreen', true));
   win.on('leave-full-screen', () => broadcast('win:fullscreen', false));
   win.on('maximize', () => broadcast('win:max', true));
@@ -2411,6 +2949,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     app.setAppUserModelId('com.arcalis.launcher');
     loadDb();
+    restoreTimer();
     protocol.handle('media', async (req) => {
       const url = new URL(req.url);
       const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
@@ -2437,6 +2976,7 @@ if (!gotLock) {
   });
 
   app.on('before-quit', () => {
+    quitting = true;
     for (const id of [...running.keys()]) endSession(id);
     if (saveTimer) saveDbNow();
   });

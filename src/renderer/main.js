@@ -61,6 +61,8 @@ function renderView() {
 function refresh() {
   if (state.page === 'stats') {
     renderStats();
+  } else if (state.page === 'ranking') {
+    ranking.render();
   } else if (state.page === 'home') {
     home.render();
   } else {
@@ -548,11 +550,19 @@ function syncToolbar() {
   const data = await api.load();
   Object.assign(state, { games: data.games, sessions: data.sessions, settings: data.settings, running: data.running });
   applyTheme();
+  perf.bind();
+  focusMode.bind();
+  gameTimer.bind();
+  gameTimer.set(data.timer || null);
+  diagnose.bind();
+  ranking.bind();
   syncToolbar();
   bindEvents();
   refresh();
   await boot.run();
-  dailyVisit().then(checkRewards).catch(() => {});
+  await dailyVisit().catch(() => {});
+  await greet.show();
+  checkRewards().catch(() => {});
   seasonFx.start();
   petWalk.start();
   npcWalk.start();

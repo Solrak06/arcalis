@@ -39,6 +39,7 @@ const OPTION_GROUPS = [
       { key: 'ambientLevel', type: 'choice', label: 'Brillo del fondo ambiental', desc: 'Cuánto se ve la imagen del juego elegido detrás de todo.', values: [['dim', 'TENUE'], ['normal', 'NORMAL'], ['vivid', 'VIVO']] },
       { key: 'clock', type: 'toggle', label: 'Reloj en la barra superior', desc: 'Para saber cuánto llevas jugando… o cuánto deberías dormir.' },
       { key: 'seasonFx', type: 'toggle', def: true, label: 'Adornos de temporada', desc: 'Telarañas y murciélagos en Halloween, nieve en Navidad.' },
+      { key: 'perfMode', type: 'choice', label: 'Rendimiento', desc: '«Fluido» quita el efecto CRT, el fondo difuminado, las estrellas y la inclinación 3D: va mucho más suelto en equipos modestos. «Auto» lo elige según tu PC.', values: [['auto', 'AUTO'], ['quality', 'CALIDAD'], ['fast', 'FLUIDO']] },
       { key: 'reduceMotion', type: 'toggle', label: 'Menos animaciones', desc: 'Quita casi todos los movimientos de la interfaz. Útil en equipos lentos o si te marean.' },
     ],
   },
@@ -93,6 +94,7 @@ const OPTION_GROUPS = [
   {
     id: 'start', icon: '🚀', label: 'INICIO', title: 'Arranque y comportamiento',
     options: [
+      { key: 'greeting', type: 'toggle', def: true, label: 'Bienvenida con tu personaje', desc: 'Al abrir Arcalis tu personaje cae al escenario, te saluda por tu nombre y te enseña tu nivel, racha y fichas.' },
       { key: 'homeTips', type: 'toggle', def: true, label: 'Consejos en el inicio', desc: 'Una frase con un truco de Arcalis bajo tu nombre. Cambia cada día.' },
       { key: 'startPage', type: 'choice', label: 'Al abrir Arcalis', desc: 'La primera pantalla que ves.', values: [['home', 'INICIO'], ['library', 'BIBLIOTECA'], ['bigscreen', 'PANTALLA GRANDE']] },
       { key: 'fullscreen', type: 'toggle', label: 'Pantalla completa', desc: 'Arcalis ocupa toda la pantalla siempre. Desactívalo para usar ventana.' },
@@ -102,6 +104,25 @@ const OPTION_GROUPS = [
       { key: 'minimizeOnLaunch', type: 'toggle', label: 'Minimizar al jugar', desc: 'Arcalis vuelve cuando cierras el juego.' },
       { key: 'autoMetadata', type: 'toggle', label: 'Descargar información sola', desc: 'Portadas, logos, capturas y tráileres de los juegos nuevos.' },
       { key: 'showHidden', type: 'toggle', label: 'Mostrar juegos ocultos', desc: 'Inclúyelos en todas las secciones.' },
+    ],
+  },
+  {
+    id: 'timer', icon: '⏰', label: 'TEMPORIZADOR', title: 'Temporizadores',
+    info: '⏰ Pon una cuenta atrás y Arcalis te avisa al acabar con una notificación de Windows, aunque estés dentro del juego. 5 minutos antes te avisa para que busques dónde guardar.',
+    custom: () => gameTimer.panel(),
+    options: [
+      { key: 'autoTimer', type: 'choice', label: 'Temporizador automático al jugar', desc: 'Cada vez que abres un juego empieza una cuenta atrás (si no hay otra en marcha). Se cancela sola al cerrar el juego.', values: [[0, 'NO'], [30, '30 MIN'], [45, '45 MIN'], [60, '1 HORA'], [90, '1 H 30'], [120, '2 HORAS'], [180, '3 HORAS']] },
+      { key: 'timerAction', type: 'choice', label: 'Al terminar', desc: '«Traer Arcalis» pone el launcher delante del juego para que no se te pase (en el modo no molestar lo hace siempre).', values: [['notify', 'SOLO AVISAR'], ['front', 'TRAER ARCALIS']] },
+      { key: 'timerWarn', type: 'toggle', def: true, label: 'Aviso antes de acabar', desc: '5 minutos antes (1 si el temporizador es corto).' },
+      { key: 'breakEvery', type: 'choice', label: 'Recordatorio de descanso', desc: 'Una notificación cada cierto tiempo seguido jugando para estirar y descansar la vista.', values: [[0, 'NO'], [30, 'CADA 30 MIN'], [45, 'CADA 45 MIN'], [60, 'CADA HORA'], [90, 'CADA 1 H 30'], [120, 'CADA 2 H']] },
+    ],
+  },
+  {
+    id: 'focus', icon: '🌙', label: 'NO MOLESTAR', title: 'Modo no molestar',
+    custom: () => focusMode.panel(),
+    options: [
+      { key: 'startPage', type: 'choice', label: 'Al abrir Arcalis', desc: 'Con el modo no molestar queda muy bien empezar en la pantalla grande.', values: [['home', 'INICIO'], ['library', 'BIBLIOTECA'], ['bigscreen', 'PANTALLA GRANDE']] },
+      { key: 'autoTimer', type: 'choice', label: 'Temporizador automático al jugar', desc: 'Para no pasarte de la hora sin salir de los juegos.', values: [[0, 'NO'], [30, '30 MIN'], [45, '45 MIN'], [60, '1 HORA'], [90, '1 H 30'], [120, '2 HORAS'], [180, '3 HORAS']] },
     ],
   },
   {
@@ -292,6 +313,38 @@ const GUIDE = [
     ],
   },
   {
+    icon: '🌙', title: 'Modo no molestar', tag: 'SOLO JUEGOS',
+    body: [
+      'Arcalis se pone a <b>pantalla completa sin barra de tareas</b> y deja de minimizarse al jugar: el juego se abre encima y, al cerrarlo, vuelves directamente al launcher. Nunca ves el escritorio.',
+      'Alt+F4 no cierra Arcalis y, si algo la manda al fondo sin un juego abierto, vuelve delante sola. Si abres una web o una carpeta a propósito, espera a que vuelvas tú.',
+      'Para salir: el botón 🌙 de la barra superior, Opciones → No molestar o <b>Ctrl + Mayús + Q</b>. Se queda activado aunque cierres Arcalis.',
+    ],
+  },
+  {
+    icon: '⏰', title: 'Temporizadores', tag: 'CUENTA ATRÁS',
+    body: [
+      'Desde Opciones → Temporizador eliges cuánto vas a jugar. La cuenta atrás va en la barra superior y sigue aunque estés dentro del juego: al acabar llega una <b>notificación de Windows</b> y, al volver, una alarma con tu personaje.',
+      '<b>Automático:</b> puede empezar solo cada vez que lanzas un juego, y se cancela al cerrarlo.',
+      '<b>Descansos:</b> un recordatorio cada cierto tiempo seguido jugando.',
+      'Ojo: algunos juegos a pantalla completa exclusiva tapan las notificaciones. Con «Traer Arcalis» el launcher se pone delante del juego para que no se te pase.',
+    ],
+  },
+  {
+    icon: '🩺', title: 'Diagnóstico de juegos', tag: 'NO ARRANCA',
+    body: [
+      'Si un juego no abre o se cierra al momento, Arcalis lo revisa solo: el acceso directo, que el .exe exista y no esté dañado, si es de 32 o 64 bits, <b>las DLL que necesita</b> (Visual C++, DirectX, PhysX…), si Windows lo bloquea por venir de internet, permisos, espacio en disco y el código de error con el que se cerró.',
+      'Cada problema trae su botón: descargar lo que falta, desbloquear los archivos, abrirlo como administrador, usar la ruta nueva si lo has movido…',
+      'También lo puedes lanzar a mano: clic derecho en el juego → «Diagnosticar: no arranca».',
+    ],
+  },
+  {
+    icon: '🏆', title: 'Notas y ranking', tag: 'DE 0 A 10',
+    body: [
+      'Pon nota de <b>0 a 10</b> a cada juego desde su ficha, desde el resumen al terminar de jugar o en la pestaña <b>Ranking</b>. Las notas antiguas de estrellas se han convertido solas.',
+      'El ranking ordena tus notas con podio, lista y tier list (S, A, B, C, D y F). Puedes <b>añadir juegos que no tienes</b> en la biblioteca (de otra consola, de hace años…) solo para puntuarlos: se buscan en Steam para ponerles portada.',
+    ],
+  },
+  {
     icon: '⏱️', title: 'Tiempo jugado', tag: 'SESIONES',
     body: [
       'Al pulsar Jugar, Arcalis vigila el proceso del juego cada pocos segundos (también si se ejecuta como administrador). Cuando se cierra, guarda la sesión.',
@@ -442,6 +495,7 @@ const optionsMenu = {
     }
     if (key === 'musicChip') musicChip.render();
     if (key === 'seasonFx') seasonFx.start();
+    if (key === 'perfMode' || key === 'stars') perf.apply();
     if (key === 'font' || key === 'theme') document.body.style.transition = 'none';
     sfx.blip(880, 0.04);
   },
@@ -466,6 +520,8 @@ const optionsMenu = {
 
   async onClick(e) {
     const t = e.target;
+    if (gameTimer.onPanelClick(e)) return;
+    if (await focusMode.onPanelClick(e)) return;
     if (t.closest('.op-x') || t.classList.contains('op-bg')) return this.close();
     const grp = t.closest('[data-group]');
     if (grp) {

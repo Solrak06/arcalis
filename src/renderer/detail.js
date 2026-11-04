@@ -1,14 +1,37 @@
 // Ficha de juego (panel lateral y vista de detalles completa).
 
-function ratingHtml(score) {
-  let html = '<div class="rating" data-rating>';
-  for (let i = 1; i <= 5; i++) {
-    const fill = score == null ? 0 : Math.max(0, Math.min(1, (score - (i - 1) * 20) / 20));
-    html += `<span class="star" data-star="${i}"><span class="star-fill" style="width:${fill * 100}%">★</span>★</span>`;
+// Nota de 0 a 10. Se guarda en userScore (0-100) para que el orden, los grupos
+// y las notas antiguas de estrellas sigan valiendo.
+const SCORE_WORDS = ['Infumable', 'Horrible', 'Muy malo', 'Malo', 'Flojo', 'Pasable', 'Decente', 'Bueno', 'Muy bueno', 'Excelente', 'Obra maestra'];
+function score10(userScore) {
+  return userScore == null ? null : Math.round(userScore / 5) / 2;
+}
+function fmtScore10(v) {
+  return v == null ? '—' : v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+}
+function scoreHue(v) {
+  return Math.round(Math.max(0, Math.min(10, v)) * 12);
+}
+function scoreWord(v) {
+  return v == null ? 'Sin nota' : SCORE_WORDS[Math.round(v)];
+}
+
+function ratingHtml(score, { compact = false } = {}) {
+  const v = score10(score);
+  let html = `<div class="rating r10 ${compact ? 'compact' : ''}" data-rating>`;
+  for (let i = 0; i <= 10; i++) {
+    const on = v != null && i <= v && !(i === 0 && v > 0);
+    html += `<button class="rnum ${on ? 'on' : ''} ${v != null && Math.round(v) === i ? 'cur' : ''}" data-score="${i}" style="--h:${scoreHue(i)}" title="${i} · ${SCORE_WORDS[i]}">${i}</button>`;
   }
-  html += `<span class="rating-val">${score == null ? 'Sin puntuar' : `${(score / 20).toLocaleString('es-ES', { maximumFractionDigits: 1 })} / 5`}</span>`;
-  if (score != null) html += '<button class="rating-clear" title="Quitar puntuación">✕</button>';
+  if (!compact) html += `<span class="rating-val" ${v != null ? `style="--h:${scoreHue(v)}"` : ''}>${v == null ? 'Sin nota' : `<b>${fmtScore10(v)}</b>/10 · ${scoreWord(v)}`}</span>`;
+  if (score != null && !compact) html += '<button class="rating-clear" title="Quitar la nota">✕</button>';
   return html + '</div>';
+}
+
+// Nota en pequeño (insignia de color) para listas y portadas.
+function scoreBadge(userScore) {
+  const v = score10(userScore);
+  return v == null ? '' : `<span class="score-badge" style="--h:${scoreHue(v)}">${fmtScore10(v)}</span>`;
 }
 
 function scoreRing(value, label) {
@@ -163,39 +186,31 @@ function renderDetail(el, g, mode = 'panel') {
 let detailTrailerTimer = null;
 
 function bindDetailEvents(root) {
-  root.addEventListener('mousemove', (e) => {
-    const star = e.target.closest('.star');
-    const rating = e.target.closest('[data-rating]');
+  // Al pasar por encima se ilumina hasta esa nota.
+  root.addEventListener('mouseover', (e) => {
+    const n = e.target.closest('.rnum');
+    const rating = n?.closest('[data-rating]');
     if (!rating) return;
-    $$('.star', rating).forEach((s) => s.classList.remove('hover', 'hover-half'));
-    if (!star) return;
-    const r = star.getBoundingClientRect();
-    const half = e.clientX - r.left < r.width / 2;
-    const n = +star.dataset.star;
-    $$('.star', rating).forEach((s) => {
-      const i = +s.dataset.star;
-      if (i < n || (i === n && !half)) s.classList.add('hover');
-      else if (i === n && half) s.classList.add('hover-half');
-    });
+    const k = +n.dataset.score;
     rating.classList.add('hovering');
+    $$('.rnum', rating).forEach((b) => b.classList.toggle('hov', +b.dataset.score <= k && !(k > 0 && +b.dataset.score === 0)));
   });
   root.addEventListener('mouseout', (e) => {
     const rating = e.target.closest('[data-rating]');
     if (rating && !rating.contains(e.relatedTarget)) {
       rating.classList.remove('hovering');
-      $$('.star', rating).forEach((s) => s.classList.remove('hover', 'hover-half'));
+      $$('.rnum', rating).forEach((b) => b.classList.remove('hov'));
     }
   });
 
   root.addEventListener('click', async (e) => {
     const detail = e.target.closest('.detail');
     const id = detail?.dataset.id;
-    const star = e.target.closest('.star');
-    if (star && id) {
-      const r = star.getBoundingClientRect();
-      const half = e.clientX - r.left < r.width / 2;
-      const score = (+star.dataset.star - (half ? 0.5 : 0)) * 20;
+    const num = e.target.closest('.rnum');
+    if (num && id && !num.closest('[data-local-rating]')) {
+      const score = +num.dataset.score * 10;
       await patchGame(id, { userScore: score });
+      sfx.blip(500 + score * 8, 0.05);
       return refresh();
     }
     if (e.target.closest('.rating-clear') && id) {

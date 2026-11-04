@@ -233,7 +233,7 @@ const consoleMode = {
         cls: 'score',
         run: () => this.openSheet(),
         html: `<small>${SVG.star}Valoración</small>
-          ${g.userScore != null ? `<b>${starsInline(g.userScore)}</b><span>Tu nota: ${(g.userScore / 20).toLocaleString('es-ES', { maximumFractionDigits: 1 })} / 5</span>` : ''}
+          ${g.userScore != null ? `<b>${starsInline(g.userScore)}</b><span>Tu nota: ${fmtScore10(score10(g.userScore))} / 10 · ${scoreWord(score10(g.userScore))}</span>` : ''}
           ${g.communityScore != null ? `<div class="cx-review" style="--s:${g.communityScore}"><b>${g.communityScore}%</b><span>${esc(g.reviewDesc || 'Reseñas positivas')}${g.reviewCount ? ` · ${g.reviewCount.toLocaleString('es-ES')}` : ''}</span></div>` : ''}`,
       });
     }

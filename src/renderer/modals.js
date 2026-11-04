@@ -122,6 +122,7 @@ function gameMenu(g, x, y) {
     ...(g.screenshots?.length || g.trailer ? [{ label: 'Ver galería', icon: ICONS.cloud, action: () => openGallery(g) }] : []),
     { label: 'Añadir tiempo manualmente…', icon: ICONS.clock, action: () => addTimeDialog(g.id) },
     { label: 'Analizar en busca de virus', icon: ICONS.shield, action: () => virusScan.open([{ gameId: g.id }]) },
+    { label: 'Diagnosticar: no arranca…', icon: ICONS.shield, action: () => diagnose.open(g.id) },
     '-',
     { label: 'Eliminar de la biblioteca', icon: ICONS.trash, danger: true, hint: 'Supr', action: () => deleteGames([g.id]) },
   ]);
@@ -174,7 +175,7 @@ function editGame(id) {
           <label>Estado<select name="status">${STATUSES.map((s) => `<option value="${s.id}" ${g.status === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
         </div>
         <div class="row">
-          <label>Mi nota (0-100)<input name="userScore" type="number" min="0" max="100" value="${g.userScore ?? ''}"></label>
+          <label>Mi nota (0-10)<input name="userScore10" type="number" min="0" max="10" step="0.5" value="${score10(g.userScore) ?? ''}"></label>
           <label>Nota comunidad<input name="communityScore" type="number" min="0" max="100" value="${g.communityScore ?? ''}"></label>
           <label>Nota crítica<input name="criticScore" type="number" min="0" max="100" value="${g.criticScore ?? ''}"></label>
         </div>
@@ -284,7 +285,7 @@ function editGame(id) {
         sortName: f('sortName').value.trim(),
         releaseDate: f('releaseDate').value,
         status: f('status').value,
-        userScore: numOrNull('userScore'),
+        userScore: f('userScore10').value === '' ? null : Math.max(0, Math.min(100, Math.round(Number(f('userScore10').value) * 10))),
         communityScore: numOrNull('communityScore'),
         criticScore: numOrNull('criticScore'),
         genres: list('genres'),

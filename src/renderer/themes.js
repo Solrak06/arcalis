@@ -143,6 +143,8 @@ const stars = {
   raf: null,
   pts: [],
   toggle(on) {
+    // En el modo «fluido» no hay estrellas.
+    if (document.body.classList.contains('perf-fast')) on = false;
     if (on && !this.canvas) this.start();
     else if (!on && this.canvas) this.stop();
   },
@@ -164,9 +166,15 @@ const stars = {
     let accent = '#fff';
     let accentAt = -1e9;
     const draw = (now) => {
+      // Tapado por la sala arcade o el modo consola, con la ventana oculta, sin
+      // foco o inactiva: no se pinta y el bucle duerme (sin despertar cada fotograma).
+      const bc = document.body.classList;
+      if (document.hidden || bc.contains('console-on') || bc.contains('idle') || bc.contains('win-blur') || bc.contains('gaming')) {
+        this.sleep = setTimeout(() => (this.raf = requestAnimationFrame(draw)), 500);
+        return;
+      }
       this.raf = requestAnimationFrame(draw);
-      // Tapado por la sala arcade o el modo consola, o con la ventana oculta: no se pinta.
-      if (now - last < 50 || document.hidden || document.body.classList.contains('console-on')) return;
+      if (now - last < 50) return;
       last = now;
       // Leer estilos fuerza a recalcularlos: el acento se consulta cada 2 s, no en cada fotograma.
       if (now - accentAt > 2000) {
@@ -194,6 +202,7 @@ const stars = {
   },
   stop() {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.sleep);
     window.removeEventListener('resize', this._resize);
     this.canvas.remove();
     this.canvas = null;

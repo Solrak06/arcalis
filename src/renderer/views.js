@@ -18,7 +18,7 @@ function coverHtml(g, cls = 'cover') {
     <div class="cover-foot">
       <span class="st-dot" style="background:${st?.color}" title="${esc(st?.label)}"></span>
       <span>${fmtTime(g.playtime, { short: true })}</span>
-      ${g.userScore != null ? `<span class="mini-score">★ ${(g.userScore / 20).toLocaleString('es-ES', { maximumFractionDigits: 1 })}</span>` : ''}
+      ${g.userScore != null ? `<span class="mini-score" style="--h:${scoreHue(score10(g.userScore))}">${fmtScore10(score10(g.userScore))}</span>` : ''}
       ${g.achTotal && gameAchUnlocked(g) ? `<span class="mini-ach">🏆 ${gameAchLabel(g)}</span>` : ''}
     </div>
   </div>`;
@@ -28,8 +28,8 @@ function coverHtml(g, cls = 'cover') {
 // fondo desenfocado de sí misma, en lugar de recortada.
 function coverImgHtml(g) {
   const src = mediaUrl(g.cover, 360);
-  if (!g.coverWide) return `<img src="${src}" loading="lazy" draggable="false" alt="">`;
-  return `<img class="cw-bg" src="${src}" loading="lazy" draggable="false" alt=""><img class="cw-fg" src="${src}" loading="lazy" draggable="false" alt="">`;
+  if (!g.coverWide) return `<img src="${src}" loading="lazy" decoding="async" draggable="false" alt="">`;
+  return `<img class="cw-bg" src="${src}" loading="lazy" decoding="async" draggable="false" alt=""><img class="cw-fg" src="${src}" loading="lazy" decoding="async" draggable="false" alt="">`;
 }
 
 function cardHtml(g) {
@@ -295,7 +295,7 @@ function bindTilt(root) {
   };
   root.addEventListener('mousemove', (e) => {
     const cover = e.target.closest('.card .cover');
-    if (!cover || state.settings.coverTilt === false) return;
+    if (!cover || state.settings.coverTilt === false || document.body.classList.contains('perf-fast')) return;
     pending = { cover, cx: e.clientX, cy: e.clientY };
     if (!raf) raf = requestAnimationFrame(apply);
   });
