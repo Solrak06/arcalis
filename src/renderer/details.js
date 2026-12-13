@@ -1,7 +1,7 @@
 // Detallitos: subida de nivel a lo grande, novedades de la versión, adornos de
 // temporada y consejos en el inicio.
 
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 
 // --- ¡LEVEL UP! ---------------------------------------------------------------------
 // Se celebra en cuanto el nivel sube, juegues desde donde juegues.
@@ -34,13 +34,11 @@ function watchLevel() {
 
 // --- Novedades ----------------------------------------------------------------------
 const WHATS_NEW = [
-  ['🌙', 'Modo no molestar', 'Arcalis a pantalla completa sin escritorio ni barra de tareas: abres los juegos desde aquí y al cerrarlos vuelves al launcher. Botón 🌙 de arriba o Ctrl+Mayús+Q.'],
-  ['⏰', 'Temporizadores', 'Opciones → Temporizador: cuenta atrás que te avisa aunque estés jugando, temporizador automático al abrir un juego y recordatorio de descanso.'],
-  ['🩺', 'Diagnóstico de juegos', 'Si un juego no arranca, Arcalis revisa el acceso directo, el .exe, las DLL que faltan, permisos y bloqueos de Windows, y te da el botón para arreglarlo.'],
-  ['🔟', 'Notas de 0 a 10', 'Adiós estrellas: puntúa cada juego del 0 al 10. Tus notas antiguas se han convertido solas.'],
-  ['🏆', 'Ranking personal', 'Pestaña nueva con podio, lista y tier list. Puedes añadir juegos que no tienes en la biblioteca solo para puntuarlos.'],
-  ['👋', 'Bienvenida nueva', 'Tu personaje cae al escenario, te saluda por tu nombre y te enseña tu nivel, racha y fichas.'],
-  ['⚡', 'Más fluido', 'Rasterizado por GPU, animaciones que se paran solas cuando no miras y modo «Fluido» en Opciones → Pantalla para equipos modestos.'],
+  ['🏆', 'Ranking con juegos que no tienes', 'Añade los que jugaste en otra consola o hace años: Arcalis les busca portada, fondo, logo, capturas, tráiler, descripción y géneros igual que a tu biblioteca (Steam y, si no está, Wikipedia).'],
+  ['🗂️', 'Ficha para cada juego añadido', 'Pulsa uno en el ranking: su arte, tu nota, dónde y cuándo lo jugaste, un comentario y cuánto se aleja tu nota de la de Steam o Metacritic.'],
+  ['📊', 'Tus gustos', 'Tus géneros favoritos por nota media, tu joya incomprendida y el juego en el que menos coincides con la gente. Ordena y filtra el ranking por género.'],
+  ['📋', 'Pendientes y no recomendados', 'El ranking tiene pestañas para tu lista de juegos por jugar y para los que jugaste y no recomiendas, con portada e información. Las notas admiten un decimal (7,8) y la tier list va de S (9+) a F.'],
+  ['🔁', 'Sin duplicados', 'Si añades un juego que ya tienes, te lleva a puntuarlo en tu biblioteca. Si luego lo instalas, su nota pasa sola a la ficha; si lo quitas de la biblioteca, sigue en el ranking.'],
 ];
 
 function whatsNew() {

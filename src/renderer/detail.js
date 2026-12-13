@@ -4,7 +4,7 @@
 // y las notas antiguas de estrellas sigan valiendo.
 const SCORE_WORDS = ['Infumable', 'Horrible', 'Muy malo', 'Malo', 'Flojo', 'Pasable', 'Decente', 'Bueno', 'Muy bueno', 'Excelente', 'Obra maestra'];
 function score10(userScore) {
-  return userScore == null ? null : Math.round(userScore / 5) / 2;
+  return userScore == null ? null : Math.round(userScore) / 10;
 }
 function fmtScore10(v) {
   return v == null ? '—' : v.toLocaleString('es-ES', { maximumFractionDigits: 1 });

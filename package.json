@@ -1,7 +1,7 @@
 {
   "name": "arcalis",
   "productName": "Arcalis",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Launcher y gestor de biblioteca de juegos para Windows, con sala arcade, logros y antivirus integrados",
   "main": "src/main.js",
   "scripts": {

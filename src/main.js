@@ -105,7 +105,7 @@ app.commandLine.appendSwitch('enable-features', 'CanvasOopRasterization');
 // la biblioteca se vuelva a enriquecer sola en segundo plano.
 const META_VERSION = 2;
 
-let db = { version: 1, games: [], sessions: [], settings: { ...DEFAULT_SETTINGS } };
+let db = { version: 1, games: [], sessions: [], rankGames: [], settings: { ...DEFAULT_SETTINGS } };
 let saveTimer = null;
 let win = null;
 let tray = null;
@@ -1986,6 +1986,217 @@ async function enrichGame(game, { overwrite = false } = {}) {
   return found;
 }
 
+// ---------------------------------------------------------------------------
+// Ranking: juegos que no están en la biblioteca (los que jugaste en otra
+// consola, hace años…) y que se añaden solo para puntuarlos. Van aparte, en
+// db.rankGames, pero se enriquecen con la misma búsqueda que la biblioteca
+// (Steam y, si no está, Wikipedia). Sus imágenes van a media/rk-<id>.
+// ---------------------------------------------------------------------------
+const RANK_META_FIELDS = ['cover', 'background', 'logo', 'icon', 'description', 'shortDescription', 'genres', 'developers', 'publishers', 'features', 'releaseDate', 'criticScore', 'communityScore', 'reviewDesc', 'reviewCount', 'reviewsCheckedAt', 'screenshots', 'trailer', 'links', 'color', 'colorFor', 'metaVersion'];
+
+function clampScore(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.round(n * 10) / 10)) : null;
+}
+
+function cleanRankFields(f, game = {}) {
+  const out = {};
+  if ('name' in f) out.name = String(f.name || '').replace(/\s+/g, ' ').trim().slice(0, 120) || game.name;
+  // Estado: 'rated' (con nota), 'notrec' (jugado y no lo recomiendas) o 'pending'.
+  if ('status' in f) out.status = ['rated', 'notrec', 'pending'].includes(f.status) ? f.status : 'rated';
+  if ('score' in f) out.score = f.score == null || f.score === '' ? null : clampScore(f.score);
+  if ('platform' in f) out.platform = String(f.platform || '').trim().slice(0, 30);
+  if ('note' in f) out.note = String(f.note || '').trim().slice(0, 120);
+  if ('playedYear' in f) {
+    const y = parseInt(f.playedYear, 10);
+    out.playedYear = y >= 1970 && y <= new Date().getFullYear() + 1 ? y : null;
+  }
+  return out;
+}
+
+function newRankGame(f) {
+  return {
+    id: f.id || `rk-${uid()}`,
+    name: '',
+    score: null,
+    status: 'rated',
+    platform: '',
+    note: '',
+    playedYear: null,
+    added: f.added || new Date().toISOString(),
+    steamAppId: f.appId ? String(f.appId) : null,
+    links: [],
+    description: '',
+    genres: [],
+    developers: [],
+    publishers: [],
+    features: [],
+    screenshots: [],
+    metaVersion: 0,
+    metaState: 'pending',
+    ...cleanRankFields({ name: f.name, score: f.score, status: f.status || (f.score == null ? 'pending' : 'rated'), platform: f.platform, note: f.note, playedYear: f.playedYear }),
+  };
+}
+
+// Borra lo descargado (al cambiar de juego en Steam o al volver a buscar).
+async function resetRankMeta(game) {
+  await fsp.rm(path.join(MEDIA_DIR, game.id), { recursive: true, force: true }).catch(() => {});
+  for (const k of RANK_META_FIELDS) delete game[k];
+  Object.assign(game, { links: [], description: '', genres: [], developers: [], publishers: [], features: [], screenshots: [], metaVersion: 0, metaState: 'pending' });
+}
+
+// Los de la versión 2.3 se guardaban en los ajustes (settings.rankExtra).
+function migrateRankExtra() {
+  db.rankGames = db.rankGames || [];
+  // Una búsqueda cortada a medias (la app se cerró) vuelve a la cola.
+  for (const g of db.rankGames) if (g.metaState === 'loading') g.metaState = 'pending';
+  const old = db.settings.rankExtra;
+  if (!Array.isArray(old) || !old.length) return;
+  db.rankGames = db.rankGames || [];
+  for (const e of old) {
+    if (!e?.name || db.rankGames.some((r) => r.id === `rk-${e.id}`)) continue;
+    db.rankGames.push(newRankGame({ ...e, id: `rk-${e.id}` }));
+  }
+  db.settings.rankExtra = [];
+  saveDb();
+}
+
+function sameGame(a, b) {
+  return (a.steamAppId && b.steamAppId && String(a.steamAppId) === String(b.steamAppId)) || (normalize(a.name) && normalize(a.name) === normalize(b.name));
+}
+
+// Si un juego del ranking acaba en la biblioteca (lo instalas o lo importas),
+// su nota y su comentario pasan a la ficha de la biblioteca.
+async function mergeRankIntoLibrary() {
+  const merged = [];
+  for (const r of [...(db.rankGames || [])]) {
+    if (r.metaState === 'loading') continue;
+    const g = db.games.find((x) => sameGame(x, r));
+    if (!g) continue;
+    if (g.userScore == null && r.score != null && (r.status || 'rated') === 'rated') g.userScore = Math.round(r.score * 10);
+    else if (g.userScore == null && r.status && r.status !== 'rated') g.rankStatus = r.status;
+    if (!g.rankNote && r.note) g.rankNote = r.note;
+    db.rankGames = db.rankGames.filter((x) => x.id !== r.id);
+    await fsp.rm(path.join(MEDIA_DIR, r.id), { recursive: true, force: true }).catch(() => {});
+    merged.push({ id: r.id, name: g.name, gameId: g.id });
+    broadcast('game:updated', g);
+  }
+  if (merged.length) {
+    saveDb();
+    broadcast('rank:merged', merged);
+  }
+  return merged;
+}
+
+// Juegos de consola que no están en Steam: la imagen de la ficha de Wikipedia
+// (casi siempre la carátula) y, de Wikidata, año, géneros y estudio.
+async function fetchWikiExtras(game) {
+  const getJson = async (url) => (await net.fetch(url, { headers: UA })).json();
+  let lang = 'en';
+  let title = null;
+  const wl = (game.links || []).find((l) => /wikipedia\.org\/wiki\//.test(l.url));
+  if (wl) {
+    const m = wl.url.match(/^https:\/\/(\w+)\.wikipedia\.org\/wiki\/(.+)$/);
+    if (m) [lang, title] = [m[1], decodeURIComponent(m[2]).replace(/_/g, ' ')];
+  }
+  if (!title) {
+    for (const [lg, hint] of [['en', 'video game'], ['es', 'videojuego']]) {
+      const q = await getJson(`https://${lg}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(`${game.name} ${hint}`)}`).catch(() => null);
+      const hit = (q?.query?.search || []).find((h) => similarity(h.title.replace(/\s*\(.*\)$/, ''), game.name) >= 0.72);
+      if (hit) {
+        [lang, title] = [lg, hit.title];
+        break;
+      }
+    }
+  }
+  if (!title) return false;
+  // pilicense=any: las carátulas son imágenes no libres y sin esto no salen.
+  const page = async (lg, t) => {
+    const j = await getJson(`https://${lg}.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages|pageprops|langlinks&piprop=original&pilicense=any&lllang=en&redirects=1&titles=${encodeURIComponent(t)}`).catch(() => null);
+    return Object.values(j?.query?.pages || {})[0] || null;
+  };
+  let p = await page(lang, title);
+  if (!p) return false;
+  // La carátula suele estar en la versión inglesa aunque la española no la tenga.
+  if (!p.original && lang !== 'en' && p.langlinks?.[0]?.['*']) {
+    const en = await page('en', p.langlinks[0]['*']);
+    if (en?.original) p = { ...p, original: en.original };
+  }
+  let got = false;
+  const img = p.original;
+  if (img?.source && !/\.svg$/i.test(img.source)) {
+    const kind = img.height >= img.width * 0.9 ? 'cover' : 'background';
+    if (!game[kind]) {
+      try {
+        game[kind] = await storeImageFromUrl(game.id, kind, img.source);
+        got = true;
+      } catch {}
+    }
+  }
+  const qid = p.pageprops?.wikibase_item;
+  if (qid) {
+    try {
+      const claims = (await getJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&ids=${qid}`))?.entities?.[qid]?.claims || {};
+      const ids = (prop, n) => (claims[prop] || []).map((c) => c.mainsnak?.datavalue?.value?.id).filter(Boolean).slice(0, n);
+      const genreIds = ids('P136', 4);
+      const devIds = ids('P178', 2);
+      const pubIds = ids('P123', 2);
+      const all = [...new Set([...genreIds, ...devIds, ...pubIds])];
+      const labels = {};
+      if (all.length) {
+        const ents = (await getJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels&languages=es|en&ids=${all.join('|')}`))?.entities || {};
+        for (const [id, e] of Object.entries(ents)) labels[id] = e.labels?.es?.value || e.labels?.en?.value;
+      }
+      const names = (list) => list.map((id) => labels[id]).filter(Boolean).map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+      if (!game.genres?.length && genreIds.length) game.genres = names(genreIds).map((g) => g.replace(/^Videojuego de /i, '').replace(/^\w/, (c) => c.toUpperCase()));
+      if (!game.developers?.length && devIds.length) game.developers = names(devIds);
+      if (!game.publishers?.length && pubIds.length) game.publishers = names(pubIds);
+      // La fecha más antigua: el lanzamiento original, no las reediciones.
+      const dates = (claims.P577 || []).map((c) => c.mainsnak?.datavalue?.value?.time).filter(Boolean).map((t) => t.slice(1, 11).replace(/-00/g, '-01')).sort();
+      if (!game.releaseDate && dates[0]) game.releaseDate = dates[0];
+      got = got || genreIds.length > 0 || dates.length > 0;
+    } catch {}
+  }
+  return got;
+}
+
+let rankBusy = false;
+let rankAgain = false;
+async function enrichRankGames() {
+  if (rankBusy) return void (rankAgain = true);
+  rankBusy = true;
+  try {
+    // Cada uno se intenta una vez por pasada: sin conexión se queda pendiente
+    // y se reintenta en el próximo arranque o al añadir otro.
+    const todo = (db.rankGames || []).filter((g) => (g.metaVersion || 0) < META_VERSION);
+    for (const game of todo) {
+      if (!db.rankGames.includes(game)) continue;
+      game.metaState = 'loading';
+      broadcast('rank:updated', game);
+      let found = false;
+      try {
+        found = await enrichGame(game);
+      } catch {}
+      if (!game.steamAppId && (!game.cover || !game.genres?.length || !game.releaseDate)) {
+        found = (await fetchWikiExtras(game).catch(() => false)) || found;
+      }
+      game.color = computeGameColor(game);
+      game.colorFor = game.cover || game.background || null;
+      game.metaState = found ? 'ok' : game.metaVersion === META_VERSION ? 'none' : 'offline';
+      broadcast('rank:updated', game);
+      saveDb();
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    await mergeRankIntoLibrary();
+  } finally {
+    rankBusy = false;
+    if (rankAgain) {
+      rankAgain = false;
+      setTimeout(() => enrichRankGames().catch(() => {}), 200);
+    }
+  }
+}
+
 // Cola en segundo plano: completa uno a uno los juegos que lo necesitan.
 // ---------------------------------------------------------------------------
 // Miniaturas de imágenes (se generan una vez y se guardan en data/thumbs)
@@ -2519,6 +2730,7 @@ async function enrichLibrary({ force = false, progress } = {}) {
       }
     };
     await Promise.all([worker(), worker(), worker()]);
+    await mergeRankIntoLibrary().catch(() => {});
     // Lo importante ya está; las reseñas siguen sin barra de progreso.
     broadcast('meta:progress', null);
     if (todo.length) await repairGenericIcons().catch(() => {});
@@ -2561,7 +2773,7 @@ function handle(channel, fn) {
 }
 
 function registerIpc() {
-  handle('db:load', () => ({ games: db.games, sessions: db.sessions, settings: db.settings, running: runningSnapshot(), timer: timerSnapshot(), mediaRoot: 'media://local/' }));
+  handle('db:load', () => ({ games: db.games, sessions: db.sessions, rankGames: db.rankGames || [], settings: db.settings, running: runningSnapshot(), timer: timerSnapshot(), mediaRoot: 'media://local/' }));
 
   handle('game:update', (id, patch) => {
     const game = db.games.find((g) => g.id === id);
@@ -2592,11 +2804,51 @@ function registerIpc() {
   });
 
   handle('game:delete', async (ids) => {
+    const kept = [];
     for (const id of ids) {
+      // Un juego con nota no desaparece del ranking al quitarlo de la biblioteca.
+      const g = db.games.find((x) => x.id === id);
+      if (g && (g.userScore != null || g.rankStatus) && db.settings.rankKeepDeleted !== false && !(db.rankGames || []).some((r) => sameGame(r, g))) {
+        db.rankGames.push(newRankGame({ name: g.name, appId: g.steamAppId, score: g.userScore != null ? g.userScore / 10 : null, status: g.userScore != null ? 'rated' : g.rankStatus, note: g.rankNote, platform: 'PC' }));
+        kept.push(g.name);
+      }
       db.games = db.games.filter((g) => g.id !== id);
       db.sessions = db.sessions.filter((s) => s.gameId !== id);
       await fsp.rm(path.join(MEDIA_DIR, id), { recursive: true, force: true }).catch(() => {});
     }
+    saveDb();
+    if (kept.length) {
+      broadcast('rank:reload', kept);
+      enrichRankGames().catch(() => {});
+    }
+    return true;
+  });
+
+  handle('rank:add', (fields) => {
+    const game = newRankGame(fields || {});
+    if (!game.name) throw new Error('Falta el nombre del juego');
+    db.rankGames.push(game);
+    saveDb();
+    enrichRankGames().catch(() => {});
+    return game;
+  });
+  handle('rank:update', async (id, patch = {}) => {
+    const game = (db.rankGames || []).find((g) => g.id === id);
+    if (!game) throw new Error('Ese juego ya no está en el ranking');
+    Object.assign(game, cleanRankFields(patch, game));
+    // Otro juego de Steam (o «volver a buscar»): fuera lo descargado y a buscar de nuevo.
+    const newApp = 'appId' in patch ? (patch.appId ? String(patch.appId) : null) : game.steamAppId;
+    if (patch.refresh || newApp !== game.steamAppId) {
+      await resetRankMeta(game);
+      game.steamAppId = newApp;
+      enrichRankGames().catch(() => {});
+    }
+    saveDb();
+    return game;
+  });
+  handle('rank:delete', async (id) => {
+    db.rankGames = (db.rankGames || []).filter((g) => g.id !== id);
+    await fsp.rm(path.join(MEDIA_DIR, id), { recursive: true, force: true }).catch(() => {});
     saveDb();
     return true;
   });
@@ -2967,7 +3219,9 @@ if (!gotLock) {
       });
     });
     registerIpc();
+    migrateRankExtra();
     createWindow();
+    setTimeout(() => mergeRankIntoLibrary().then(() => enrichRankGames()).catch(() => {}), 5000);
     try {
       tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'renderer', 'icon.png')).resize({ width: 16, height: 16 }));
       tray.on('click', () => (win.show(), win.focus()));

@@ -175,7 +175,7 @@ function editGame(id) {
           <label>Estado<select name="status">${STATUSES.map((s) => `<option value="${s.id}" ${g.status === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
         </div>
         <div class="row">
-          <label>Mi nota (0-10)<input name="userScore10" type="number" min="0" max="10" step="0.5" value="${score10(g.userScore) ?? ''}"></label>
+          <label>Mi nota (0-10)<input name="userScore10" type="number" min="0" max="10" step="0.1" value="${score10(g.userScore) ?? ''}"></label>
           <label>Nota comunidad<input name="communityScore" type="number" min="0" max="100" value="${g.communityScore ?? ''}"></label>
           <label>Nota crítica<input name="criticScore" type="number" min="0" max="100" value="${g.criticScore ?? ''}"></label>
         </div>

@@ -529,6 +529,7 @@ function bindEvents() {
     replaceGame(g);
     welcome.onItem(g);
   });
+  ranking.listen();
   api.on('library:reload', async () => {
     const data = await api.load();
     state.games = data.games;
@@ -548,7 +549,7 @@ function syncToolbar() {
 
 (async function init() {
   const data = await api.load();
-  Object.assign(state, { games: data.games, sessions: data.sessions, settings: data.settings, running: data.running });
+  Object.assign(state, { games: data.games, sessions: data.sessions, rankGames: data.rankGames || [], settings: data.settings, running: data.running });
   applyTheme();
   perf.bind();
   focusMode.bind();
